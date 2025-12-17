@@ -1,4 +1,6 @@
-import { type User, type InsertUser, type Route, type InsertRoute } from "@shared/schema";
+import { type User, type InsertUser, type Route, type InsertRoute, users, routes } from "@shared/schema";
+import { db } from "./db";
+import { eq, asc } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 function getWeekNumber(): number {
@@ -23,132 +25,141 @@ export interface IStorage {
   deleteRoute(id: string): Promise<boolean>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private routes: Map<string, Route>;
+export class DatabaseStorage implements IStorage {
   private currentWeek: number;
 
   constructor() {
-    this.users = new Map();
-    this.routes = new Map();
     this.currentWeek = getWeekNumber();
   }
 
-  private resetWeeklyCompletions(): void {
+  private async resetWeeklyCompletions(): Promise<void> {
     const week = getWeekNumber();
     if (week !== this.currentWeek) {
       this.currentWeek = week;
-      const routesToDelete: string[] = [];
       
-      this.routes.forEach((route, id) => {
+      const allRoutes = await db.select().from(routes);
+      
+      for (const route of allRoutes) {
         if (route.isOneTime && route.isCompleted) {
-          routesToDelete.push(id);
+          await db.delete(routes).where(eq(routes.id, route.id));
         } else {
-          route.isCompleted = false;
-          route.weekNumber = week;
+          await db.update(routes)
+            .set({ isCompleted: false, weekNumber: week })
+            .where(eq(routes.id, route.id));
         }
-      });
-      
-      routesToDelete.forEach(id => this.routes.delete(id));
+      }
     }
   }
 
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values({ ...insertUser, id })
+      .returning();
     return user;
   }
 
   async getAllRoutes(): Promise<Route[]> {
-    this.resetWeeklyCompletions();
-    return Array.from(this.routes.values()).sort((a, b) => {
-      if (a.pickupTime < b.pickupTime) return -1;
-      if (a.pickupTime > b.pickupTime) return 1;
-      return 0;
-    });
+    await this.resetWeeklyCompletions();
+    return db.select().from(routes).orderBy(asc(routes.pickupTime));
   }
 
   async getRoute(id: string): Promise<Route | undefined> {
-    this.resetWeeklyCompletions();
-    return this.routes.get(id);
+    await this.resetWeeklyCompletions();
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    return route || undefined;
   }
 
   async createRoute(insertRoute: InsertRoute): Promise<Route> {
     const id = randomUUID();
-    const route: Route = {
-      id,
-      day: insertRoute.day,
-      pickupTime: insertRoute.pickupTime,
-      kidName: insertRoute.kidName,
-      fromAddress: insertRoute.fromAddress,
-      toAddress: insertRoute.toAddress,
-      note: insertRoute.note || "",
-      isOneTime: insertRoute.isOneTime || false,
-      isCompleted: false,
-      isDisabled: false,
-      weekNumber: getWeekNumber(),
-    };
-    this.routes.set(id, route);
+    const [route] = await db
+      .insert(routes)
+      .values({
+        id,
+        day: insertRoute.day,
+        pickupTime: insertRoute.pickupTime,
+        kidName: insertRoute.kidName,
+        fromAddress: insertRoute.fromAddress,
+        toAddress: insertRoute.toAddress,
+        note: insertRoute.note || "",
+        isOneTime: insertRoute.isOneTime || false,
+        isCompleted: false,
+        isDisabled: false,
+        weekNumber: getWeekNumber(),
+      })
+      .returning();
     return route;
   }
 
   async updateRoute(id: string, insertRoute: InsertRoute): Promise<Route | undefined> {
-    this.resetWeeklyCompletions();
-    const existingRoute = this.routes.get(id);
+    await this.resetWeeklyCompletions();
+    const [existingRoute] = await db.select().from(routes).where(eq(routes.id, id));
     if (!existingRoute) return undefined;
     
-    const updatedRoute: Route = {
-      ...existingRoute,
-      day: insertRoute.day,
-      pickupTime: insertRoute.pickupTime,
-      kidName: insertRoute.kidName,
-      fromAddress: insertRoute.fromAddress,
-      toAddress: insertRoute.toAddress,
-      note: insertRoute.note || "",
-      isOneTime: insertRoute.isOneTime || false,
-    };
-    this.routes.set(id, updatedRoute);
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({
+        day: insertRoute.day,
+        pickupTime: insertRoute.pickupTime,
+        kidName: insertRoute.kidName,
+        fromAddress: insertRoute.fromAddress,
+        toAddress: insertRoute.toAddress,
+        note: insertRoute.note || "",
+        isOneTime: insertRoute.isOneTime || false,
+      })
+      .where(eq(routes.id, id))
+      .returning();
     return updatedRoute;
   }
 
   async toggleRouteComplete(id: string): Promise<Route | undefined> {
-    this.resetWeeklyCompletions();
-    const route = this.routes.get(id);
+    await this.resetWeeklyCompletions();
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
     if (!route || route.isDisabled) return undefined;
     
-    route.isCompleted = !route.isCompleted;
+    const newCompleted = !route.isCompleted;
     
-    if (route.isOneTime && route.isCompleted) {
-      this.routes.delete(id);
-      return { ...route };
+    if (route.isOneTime && newCompleted) {
+      await db.delete(routes).where(eq(routes.id, id));
+      return { ...route, isCompleted: true };
     }
     
-    return route;
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ isCompleted: newCompleted })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
   }
 
   async toggleRouteDisable(id: string): Promise<Route | undefined> {
-    this.resetWeeklyCompletions();
-    const route = this.routes.get(id);
+    await this.resetWeeklyCompletions();
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
     if (!route) return undefined;
     
-    route.isDisabled = !route.isDisabled;
-    return route;
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ isDisabled: !route.isDisabled })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
   }
 
   async deleteRoute(id: string): Promise<boolean> {
-    return this.routes.delete(id);
+    const result = await db.delete(routes).where(eq(routes.id, id)).returning();
+    return result.length > 0;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
