@@ -29,19 +29,21 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
   friday: "Friday",
 };
 
-export interface Route {
-  id: string;
-  day: DayOfWeek;
-  pickupTime: string;
-  kidName: string;
-  fromAddress: string;
-  toAddress: string;
-  note: string;
-  isOneTime: boolean;
-  isCompleted: boolean;
-  isDisabled: boolean;
-  weekNumber: number;
-}
+export const routes = pgTable("routes", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  day: text("day").notNull(),
+  pickupTime: text("pickup_time").notNull(),
+  kidName: text("kid_name").notNull(),
+  fromAddress: text("from_address").notNull(),
+  toAddress: text("to_address").notNull(),
+  note: text("note").notNull().default(""),
+  isOneTime: boolean("is_one_time").notNull().default(false),
+  isCompleted: boolean("is_completed").notNull().default(false),
+  isDisabled: boolean("is_disabled").notNull().default(false),
+  weekNumber: integer("week_number").notNull(),
+});
+
+export type Route = typeof routes.$inferSelect;
 
 export const insertRouteSchema = z.object({
   day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]),
