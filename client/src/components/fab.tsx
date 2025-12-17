@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 
 interface FabProps {
@@ -7,13 +6,13 @@ interface FabProps {
 
 export function Fab({ onClick }: FabProps) {
   return (
-    <Button
-      size="icon"
-      className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-lg z-50"
+    <button
+      className="fixed bottom-6 right-6 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg z-50 flex items-center justify-center active:scale-95 transition-transform"
       onClick={onClick}
       data-testid="button-add-route"
+      aria-label="Add new route"
     >
       <Plus className="h-6 w-6" />
-    </Button>
+    </button>
   );
 }
