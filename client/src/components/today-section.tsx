@@ -1,0 +1,57 @@
+import { Route } from "@shared/schema";
+import { RouteCard } from "./route-card";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Calendar, CheckCircle } from "lucide-react";
+
+interface TodaySectionProps {
+  routes: Route[];
+  onToggleComplete: (id: string) => void;
+  onOpenActions: (route: Route) => void;
+}
+
+export function TodaySection({ routes, onToggleComplete, onOpenActions }: TodaySectionProps) {
+  const completedCount = routes.filter(r => r.isCompleted).length;
+  const totalCount = routes.length;
+  const allComplete = totalCount > 0 && completedCount === totalCount;
+
+  return (
+    <section className="mb-6">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Calendar className="h-5 w-5 text-primary" />
+          <h2 className="text-xl font-bold" data-testid="text-today-header">Today's Routes</h2>
+        </div>
+        {totalCount > 0 && (
+          <Badge
+            variant={allComplete ? "default" : "secondary"}
+            className="text-sm"
+          >
+            {completedCount}/{totalCount}
+          </Badge>
+        )}
+      </div>
+
+      {routes.length === 0 ? (
+        <Card className="p-8 text-center">
+          <CheckCircle className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+          <p className="text-muted-foreground">No routes scheduled for today</p>
+          <p className="text-sm text-muted-foreground/70 mt-1">
+            Tap the + button to add a new route
+          </p>
+        </Card>
+      ) : (
+        <div className="space-y-3">
+          {routes.map((route) => (
+            <RouteCard
+              key={route.id}
+              route={route}
+              onToggleComplete={onToggleComplete}
+              onOpenActions={onOpenActions}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,113 @@
+import { Route } from "@shared/schema";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn, formatTime } from "@/lib/utils";
+import { MapPin, Clock, MoreVertical, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface RouteCardProps {
+  route: Route;
+  onToggleComplete: (id: string) => void;
+  onOpenActions: (route: Route) => void;
+}
+
+export function RouteCard({ route, onToggleComplete, onOpenActions }: RouteCardProps) {
+  const isDisabled = route.isDisabled;
+  const isCompleted = route.isCompleted;
+
+  return (
+    <Card
+      className={cn(
+        "p-4 hover-elevate active-elevate-2 cursor-pointer transition-all duration-200",
+        isDisabled && "opacity-50",
+        isCompleted && "bg-muted/50"
+      )}
+      onClick={() => onOpenActions(route)}
+      data-testid={`card-route-${route.id}`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className="pt-1"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isDisabled) {
+              onToggleComplete(route.id);
+            }
+          }}
+        >
+          <Checkbox
+            checked={isCompleted}
+            disabled={isDisabled}
+            className="h-5 w-5"
+            data-testid={`checkbox-route-${route.id}`}
+          />
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <Badge variant="secondary" className="flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {formatTime(route.pickupTime)}
+            </Badge>
+            {route.isOneTime && (
+              <Badge variant="outline" className="text-xs">
+                <AlertCircle className="h-3 w-3 mr-1" />
+                One-time
+              </Badge>
+            )}
+          </div>
+
+          <h3
+            className={cn(
+              "font-semibold text-base mb-2",
+              isCompleted && "line-through text-muted-foreground"
+            )}
+            data-testid={`text-kid-name-${route.id}`}
+          >
+            {route.kidName}
+          </h3>
+
+          <div className="space-y-1.5 text-sm">
+            <div className="flex items-start gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <div>
+                <span className="text-muted-foreground">From: </span>
+                <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                  {route.fromAddress}
+                </span>
+              </div>
+            </div>
+            <div className="flex items-start gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <div>
+                <span className="text-muted-foreground">To: </span>
+                <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                  {route.toAddress}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {route.note && (
+            <p className="text-xs text-muted-foreground mt-2 italic">
+              {route.note}
+            </p>
+          )}
+        </div>
+
+        <Button
+          size="icon"
+          variant="ghost"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenActions(route);
+          }}
+          data-testid={`button-actions-${route.id}`}
+        >
+          <MoreVertical className="h-5 w-5" />
+        </Button>
+      </div>
+    </Card>
+  );
+}
