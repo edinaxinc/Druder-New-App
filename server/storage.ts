@@ -17,6 +17,7 @@ export interface IStorage {
   getAllRoutes(): Promise<Route[]>;
   getRoute(id: string): Promise<Route | undefined>;
   createRoute(route: InsertRoute): Promise<Route>;
+  updateRoute(id: string, route: InsertRoute): Promise<Route | undefined>;
   toggleRouteComplete(id: string): Promise<Route | undefined>;
   toggleRouteDisable(id: string): Promise<Route | undefined>;
   deleteRoute(id: string): Promise<boolean>;
@@ -100,6 +101,25 @@ export class MemStorage implements IStorage {
     };
     this.routes.set(id, route);
     return route;
+  }
+
+  async updateRoute(id: string, insertRoute: InsertRoute): Promise<Route | undefined> {
+    this.resetWeeklyCompletions();
+    const existingRoute = this.routes.get(id);
+    if (!existingRoute) return undefined;
+    
+    const updatedRoute: Route = {
+      ...existingRoute,
+      day: insertRoute.day,
+      pickupTime: insertRoute.pickupTime,
+      kidName: insertRoute.kidName,
+      fromAddress: insertRoute.fromAddress,
+      toAddress: insertRoute.toAddress,
+      note: insertRoute.note || "",
+      isOneTime: insertRoute.isOneTime || false,
+    };
+    this.routes.set(id, updatedRoute);
+    return updatedRoute;
   }
 
   async toggleRouteComplete(id: string): Promise<Route | undefined> {

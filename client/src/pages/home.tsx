@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { TodaySection } from "@/components/today-section";
 import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
+import { EditRouteSheet } from "@/components/edit-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { Fab } from "@/components/fab";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
@@ -15,6 +16,7 @@ import { Car, Sun } from "lucide-react";
 
 export default function Home() {
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
   const { toast } = useToast();
@@ -39,6 +41,22 @@ export default function Home() {
     },
     onError: () => {
       toast({ title: "Failed to create route", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async ({ id, route }: { id: string; route: InsertRoute }) => {
+      const res = await apiRequest("PUT", `/api/routes/${id}`, route);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setEditSheetOpen(false);
+      setSelectedRoute(null);
+      toast({ title: "Route updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update route", variant: "destructive" });
     },
   });
 
@@ -90,6 +108,11 @@ export default function Home() {
   const handleOpenActions = (route: Route) => {
     setSelectedRoute(route);
     setActionsSheetOpen(true);
+  };
+
+  const handleEdit = (route: Route) => {
+    setSelectedRoute(route);
+    setEditSheetOpen(true);
   };
 
   if (isLoading) {
@@ -175,6 +198,14 @@ export default function Home() {
         isPending={createMutation.isPending}
       />
 
+      <EditRouteSheet
+        route={selectedRoute}
+        open={editSheetOpen}
+        onOpenChange={setEditSheetOpen}
+        onSubmit={(id, route) => updateMutation.mutate({ id, route })}
+        isPending={updateMutation.isPending}
+      />
+
       <RouteActionsSheet
         route={selectedRoute}
         open={actionsSheetOpen}
@@ -182,6 +213,7 @@ export default function Home() {
         onMarkComplete={(id) => toggleCompleteMutation.mutate(id)}
         onDisable={(id) => disableMutation.mutate(id)}
         onDelete={(id) => deleteMutation.mutate(id)}
+        onEdit={handleEdit}
       />
     </div>
   );

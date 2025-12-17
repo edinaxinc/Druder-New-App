@@ -1,0 +1,64 @@
+# Route Planning Mobile Web App
+
+## Overview
+
+A mobile-first web application for managing weekly kid pickup and drop-off routes. The app displays today's routes prominently, allows viewing routes for the entire week organized by day, and supports creating, completing, disabling, and deleting routes. Routes automatically reset their completion status each week, and one-time routes are deleted after completion.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript
+- **Routing**: Wouter (lightweight client-side routing)
+- **State Management**: TanStack React Query for server state caching and synchronization
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom CSS variables for theming
+- **Design System**: Material Design-inspired adaptation with mobile-optimized touch targets (minimum 48px height)
+
+### Backend Architecture
+- **Runtime**: Node.js with Express
+- **Language**: TypeScript using tsx for development
+- **API Pattern**: RESTful JSON API under `/api` prefix
+- **Build System**: Vite for frontend bundling, esbuild for server bundling
+
+### Data Layer
+- **Schema Definition**: Drizzle ORM with PostgreSQL dialect
+- **Validation**: Zod schemas generated via drizzle-zod
+- **Storage Abstraction**: IStorage interface allowing swappable implementations (currently in-memory MemStorage, designed for PostgreSQL migration)
+
+### Key Data Models
+- **Routes**: Contains day of week, pickup time, kid name, pickup/drop-off addresses, notes, and status flags (isOneTime, isCompleted, isDisabled)
+- **Users**: Basic authentication structure with username/password
+
+### Application Logic
+- Routes are organized by day of week (Sunday through Friday, no Saturday)
+- Weekly reset mechanism clears completion status when the week number changes
+- One-time routes are automatically deleted upon completion after weekly reset
+- Today's routes are displayed prominently; other days shown in collapsible accordions
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database (configured via DATABASE_URL environment variable)
+- **Drizzle Kit**: Database migrations and schema pushing (`db:push` script)
+
+### UI Component Libraries
+- **Radix UI**: Full suite of accessible primitive components (dialog, accordion, checkbox, select, toast, etc.)
+- **Lucide React**: Icon library
+- **Embla Carousel**: Carousel functionality
+- **Vaul**: Drawer component
+- **cmdk**: Command menu component
+
+### Build and Development
+- **Vite**: Frontend development server with HMR
+- **esbuild**: Production server bundling
+- **Tailwind CSS**: Utility-first CSS framework
+- **PostCSS/Autoprefixer**: CSS processing
+
+### Replit-Specific
+- **@replit/vite-plugin-runtime-error-modal**: Error overlay during development
+- **@replit/vite-plugin-cartographer**: Development tooling
+- **@replit/vite-plugin-dev-banner**: Development environment indicator
