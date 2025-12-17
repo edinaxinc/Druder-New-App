@@ -13,6 +13,7 @@ import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Car, Sun } from "lucide-react";
+import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
 
 export default function Home() {
   const [createSheetOpen, setCreateSheetOpen] = useState(false);
@@ -115,6 +116,8 @@ export default function Home() {
     setEditSheetOpen(true);
   };
 
+  const hasNoRoutes = routes.length === 0;
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background p-4 pb-24">
@@ -146,48 +149,59 @@ export default function Home() {
         </p>
       </header>
 
-      {isSaturday ? (
-        <section className="mb-6">
-          <Card className="p-8 text-center">
-            <Sun className="h-12 w-12 mx-auto text-yellow-500 mb-3" />
-            <h2 className="text-lg font-semibold mb-2">It's Saturday!</h2>
-            <p className="text-muted-foreground">
-              No pickups today. Enjoy your day off!
-            </p>
-            <p className="text-sm text-muted-foreground/70 mt-2">
-              Your Sunday routes are ready below.
-            </p>
-          </Card>
+      {hasNoRoutes ? (
+        <section className="flex flex-col items-center justify-center py-12">
+          <img 
+            src={emptyStateImage} 
+            alt="No routes" 
+            className="w-48 h-48 object-contain mb-6"
+            data-testid="img-empty-state"
+          />
+          <p className="text-lg text-muted-foreground" data-testid="text-no-routes">
+            No scheduled routes
+          </p>
         </section>
       ) : (
-        <TodaySection
-          routes={todayRoutes}
-          onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
-          onOpenActions={handleOpenActions}
-        />
-      )}
-
-      <section>
-        <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
-          {isSaturday ? "This Week's Routes" : "Upcoming Days"}
-        </h2>
-        <div className="space-y-3">
-          {orderedDays.map((day) => (
-            <DayAccordion
-              key={day}
-              day={day}
-              routes={routesByDay[day]}
+        <>
+          {isSaturday ? (
+            <section className="mb-6">
+              <Card className="p-8 text-center">
+                <Sun className="h-12 w-12 mx-auto text-yellow-500 mb-3" />
+                <h2 className="text-lg font-semibold mb-2">It's Saturday!</h2>
+                <p className="text-muted-foreground">
+                  No pickups today. Enjoy your day off!
+                </p>
+                <p className="text-sm text-muted-foreground/70 mt-2">
+                  Your Sunday routes are ready below.
+                </p>
+              </Card>
+            </section>
+          ) : (
+            <TodaySection
+              routes={todayRoutes}
               onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
               onOpenActions={handleOpenActions}
             />
-          ))}
-          {orderedDays.every((day) => routesByDay[day].length === 0) && (
-            <p className="text-center text-muted-foreground py-8">
-              No upcoming routes scheduled
-            </p>
           )}
-        </div>
-      </section>
+
+          <section>
+            <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
+              {isSaturday ? "This Week's Routes" : "Upcoming Days"}
+            </h2>
+            <div className="space-y-3">
+              {orderedDays.map((day) => (
+                <DayAccordion
+                  key={day}
+                  day={day}
+                  routes={routesByDay[day]}
+                  onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+                  onOpenActions={handleOpenActions}
+                />
+              ))}
+            </div>
+          </section>
+        </>
+      )}
 
       <Fab onClick={() => setCreateSheetOpen(true)} />
 
