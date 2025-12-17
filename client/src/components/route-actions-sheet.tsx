@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X } from "lucide-react";
+import { Check, Ban, Trash2, X, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface RouteActionsSheetProps {
@@ -16,6 +16,7 @@ interface RouteActionsSheetProps {
   onMarkComplete: (id: string) => void;
   onDisable: (id: string) => void;
   onDelete: (id: string) => void;
+  onEdit: (route: Route) => void;
 }
 
 export function RouteActionsSheet({
@@ -25,6 +26,7 @@ export function RouteActionsSheet({
   onMarkComplete,
   onDisable,
   onDelete,
+  onEdit,
 }: RouteActionsSheetProps) {
   if (!route) return null;
 
@@ -41,6 +43,16 @@ export function RouteActionsSheet({
         </SheetHeader>
 
         <div className="space-y-2">
+          <Button
+            variant="ghost"
+            className="w-full justify-start h-14 text-base"
+            onClick={() => handleAction(() => onEdit(route))}
+            data-testid="button-edit"
+          >
+            <Pencil className="h-5 w-5 mr-3" />
+            Edit Route
+          </Button>
+
           <Button
             variant="ghost"
             className={cn(

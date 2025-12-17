@@ -42,6 +42,22 @@ export async function registerRoutes(
     }
   });
 
+  app.put("/api/routes/:id", async (req, res) => {
+    try {
+      const parsed = insertRouteSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const route = await storage.updateRoute(req.params.id, parsed.data);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update route" });
+    }
+  });
+
   app.patch("/api/routes/:id/toggle-complete", async (req, res) => {
     try {
       const route = await storage.toggleRouteComplete(req.params.id);
