@@ -1,0 +1,188 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Route, InsertRoute, DayOfWeek, DAY_LABELS } from "@shared/schema";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { TodaySection } from "@/components/today-section";
+import { DayAccordion } from "@/components/day-accordion";
+import { CreateRouteSheet } from "@/components/create-route-sheet";
+import { RouteActionsSheet } from "@/components/route-actions-sheet";
+import { Fab } from "@/components/fab";
+import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Card } from "@/components/ui/card";
+import { Car, Sun } from "lucide-react";
+
+export default function Home() {
+  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
+  const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
+  const { toast } = useToast();
+
+  const today = getCurrentDayOfWeek();
+  const orderedDays = getOrderedDaysFromToday();
+  const isSaturday = isWeekend();
+
+  const { data: routes = [], isLoading } = useQuery<Route[]>({
+    queryKey: ["/api/routes"],
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async (route: InsertRoute) => {
+      const res = await apiRequest("POST", "/api/routes", route);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setCreateSheetOpen(false);
+      toast({ title: "Route created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create route", variant: "destructive" });
+    },
+  });
+
+  const toggleCompleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/toggle-complete`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+    },
+    onError: () => {
+      toast({ title: "Failed to update route", variant: "destructive" });
+    },
+  });
+
+  const disableMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/toggle-disable`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+    },
+    onError: () => {
+      toast({ title: "Failed to update route", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/routes/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Route deleted" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete route", variant: "destructive" });
+    },
+  });
+
+  const todayRoutes = routes.filter((r) => r.day === today);
+  const routesByDay = orderedDays.reduce((acc, day) => {
+    acc[day] = routes.filter((r) => r.day === day);
+    return acc;
+  }, {} as Record<DayOfWeek, Route[]>);
+
+  const handleOpenActions = (route: Route) => {
+    setSelectedRoute(route);
+    setActionsSheetOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background p-4 pb-24">
+        <header className="mb-6">
+          <div className="flex items-center gap-2 mb-2">
+            <Car className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">Route Planner</h1>
+          </div>
+          <p className="text-muted-foreground">Loading...</p>
+        </header>
+        <div className="space-y-3">
+          <Skeleton className="h-32 w-full rounded-lg" />
+          <Skeleton className="h-32 w-full rounded-lg" />
+          <Skeleton className="h-16 w-full rounded-lg" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background p-4 pb-24">
+      <header className="mb-6">
+        <div className="flex items-center gap-2 mb-2">
+          <Car className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
+        </div>
+        <p className="text-muted-foreground" data-testid="text-current-day">
+          {isSaturday ? "Saturday (Day Off)" : DAY_LABELS[today]}
+        </p>
+      </header>
+
+      {isSaturday ? (
+        <section className="mb-6">
+          <Card className="p-8 text-center">
+            <Sun className="h-12 w-12 mx-auto text-yellow-500 mb-3" />
+            <h2 className="text-lg font-semibold mb-2">It's Saturday!</h2>
+            <p className="text-muted-foreground">
+              No pickups today. Enjoy your day off!
+            </p>
+            <p className="text-sm text-muted-foreground/70 mt-2">
+              Your Sunday routes are ready below.
+            </p>
+          </Card>
+        </section>
+      ) : (
+        <TodaySection
+          routes={todayRoutes}
+          onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+          onOpenActions={handleOpenActions}
+        />
+      )}
+
+      <section>
+        <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
+          {isSaturday ? "This Week's Routes" : "Upcoming Days"}
+        </h2>
+        <div className="space-y-3">
+          {orderedDays.map((day) => (
+            <DayAccordion
+              key={day}
+              day={day}
+              routes={routesByDay[day]}
+              onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+              onOpenActions={handleOpenActions}
+            />
+          ))}
+          {orderedDays.every((day) => routesByDay[day].length === 0) && (
+            <p className="text-center text-muted-foreground py-8">
+              No upcoming routes scheduled
+            </p>
+          )}
+        </div>
+      </section>
+
+      <Fab onClick={() => setCreateSheetOpen(true)} />
+
+      <CreateRouteSheet
+        open={createSheetOpen}
+        onOpenChange={setCreateSheetOpen}
+        onSubmit={(route) => createMutation.mutate(route)}
+        isPending={createMutation.isPending}
+      />
+
+      <RouteActionsSheet
+        route={selectedRoute}
+        open={actionsSheetOpen}
+        onOpenChange={setActionsSheetOpen}
+        onMarkComplete={(id) => toggleCompleteMutation.mutate(id)}
+        onDisable={(id) => disableMutation.mutate(id)}
+        onDelete={(id) => deleteMutation.mutate(id)}
+      />
+    </div>
+  );
+}

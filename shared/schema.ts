@@ -1,10 +1,9 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id", { length: 36 }).primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
 });
@@ -16,3 +15,42 @@ export const insertUserSchema = createInsertSchema(users).pick({
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+export type DayOfWeek = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
+
+export const DAYS_OF_WEEK: DayOfWeek[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
+
+export const DAY_LABELS: Record<DayOfWeek, string> = {
+  sunday: "Sunday",
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+};
+
+export interface Route {
+  id: string;
+  day: DayOfWeek;
+  pickupTime: string;
+  kidName: string;
+  fromAddress: string;
+  toAddress: string;
+  note: string;
+  isOneTime: boolean;
+  isCompleted: boolean;
+  isDisabled: boolean;
+  weekNumber: number;
+}
+
+export const insertRouteSchema = z.object({
+  day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]),
+  pickupTime: z.string().min(1, "Pickup time is required"),
+  kidName: z.string().min(1, "Kid's name is required"),
+  fromAddress: z.string().min(1, "Pickup address is required"),
+  toAddress: z.string().min(1, "Drop-off address is required"),
+  note: z.string().optional().default(""),
+  isOneTime: z.boolean().default(false),
+});
+
+export type InsertRoute = z.infer<typeof insertRouteSchema>;
