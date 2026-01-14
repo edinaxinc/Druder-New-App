@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema } from "@shared/schema";
+import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -245,13 +245,66 @@ export async function registerRoutes(
     }
   });
 
-  // Ride history endpoint
+  // Ride history endpoints
   app.get("/api/ride-history", async (req, res) => {
     try {
       const history = await storage.getRideHistory();
       res.json(history);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch ride history" });
+    }
+  });
+
+  app.get("/api/ride-history/:id", async (req, res) => {
+    try {
+      const ride = await storage.getRideHistoryById(req.params.id);
+      if (!ride) {
+        return res.status(404).json({ error: "Ride history not found" });
+      }
+      res.json(ride);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ride history" });
+    }
+  });
+
+  app.post("/api/ride-history", async (req, res) => {
+    try {
+      const parsed = insertRideHistorySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const ride = await storage.createRideHistory(parsed.data);
+      res.status(201).json(ride);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create ride history" });
+    }
+  });
+
+  app.put("/api/ride-history/:id", async (req, res) => {
+    try {
+      const parsed = insertRideHistorySchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const ride = await storage.updateRideHistory(req.params.id, parsed.data);
+      if (!ride) {
+        return res.status(404).json({ error: "Ride history not found" });
+      }
+      res.json(ride);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update ride history" });
+    }
+  });
+
+  app.delete("/api/ride-history/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteRideHistory(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Ride history not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete ride history" });
     }
   });
 
