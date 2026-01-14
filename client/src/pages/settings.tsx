@@ -318,8 +318,8 @@ export default function SettingsPage() {
       <header className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <Link href="/">
-            <Button variant="ghost" size="icon" data-testid="button-back">
-              <ArrowLeft className="h-5 w-5" />
+            <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-back">
+              <ArrowLeft className="h-6 w-6" />
             </Button>
           </Link>
           <Settings className="h-6 w-6 text-primary" />

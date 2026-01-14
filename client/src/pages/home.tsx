@@ -239,15 +239,15 @@ export default function Home() {
             <Car className="h-6 w-6 text-primary" />
             <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-1">
             <Link href="/history">
-              <Button variant="ghost" size="icon" data-testid="button-history">
-                <History className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-history">
+                <History className="h-6 w-6" />
               </Button>
             </Link>
             <Link href="/settings">
-              <Button variant="ghost" size="icon" data-testid="button-settings">
-                <Settings className="h-5 w-5" />
+              <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-settings">
+                <Settings className="h-6 w-6" />
               </Button>
             </Link>
           </div>
