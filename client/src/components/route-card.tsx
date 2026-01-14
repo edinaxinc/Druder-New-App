@@ -91,33 +91,49 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
             {route.kidName}
           </h3>
 
-          <div className="space-y-1.5 text-sm">
+          <div className="space-y-2 text-sm">
             <div className="flex items-start gap-2">
               {getAddressIcon(route.fromAddressIcon)}
-              <div className="flex flex-col">
-                <span className="text-muted-foreground">From: </span>
+              <div>
+                <div className="flex items-center gap-1">
+                  <span className="text-muted-foreground">From:</span>
+                  {route.fromAddressName ? (
+                    <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
+                      {route.fromAddressName}
+                    </span>
+                  ) : (
+                    <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                      {route.fromAddress}
+                    </span>
+                  )}
+                </div>
                 {route.fromAddressName && (
-                  <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
-                    {route.fromAddressName}
+                  <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
+                    {route.fromAddress}
                   </span>
                 )}
-                <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
-                  {route.fromAddress}
-                </span>
               </div>
             </div>
             <div className="flex items-start gap-2">
               {getAddressIcon(route.toAddressIcon)}
-              <div className="flex flex-col">
-                <span className="text-muted-foreground">To: </span>
+              <div>
+                <div className="flex items-center gap-1">
+                  <span className="text-muted-foreground">To:</span>
+                  {route.toAddressName ? (
+                    <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
+                      {route.toAddressName}
+                    </span>
+                  ) : (
+                    <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                      {route.toAddress}
+                    </span>
+                  )}
+                </div>
                 {route.toAddressName && (
-                  <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
-                    {route.toAddressName}
+                  <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
+                    {route.toAddress}
                   </span>
                 )}
-                <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
-                  {route.toAddress}
-                </span>
               </div>
             </div>
           </div>
