@@ -26,7 +26,8 @@ import { Link } from "wouter";
 import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { EditRideHistorySheet } from "@/components/edit-ride-history-sheet";
+import { CreateRouteSheet } from "@/components/create-route-sheet";
+import { InsertRoute } from "@shared/schema";
 
 interface WeeklySummary {
   weekKey: string;
@@ -775,13 +776,14 @@ export default function HistoryPage() {
         </>
       )}
 
-      <EditRideHistorySheet
+      <CreateRouteSheet
         open={editSheetOpen}
         onOpenChange={setEditSheetOpen}
-        ride={selectedRide}
-        onSubmit={handleSubmitRide}
-        onDelete={handleDeleteRide}
+        onSubmit={() => {}}
         isPending={updateMutation.isPending}
+        editingRide={selectedRide}
+        onUpdateRide={handleSubmitRide}
+        onDeleteRide={handleDeleteRide}
         isDeleting={deleteMutation.isPending}
       />
     </div>
