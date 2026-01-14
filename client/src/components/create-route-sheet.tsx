@@ -19,8 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Kid, Driver, DAYS_OF_WEEK, DAY_LABELS, InsertRoute } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle } from "lucide-react";
+import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute } from "@shared/schema";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -48,6 +48,25 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const { data: drivers = [] } = useQuery<Driver[]>({
     queryKey: ["/api/drivers"],
   });
+
+  const { data: savedAddresses = [] } = useQuery<Address[]>({
+    queryKey: ["/api/addresses"],
+  });
+
+  const getAddressIcon = (iconId: string, className = "h-4 w-4") => {
+    switch (iconId) {
+      case "home": return <Home className={className} />;
+      case "school": return <School className={className} />;
+      case "synagogue": return <Church className={className} />;
+      case "restaurant": return <UtensilsCrossed className={className} />;
+      case "store": return <Store className={className} />;
+      case "office": return <Building2 className={className} />;
+      case "park": return <Trees className={className} />;
+      case "hospital": return <Hospital className={className} />;
+      case "other":
+      default: return <MapPin className={className} />;
+    }
+  };
 
   const resetForm = () => {
     setRouteType("recurring");
@@ -252,6 +271,24 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
               <MapPin className="h-4 w-4 text-muted-foreground" />
               Pickup Address
             </Label>
+            {savedAddresses.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2">
+                {savedAddresses.map((addr) => (
+                  <Button
+                    key={addr.id}
+                    type="button"
+                    variant={fromAddress === addr.address ? "default" : "outline"}
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setFromAddress(addr.address)}
+                    data-testid={`quick-from-${addr.id}`}
+                  >
+                    {getAddressIcon(addr.icon, "h-3.5 w-3.5")}
+                    {addr.name}
+                  </Button>
+                ))}
+              </div>
+            )}
             <Input
               value={fromAddress}
               onChange={(e) => setFromAddress(e.target.value)}
@@ -266,6 +303,24 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
               <MapPin className="h-4 w-4 text-muted-foreground" />
               Drop-off Address
             </Label>
+            {savedAddresses.length > 0 && (
+              <div className="flex flex-wrap gap-2 mb-2">
+                {savedAddresses.map((addr) => (
+                  <Button
+                    key={addr.id}
+                    type="button"
+                    variant={toAddress === addr.address ? "default" : "outline"}
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => setToAddress(addr.address)}
+                    data-testid={`quick-to-${addr.id}`}
+                  >
+                    {getAddressIcon(addr.icon, "h-3.5 w-3.5")}
+                    {addr.name}
+                  </Button>
+                ))}
+              </div>
+            )}
             <Input
               value={toAddress}
               onChange={(e) => setToAddress(e.target.value)}
