@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { RideHistory, Kid } from "@shared/schema";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { RideHistory, Kid, InsertRideHistory } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,10 +21,12 @@ import {
 } from "@/components/ui/accordion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter } from "lucide-react";
+import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter, Plus, Pencil } from "lucide-react";
 import { Link } from "wouter";
 import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { EditRideHistorySheet } from "@/components/edit-ride-history-sheet";
 
 interface WeeklySummary {
   weekKey: string;
@@ -49,10 +51,76 @@ export default function HistoryPage() {
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [showFilters, setShowFilters] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [selectedRide, setSelectedRide] = useState<RideHistory | null>(null);
   
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
   });
+
+  const createMutation = useMutation({
+    mutationFn: (ride: InsertRideHistory) => 
+      apiRequest("POST", "/api/ride-history", ride),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setEditSheetOpen(false);
+      setSelectedRide(null);
+      toast({ title: "Ride added to history" });
+    },
+    onError: () => {
+      toast({ title: "Failed to add ride", variant: "destructive" });
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, ride }: { id: string; ride: InsertRideHistory }) => 
+      apiRequest("PUT", `/api/ride-history/${id}`, ride),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setEditSheetOpen(false);
+      setSelectedRide(null);
+      toast({ title: "Ride updated" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update ride", variant: "destructive" });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => 
+      apiRequest("DELETE", `/api/ride-history/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setEditSheetOpen(false);
+      setSelectedRide(null);
+      toast({ title: "Ride deleted" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete ride", variant: "destructive" });
+    },
+  });
+
+  const handleAddRide = () => {
+    setSelectedRide(null);
+    setEditSheetOpen(true);
+  };
+
+  const handleEditRide = (ride: RideHistory) => {
+    setSelectedRide(ride);
+    setEditSheetOpen(true);
+  };
+
+  const handleSubmitRide = (ride: InsertRideHistory) => {
+    if (selectedRide) {
+      updateMutation.mutate({ id: selectedRide.id, ride });
+    } else {
+      createMutation.mutate(ride);
+    }
+  };
+
+  const handleDeleteRide = (id: string) => {
+    deleteMutation.mutate(id);
+  };
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -688,8 +756,10 @@ export default function HistoryPage() {
                           .map((ride) => (
                           <div 
                             key={ride.id}
-                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"
+                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate"
                             style={{ borderLeftWidth: 3, borderLeftColor: getKidColor(ride.kidId) }}
+                            onClick={() => handleEditRide(ride)}
+                            data-testid={`ride-item-${ride.id}`}
                           >
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
@@ -706,11 +776,14 @@ export default function HistoryPage() {
                                 )}
                               </div>
                             </div>
-                            {!ride.isRecurring && ride.price !== null && (
-                              <span className="font-medium text-primary">
-                                ${ride.price.toFixed(2)}
-                              </span>
-                            )}
+                            <div className="flex items-center gap-2">
+                              {!ride.isRecurring && ride.price !== null && (
+                                <span className="font-medium text-primary">
+                                  ${ride.price.toFixed(2)}
+                                </span>
+                              )}
+                              <Pencil className="h-4 w-4 text-muted-foreground" />
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -722,6 +795,25 @@ export default function HistoryPage() {
           </section>
         </>
       )}
+
+      <Button
+        size="lg"
+        className="fixed bottom-24 right-4 h-14 w-14 rounded-full shadow-lg"
+        onClick={handleAddRide}
+        data-testid="button-add-ride"
+      >
+        <Plus className="h-6 w-6" />
+      </Button>
+
+      <EditRideHistorySheet
+        open={editSheetOpen}
+        onOpenChange={setEditSheetOpen}
+        ride={selectedRide}
+        onSubmit={handleSubmitRide}
+        onDelete={handleDeleteRide}
+        isPending={createMutation.isPending || updateMutation.isPending}
+        isDeleting={deleteMutation.isPending}
+      />
     </div>
   );
 }
