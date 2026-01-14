@@ -3,18 +3,20 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, AlertCircle } from "lucide-react";
+import { MapPin, Clock, MoreVertical, AlertCircle, Repeat } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface RouteCardProps {
   route: Route;
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
+  kidColor?: string;
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions }: RouteCardProps) {
+export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: RouteCardProps) {
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
+  const isRecurring = !route.isOneTime;
 
   return (
     <Card
@@ -23,6 +25,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions }: RouteCardP
         isDisabled && "opacity-50",
         isCompleted && "bg-muted/50"
       )}
+      style={kidColor ? { borderLeftWidth: 4, borderLeftColor: kidColor } : undefined}
       onClick={() => onOpenActions(route)}
       data-testid={`card-route-${route.id}`}
     >
@@ -50,9 +53,14 @@ export function RouteCard({ route, onToggleComplete, onOpenActions }: RouteCardP
               <Clock className="h-3 w-3" />
               {formatTime(route.pickupTime)}
             </Badge>
-            {route.isOneTime && (
-              <Badge variant="outline" className="text-xs">
-                <AlertCircle className="h-3 w-3 mr-1" />
+            {isRecurring ? (
+              <Badge variant="default" className="text-xs flex items-center gap-1">
+                <Repeat className="h-3 w-3" />
+                Recurring
+              </Badge>
+            ) : (
+              <Badge variant="outline" className="text-xs flex items-center gap-1">
+                <AlertCircle className="h-3 w-3" />
                 One-time
               </Badge>
             )}
@@ -88,6 +96,12 @@ export function RouteCard({ route, onToggleComplete, onOpenActions }: RouteCardP
               </div>
             </div>
           </div>
+
+          {route.driverName && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Driver: {route.driverName}
+            </p>
+          )}
 
           {route.note && (
             <p className="text-xs text-muted-foreground mt-2 italic">

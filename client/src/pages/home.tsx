@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Route, InsertRoute, DayOfWeek, DAY_LABELS } from "@shared/schema";
+import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Kid } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { TodaySection } from "@/components/today-section";
@@ -12,7 +12,9 @@ import { Fab } from "@/components/fab";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
-import { Car, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Car, Sun, Settings, History } from "lucide-react";
+import { Link } from "wouter";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
 
 export default function Home() {
@@ -28,6 +30,10 @@ export default function Home() {
 
   const { data: routes = [], isLoading } = useQuery<Route[]>({
     queryKey: ["/api/routes"],
+  });
+
+  const { data: kids = [] } = useQuery<Kid[]>({
+    queryKey: ["/api/kids"],
   });
 
   const createMutation = useMutation({
@@ -100,11 +106,27 @@ export default function Home() {
     },
   });
 
-  const todayRoutes = routes.filter((r) => r.day === today);
+  const getKidColor = (kidId: string | null) => {
+    if (!kidId) return undefined;
+    const kid = kids.find(k => k.id === kidId);
+    return kid?.color;
+  };
+
+  const todayRoutes = routes.filter((r) => {
+    if (r.scheduledDate) {
+      const routeDate = new Date(r.scheduledDate);
+      const todayDate = new Date();
+      return routeDate.toDateString() === todayDate.toDateString();
+    }
+    return r.day === today;
+  });
+
   const routesByDay = orderedDays.reduce((acc, day) => {
-    acc[day] = routes.filter((r) => r.day === day);
+    acc[day] = routes.filter((r) => !r.scheduledDate && r.day === day);
     return acc;
   }, {} as Record<DayOfWeek, Route[]>);
+
+  const scheduledRoutes = routes.filter(r => r.scheduledDate);
 
   const handleOpenActions = (route: Route) => {
     setSelectedRoute(route);
@@ -122,9 +144,11 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-background p-4 pb-24">
         <header className="mb-6">
-          <div className="flex items-center gap-2 mb-2">
-            <Car className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold">Route Planner</h1>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Car className="h-6 w-6 text-primary" />
+              <h1 className="text-2xl font-bold">Route Planner</h1>
+            </div>
           </div>
           <p className="text-muted-foreground">Loading...</p>
         </header>
@@ -140,9 +164,23 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background p-4 pb-24">
       <header className="mb-6">
-        <div className="flex items-center gap-2 mb-2">
-          <Car className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
+            <Car className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/history">
+              <Button variant="ghost" size="icon" data-testid="button-history">
+                <History className="h-5 w-5" />
+              </Button>
+            </Link>
+            <Link href="/settings">
+              <Button variant="ghost" size="icon" data-testid="button-settings">
+                <Settings className="h-5 w-5" />
+              </Button>
+            </Link>
+          </div>
         </div>
         <p className="text-muted-foreground" data-testid="text-current-day">
           {isSaturday ? "Saturday (Day Off)" : DAY_LABELS[today]}
@@ -181,6 +219,7 @@ export default function Home() {
               routes={todayRoutes}
               onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
               onOpenActions={handleOpenActions}
+              getKidColor={getKidColor}
             />
           )}
 
@@ -196,6 +235,7 @@ export default function Home() {
                   routes={routesByDay[day]}
                   onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
                   onOpenActions={handleOpenActions}
+                  getKidColor={getKidColor}
                 />
               ))}
             </div>

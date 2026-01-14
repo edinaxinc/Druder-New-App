@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, boolean, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, integer, real, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,6 +16,51 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+export const kids = pgTable("kids", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  name: text("name").notNull(),
+  color: text("color").notNull(),
+});
+
+export type Kid = typeof kids.$inferSelect;
+
+export const insertKidSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  color: z.string().min(1, "Color is required"),
+});
+
+export type InsertKid = z.infer<typeof insertKidSchema>;
+
+export const drivers = pgTable("drivers", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull().default(""),
+});
+
+export type Driver = typeof drivers.$inferSelect;
+
+export const insertDriverSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  phone: z.string().optional().default(""),
+});
+
+export type InsertDriver = z.infer<typeof insertDriverSchema>;
+
+export const pricingSettings = pgTable("pricing_settings", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  weeklyRate: real("weekly_rate").notNull().default(0),
+  hourlyRate: real("hourly_rate").notNull().default(0),
+});
+
+export type PricingSettings = typeof pricingSettings.$inferSelect;
+
+export const insertPricingSettingsSchema = z.object({
+  weeklyRate: z.number().min(0, "Weekly rate must be positive"),
+  hourlyRate: z.number().min(0, "Hourly rate must be positive"),
+});
+
+export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
+
 export type DayOfWeek = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
 
 export const DAYS_OF_WEEK: DayOfWeek[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
@@ -29,11 +74,26 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
   friday: "Friday",
 };
 
+export const KID_COLORS = [
+  "#3B82F6", // blue
+  "#10B981", // green
+  "#F59E0B", // amber
+  "#EF4444", // red
+  "#8B5CF6", // violet
+  "#EC4899", // pink
+  "#06B6D4", // cyan
+  "#F97316", // orange
+];
+
 export const routes = pgTable("routes", {
   id: varchar("id", { length: 36 }).primaryKey(),
-  day: text("day").notNull(),
+  day: text("day"),
+  scheduledDate: text("scheduled_date"),
   pickupTime: text("pickup_time").notNull(),
+  kidId: varchar("kid_id", { length: 36 }),
   kidName: text("kid_name").notNull(),
+  driverId: varchar("driver_id", { length: 36 }),
+  driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
   toAddress: text("to_address").notNull(),
   note: text("note").notNull().default(""),
@@ -41,18 +101,43 @@ export const routes = pgTable("routes", {
   isCompleted: boolean("is_completed").notNull().default(false),
   isDisabled: boolean("is_disabled").notNull().default(false),
   weekNumber: integer("week_number").notNull(),
+  price: real("price"),
+  timerStarted: timestamp("timer_started"),
+  timerEnded: timestamp("timer_ended"),
 });
 
 export type Route = typeof routes.$inferSelect;
 
 export const insertRouteSchema = z.object({
-  day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]),
+  day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]).optional().nullable(),
+  scheduledDate: z.string().optional().nullable(),
   pickupTime: z.string().min(1, "Pickup time is required"),
+  kidId: z.string().optional().nullable(),
   kidName: z.string().min(1, "Kid's name is required"),
+  driverId: z.string().optional().nullable(),
+  driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "Pickup address is required"),
   toAddress: z.string().min(1, "Drop-off address is required"),
   note: z.string().optional().default(""),
   isOneTime: z.boolean().default(false),
+  price: z.number().optional().nullable(),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;
+
+export const rideHistory = pgTable("ride_history", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  routeId: varchar("route_id", { length: 36 }),
+  kidId: varchar("kid_id", { length: 36 }),
+  kidName: text("kid_name").notNull(),
+  driverId: varchar("driver_id", { length: 36 }),
+  driverName: text("driver_name"),
+  fromAddress: text("from_address").notNull(),
+  toAddress: text("to_address").notNull(),
+  completedAt: timestamp("completed_at").notNull(),
+  isRecurring: boolean("is_recurring").notNull().default(false),
+  price: real("price"),
+  duration: integer("duration"),
+});
+
+export type RideHistory = typeof rideHistory.$inferSelect;
