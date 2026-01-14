@@ -39,9 +39,11 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const [driverId, setDriverId] = useState<string>("");
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
+  const [fromAddressName, setFromAddressName] = useState<string | null>(null);
   const [fromAddressIcon, setFromAddressIcon] = useState("other");
   const [toAddressId, setToAddressId] = useState<string>("");
   const [toAddress, setToAddress] = useState("");
+  const [toAddressName, setToAddressName] = useState<string | null>(null);
   const [toAddressIcon, setToAddressIcon] = useState("other");
   const [note, setNote] = useState("");
 
@@ -82,9 +84,11 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setDriverId("");
     setFromAddressId("");
     setFromAddress("");
+    setFromAddressName(null);
     setFromAddressIcon("other");
     setToAddressId("");
     setToAddress("");
+    setToAddressName(null);
     setToAddressIcon("other");
     setNote("");
   };
@@ -104,8 +108,10 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
       driverId: driverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
+      fromAddressName,
       fromAddressIcon,
       toAddress,
+      toAddressName,
       toAddressIcon,
       note,
       isOneTime: routeType === "one-time",
@@ -119,11 +125,13 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setFromAddressId(addressId);
     if (addressId === "manual") {
       setFromAddress("");
+      setFromAddressName(null);
       setFromAddressIcon("other");
     } else {
       const addr = savedAddresses.find(a => a.id === addressId);
       if (addr) {
         setFromAddress(addr.address);
+        setFromAddressName(addr.name);
         setFromAddressIcon(addr.icon);
       }
     }
@@ -133,11 +141,13 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setToAddressId(addressId);
     if (addressId === "manual") {
       setToAddress("");
+      setToAddressName(null);
       setToAddressIcon("other");
     } else {
       const addr = savedAddresses.find(a => a.id === addressId);
       if (addr) {
         setToAddress(addr.address);
+        setToAddressName(addr.name);
         setToAddressIcon(addr.icon);
       }
     }
@@ -319,9 +329,9 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
                     <SelectItem value="manual">Enter manually</SelectItem>
                     {savedAddresses.map((addr) => (
                       <SelectItem key={addr.id} value={addr.id} data-testid={`option-from-${addr.id}`}>
-                        <div className="flex items-center gap-2">
-                          {getAddressIcon(addr.icon, "h-4 w-4")}
-                          <div className="flex flex-col">
+                        <div className="flex items-center gap-2 text-left">
+                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                          <div className="flex flex-col items-start">
                             <span className="font-medium">{addr.name}</span>
                             <span className="text-xs text-muted-foreground">{addr.address}</span>
                           </div>
@@ -366,9 +376,9 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
                     <SelectItem value="manual">Enter manually</SelectItem>
                     {savedAddresses.map((addr) => (
                       <SelectItem key={addr.id} value={addr.id} data-testid={`option-to-${addr.id}`}>
-                        <div className="flex items-center gap-2">
-                          {getAddressIcon(addr.icon, "h-4 w-4")}
-                          <div className="flex flex-col">
+                        <div className="flex items-center gap-2 text-left">
+                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                          <div className="flex flex-col items-start">
                             <span className="font-medium">{addr.name}</span>
                             <span className="text-xs text-muted-foreground">{addr.address}</span>
                           </div>
