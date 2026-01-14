@@ -255,5 +255,15 @@ export async function registerRoutes(
     }
   });
 
+  // Reset all data endpoint
+  app.delete("/api/reset-all", async (req, res) => {
+    try {
+      await storage.resetAllData();
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to reset data" });
+    }
+  });
+
   return httpServer;
 }

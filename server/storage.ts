@@ -47,6 +47,7 @@ export interface IStorage {
   stopRouteTimer(id: string): Promise<Route | undefined>;
   
   getRideHistory(): Promise<RideHistory[]>;
+  resetAllData(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -356,6 +357,15 @@ export class DatabaseStorage implements IStorage {
 
   async getRideHistory(): Promise<RideHistory[]> {
     return db.select().from(rideHistory).orderBy(desc(rideHistory.completedAt));
+  }
+
+  async resetAllData(): Promise<void> {
+    await db.delete(rideHistory);
+    await db.delete(routes);
+    await db.delete(kids);
+    await db.delete(drivers);
+    await db.delete(pricingSettings);
+    this.currentWeek = getWeekNumber();
   }
 }
 
