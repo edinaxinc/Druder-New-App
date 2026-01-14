@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTheme } from "@/components/theme-provider";
 import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
@@ -16,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter 
 } from "@/components/ui/dialog";
-import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
+import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +33,7 @@ import { Link } from "wouter";
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { theme, setTheme, resolvedTheme } = useTheme();
   const [kidDialogOpen, setKidDialogOpen] = useState(false);
   const [driverDialogOpen, setDriverDialogOpen] = useState(false);
   const [editingKid, setEditingKid] = useState<Kid | null>(null);
@@ -326,7 +328,7 @@ export default function SettingsPage() {
       </header>
 
       <Tabs defaultValue="kids" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-6">
+        <TabsList className="grid w-full grid-cols-5 mb-6">
           <TabsTrigger value="kids" className="flex items-center gap-2" data-testid="tab-kids">
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Kids</span>
@@ -342,6 +344,10 @@ export default function SettingsPage() {
           <TabsTrigger value="pricing" className="flex items-center gap-2" data-testid="tab-pricing">
             <DollarSign className="h-4 w-4" />
             <span className="hidden sm:inline">Pricing</span>
+          </TabsTrigger>
+          <TabsTrigger value="appearance" className="flex items-center gap-2" data-testid="tab-appearance">
+            <Sun className="h-4 w-4" />
+            <span className="hidden sm:inline">Theme</span>
           </TabsTrigger>
         </TabsList>
 
@@ -526,6 +532,64 @@ export default function SettingsPage() {
             >
               {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
             </Button>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="appearance" className="space-y-4">
+          <h2 className="text-lg font-semibold">Appearance</h2>
+          <Card className="p-6 space-y-6">
+            <div className="space-y-3">
+              <Label className="text-base">Theme Mode</Label>
+              <p className="text-sm text-muted-foreground">
+                Choose how the app looks. Auto mode switches to dark at 6 PM and back to light at 6 AM.
+              </p>
+              {theme === "auto" && (
+                <p className="text-sm text-primary">
+                  Currently using {resolvedTheme} mode
+                </p>
+              )}
+              <div className="grid grid-cols-3 gap-3 mt-4">
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                    theme === "light" 
+                      ? "border-primary bg-primary/10" 
+                      : "border-border hover:border-primary/50"
+                  }`}
+                  onClick={() => setTheme("light")}
+                  data-testid="theme-light"
+                >
+                  <Sun className="h-8 w-8" />
+                  <span className="font-medium">Light</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                    theme === "dark" 
+                      ? "border-primary bg-primary/10" 
+                      : "border-border hover:border-primary/50"
+                  }`}
+                  onClick={() => setTheme("dark")}
+                  data-testid="theme-dark"
+                >
+                  <Moon className="h-8 w-8" />
+                  <span className="font-medium">Dark</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
+                    theme === "auto" 
+                      ? "border-primary bg-primary/10" 
+                      : "border-border hover:border-primary/50"
+                  }`}
+                  onClick={() => setTheme("auto")}
+                  data-testid="theme-auto"
+                >
+                  <Monitor className="h-8 w-8" />
+                  <span className="font-medium">Auto</span>
+                </button>
+              </div>
+            </div>
           </Card>
         </TabsContent>
       </Tabs>
