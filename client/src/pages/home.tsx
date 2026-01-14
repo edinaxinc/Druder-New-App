@@ -114,14 +114,19 @@ export default function Home() {
     return kid?.color;
   };
 
-  const todayDate = new Date();
-  todayDate.setHours(0, 0, 0, 0);
+  const getTodayDateString = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const todayDateString = getTodayDateString();
 
   const todayRoutes = routes.filter((r) => {
     if (r.scheduledDate) {
-      const routeDate = new Date(r.scheduledDate);
-      routeDate.setHours(0, 0, 0, 0);
-      return routeDate.getTime() === todayDate.getTime();
+      return r.scheduledDate === todayDateString;
     }
     return r.day === today;
   });
@@ -133,13 +138,9 @@ export default function Home() {
 
   const futureScheduledRoutes = routes.filter(r => {
     if (!r.scheduledDate) return false;
-    const routeDate = new Date(r.scheduledDate);
-    routeDate.setHours(0, 0, 0, 0);
-    return routeDate.getTime() > todayDate.getTime();
+    return r.scheduledDate > todayDateString;
   }).sort((a, b) => {
-    const dateA = new Date(a.scheduledDate!);
-    const dateB = new Date(b.scheduledDate!);
-    return dateA.getTime() - dateB.getTime();
+    return a.scheduledDate!.localeCompare(b.scheduledDate!);
   });
 
   const handleOpenActions = (route: Route) => {
