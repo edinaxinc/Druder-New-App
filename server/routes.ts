@@ -186,7 +186,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/toggle-complete", async (req, res) => {
     try {
-      const route = await storage.toggleRouteComplete(req.params.id);
+      const durationMinutes = req.body?.durationMinutes;
+      const route = await storage.toggleRouteComplete(req.params.id, durationMinutes);
       if (!route) {
         return res.status(404).json({ error: "Route not found or is disabled" });
       }

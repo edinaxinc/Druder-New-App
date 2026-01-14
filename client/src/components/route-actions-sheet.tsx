@@ -6,15 +6,17 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Pencil, Play, Square, Clock } from "lucide-react";
+import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface RouteActionsSheetProps {
   route: Route | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onMarkComplete: (id: string) => void;
+  onMarkComplete: (id: string, durationMinutes?: number) => void;
   onDisable: (id: string) => void;
   onDelete: (id: string) => void;
   onEdit: (route: Route) => void;
@@ -49,6 +51,9 @@ export function RouteActionsSheet({
   onStartTimer,
   onStopTimer,
 }: RouteActionsSheetProps) {
+  const [showDurationInput, setShowDurationInput] = useState(false);
+  const [hours, setHours] = useState("0");
+  const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
 
   useEffect(() => {
@@ -66,135 +71,222 @@ export function RouteActionsSheet({
     return () => clearInterval(interval);
   }, [route?.timerStarted, route?.timerEnded]);
 
-  if (!route) return null;
-
   const handleAction = (action: () => void) => {
     action();
     onOpenChange(false);
   };
 
+  const handleMarkComplete = () => {
+    if (!route) return;
+    
+    // For one-time routes that weren't timed, ask for duration
+    if (route.isOneTime && !route.isCompleted && !route.timerStarted) {
+      setShowDurationInput(true);
+    } else {
+      handleAction(() => onMarkComplete(route.id));
+    }
+  };
+
+  const handleSubmitDuration = () => {
+    const totalMinutes = parseInt(hours) * 60 + parseInt(minutes);
+    onMarkComplete(route!.id, totalMinutes);
+    setShowDurationInput(false);
+    setHours("0");
+    setMinutes("30");
+    onOpenChange(false);
+  };
+
+  const handleClose = (isOpen: boolean) => {
+    if (!isOpen) {
+      setShowDurationInput(false);
+      setHours("0");
+      setMinutes("30");
+    }
+    onOpenChange(isOpen);
+  };
+
+  if (!route) return null;
+
   const isTimerRunning = route.timerStarted && !route.timerEnded;
   const hasTimerCompleted = route.timerStarted && route.timerEnded;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleClose}>
       <SheetContent side="bottom" className="rounded-t-xl">
         <SheetHeader className="text-left pb-4">
           <SheetTitle className="text-lg">{route.kidName}'s Route</SheetTitle>
         </SheetHeader>
 
-        <div className="space-y-2">
-          {route.isOneTime && onStartTimer && onStopTimer && (
-            <>
-              {isTimerRunning && (
-                <div className="bg-primary/10 rounded-lg p-4 mb-4 text-center">
-                  <div className="flex items-center justify-center gap-2 text-primary mb-1">
-                    <Clock className="h-5 w-5 animate-pulse" />
-                    <span className="font-medium">Timer Running</span>
-                  </div>
-                  <div className="text-2xl font-bold text-primary" data-testid="text-timer-duration">
-                    {currentDuration}
-                  </div>
-                </div>
-              )}
-              
-              {hasTimerCompleted && route.price !== null && (
-                <div className="bg-green-500/10 rounded-lg p-4 mb-4 text-center">
-                  <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
-                    <Check className="h-5 w-5" />
-                    <span className="font-medium">Timer Completed</span>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
-                    Duration: {formatDuration(route.timerStarted, route.timerEnded)}
-                  </div>
-                  <div className="text-xl font-bold text-green-600" data-testid="text-timer-price">
-                    ${route.price.toFixed(2)}
-                  </div>
-                </div>
-              )}
+        {showDurationInput ? (
+          <div className="space-y-4">
+            <div className="bg-muted/50 rounded-lg p-4 text-center">
+              <Clock className="h-8 w-8 mx-auto text-primary mb-2" />
+              <p className="font-medium">How long did this ride take?</p>
+              <p className="text-sm text-muted-foreground">Enter the duration for billing</p>
+            </div>
 
-              {!isTimerRunning && !route.isCompleted && (
-                <Button
-                  variant="default"
-                  className="w-full justify-start h-14 text-base bg-green-600 hover:bg-green-700"
-                  onClick={() => handleAction(() => onStartTimer(route.id))}
-                  data-testid="button-start-timer"
-                >
-                  <Play className="h-5 w-5 mr-3" />
-                  Start Timer
-                </Button>
-              )}
+            <div className="flex gap-4">
+              <div className="flex-1">
+                <Label htmlFor="hours" className="text-sm text-muted-foreground">Hours</Label>
+                <Input
+                  id="hours"
+                  type="number"
+                  min="0"
+                  max="12"
+                  value={hours}
+                  onChange={(e) => setHours(e.target.value)}
+                  className="text-center text-lg h-14"
+                  data-testid="input-hours"
+                />
+              </div>
+              <div className="flex-1">
+                <Label htmlFor="minutes" className="text-sm text-muted-foreground">Minutes</Label>
+                <Input
+                  id="minutes"
+                  type="number"
+                  min="0"
+                  max="59"
+                  value={minutes}
+                  onChange={(e) => setMinutes(e.target.value)}
+                  className="text-center text-lg h-14"
+                  data-testid="input-minutes"
+                />
+              </div>
+            </div>
 
-              {isTimerRunning && (
-                <Button
-                  variant="default"
-                  className="w-full justify-start h-14 text-base bg-red-600 hover:bg-red-700"
-                  onClick={() => handleAction(() => onStopTimer(route.id))}
-                  data-testid="button-stop-timer"
-                >
-                  <Square className="h-5 w-5 mr-3" />
-                  Stop Timer
-                </Button>
-              )}
-            </>
-          )}
-
-          <Button
-            variant="ghost"
-            className="w-full justify-start h-14 text-base"
-            onClick={() => handleAction(() => onEdit(route))}
-            data-testid="button-edit"
-          >
-            <Pencil className="h-5 w-5 mr-3" />
-            Edit Route
-          </Button>
-
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-start h-14 text-base",
-              route.isCompleted && "bg-muted"
-            )}
-            onClick={() => handleAction(() => onMarkComplete(route.id))}
-            disabled={route.isDisabled}
-            data-testid="button-mark-complete"
-          >
-            <Check className="h-5 w-5 mr-3" />
-            {route.isCompleted ? "Mark as Incomplete" : "Mark as Complete"}
-          </Button>
-
-          <Button
-            variant="ghost"
-            className={cn(
-              "w-full justify-start h-14 text-base",
-              route.isDisabled && "bg-muted"
-            )}
-            onClick={() => handleAction(() => onDisable(route.id))}
-            data-testid="button-disable"
-          >
-            {route.isDisabled ? (
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1 h-12"
+                onClick={() => setShowDurationInput(false)}
+                data-testid="button-cancel-duration"
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1 h-12"
+                onClick={handleSubmitDuration}
+                data-testid="button-submit-duration"
+              >
+                <Check className="h-5 w-5 mr-2" />
+                Complete Ride
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {route.isOneTime && onStartTimer && onStopTimer && (
               <>
-                <X className="h-5 w-5 mr-3" />
-                Enable Route
-              </>
-            ) : (
-              <>
-                <Ban className="h-5 w-5 mr-3" />
-                Disable Route
+                {isTimerRunning && (
+                  <div className="bg-primary/10 rounded-lg p-4 mb-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-primary mb-1">
+                      <Clock className="h-5 w-5 animate-pulse" />
+                      <span className="font-medium">Timer Running</span>
+                    </div>
+                    <div className="text-2xl font-bold text-primary" data-testid="text-timer-duration">
+                      {currentDuration}
+                    </div>
+                  </div>
+                )}
+                
+                {hasTimerCompleted && route.price !== null && (
+                  <div className="bg-green-500/10 rounded-lg p-4 mb-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
+                      <Check className="h-5 w-5" />
+                      <span className="font-medium">Timer Completed</span>
+                    </div>
+                    <div className="text-sm text-muted-foreground">
+                      Duration: {formatDuration(route.timerStarted, route.timerEnded)}
+                    </div>
+                    <div className="text-xl font-bold text-green-600" data-testid="text-timer-price">
+                      ${route.price.toFixed(2)}
+                    </div>
+                  </div>
+                )}
+
+                {!isTimerRunning && !route.isCompleted && !hasTimerCompleted && (
+                  <Button
+                    variant="default"
+                    className="w-full justify-start h-14 text-base bg-green-600 hover:bg-green-700"
+                    onClick={() => handleAction(() => onStartTimer(route.id))}
+                    data-testid="button-start-timer"
+                  >
+                    <Play className="h-5 w-5 mr-3" />
+                    Start Timer
+                  </Button>
+                )}
+
+                {isTimerRunning && (
+                  <Button
+                    variant="default"
+                    className="w-full justify-start h-14 text-base bg-red-600 hover:bg-red-700"
+                    onClick={() => handleAction(() => onStopTimer(route.id))}
+                    data-testid="button-stop-timer"
+                  >
+                    <Square className="h-5 w-5 mr-3" />
+                    Stop Timer
+                  </Button>
+                )}
               </>
             )}
-          </Button>
 
-          <Button
-            variant="ghost"
-            className="w-full justify-start h-14 text-base text-destructive hover:text-destructive"
-            onClick={() => handleAction(() => onDelete(route.id))}
-            data-testid="button-delete"
-          >
-            <Trash2 className="h-5 w-5 mr-3" />
-            Delete Route
-          </Button>
-        </div>
+            <Button
+              variant="ghost"
+              className="w-full justify-start h-14 text-base"
+              onClick={() => handleAction(() => onEdit(route))}
+              data-testid="button-edit"
+            >
+              <Pencil className="h-5 w-5 mr-3" />
+              Edit Route
+            </Button>
+
+            <Button
+              variant="ghost"
+              className={cn(
+                "w-full justify-start h-14 text-base",
+                route.isCompleted && "bg-muted"
+              )}
+              onClick={handleMarkComplete}
+              disabled={route.isDisabled}
+              data-testid="button-mark-complete"
+            >
+              <Check className="h-5 w-5 mr-3" />
+              {route.isCompleted ? "Mark as Incomplete" : "Mark as Complete"}
+            </Button>
+
+            <Button
+              variant="ghost"
+              className={cn(
+                "w-full justify-start h-14 text-base",
+                route.isDisabled && "bg-muted"
+              )}
+              onClick={() => handleAction(() => onDisable(route.id))}
+              data-testid="button-disable"
+            >
+              {route.isDisabled ? (
+                <>
+                  <X className="h-5 w-5 mr-3" />
+                  Enable Route
+                </>
+              ) : (
+                <>
+                  <Ban className="h-5 w-5 mr-3" />
+                  Disable Route
+                </>
+              )}
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start h-14 text-base text-destructive hover:text-destructive"
+              onClick={() => handleAction(() => onDelete(route.id))}
+              data-testid="button-delete"
+            >
+              <Trash2 className="h-5 w-5 mr-3" />
+              Delete Route
+            </Button>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

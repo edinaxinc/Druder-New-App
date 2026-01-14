@@ -252,12 +252,26 @@ export class DatabaseStorage implements IStorage {
     return updatedRoute;
   }
 
-  async toggleRouteComplete(id: string): Promise<Route | undefined> {
+  async toggleRouteComplete(id: string, durationMinutes?: number): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
     const [route] = await db.select().from(routes).where(eq(routes.id, id));
     if (!route || route.isDisabled) return undefined;
     
     const newCompleted = !route.isCompleted;
+    
+    let price = route.price;
+    let duration: number | null = null;
+    
+    if (route.timerStarted && route.timerEnded) {
+      const timerStartedDate = new Date(route.timerStarted);
+      const timerEndedDate = new Date(route.timerEnded);
+      duration = Math.floor((timerEndedDate.getTime() - timerStartedDate.getTime()) / 1000 / 60);
+    } else if (durationMinutes !== undefined && route.isOneTime) {
+      duration = durationMinutes;
+      const pricing = await this.getPricingSettings();
+      const hourlyRate = pricing?.hourlyRate || 0;
+      price = Math.round((durationMinutes / 60) * hourlyRate * 100) / 100;
+    }
     
     if (newCompleted) {
       await db.insert(rideHistory).values({
@@ -271,10 +285,8 @@ export class DatabaseStorage implements IStorage {
         toAddress: route.toAddress,
         completedAt: new Date(),
         isRecurring: !route.isOneTime,
-        price: route.price,
-        duration: route.timerStarted && route.timerEnded 
-          ? Math.floor((route.timerEnded.getTime() - route.timerStarted.getTime()) / 1000 / 60)
-          : null,
+        price: price,
+        duration: duration,
       });
     }
     
