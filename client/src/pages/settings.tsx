@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -65,6 +65,14 @@ export default function SettingsPage() {
   const { data: savedAddresses = [] } = useQuery<Address[]>({
     queryKey: ["/api/addresses"],
   });
+
+  // Sync pricing data from server to local state
+  useEffect(() => {
+    if (pricing) {
+      setWeeklyRate(pricing.weeklyRate.toString());
+      setHourlyRate(pricing.hourlyRate.toString());
+    }
+  }, [pricing]);
 
   const createKidMutation = useMutation({
     mutationFn: async (kid: InsertKid) => {
