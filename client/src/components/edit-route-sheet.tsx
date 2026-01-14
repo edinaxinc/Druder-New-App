@@ -361,7 +361,16 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
               <>
                 <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
                   <SelectTrigger className="h-12" data-testid="edit-select-from-address">
-                    <SelectValue placeholder="Select a saved address" />
+                    <SelectValue placeholder="Select a saved address">
+                      {fromAddressId === "manual" ? (
+                        "Enter manually"
+                      ) : fromAddressId ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          {getAddressIcon(fromAddressIcon, "h-4 w-4 shrink-0")}
+                          <span className="truncate">{fromAddressName || fromAddress}</span>
+                        </div>
+                      ) : null}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="manual">Enter manually</SelectItem>
@@ -408,7 +417,16 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
               <>
                 <Select value={toAddressId} onValueChange={handleToAddressChange}>
                   <SelectTrigger className="h-12" data-testid="edit-select-to-address">
-                    <SelectValue placeholder="Select a saved address" />
+                    <SelectValue placeholder="Select a saved address">
+                      {toAddressId === "manual" ? (
+                        "Enter manually"
+                      ) : toAddressId ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                          {getAddressIcon(toAddressIcon, "h-4 w-4 shrink-0")}
+                          <span className="truncate">{toAddressName || toAddress}</span>
+                        </div>
+                      ) : null}
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="manual">Enter manually</SelectItem>
