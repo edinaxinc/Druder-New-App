@@ -37,8 +37,12 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const [kidId, setKidId] = useState<string>("");
   const [kidName, setKidName] = useState("");
   const [driverId, setDriverId] = useState<string>("");
+  const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
+  const [fromAddressIcon, setFromAddressIcon] = useState("other");
+  const [toAddressId, setToAddressId] = useState<string>("");
   const [toAddress, setToAddress] = useState("");
+  const [toAddressIcon, setToAddressIcon] = useState("other");
   const [note, setNote] = useState("");
 
   const { data: kids = [] } = useQuery<Kid[]>({
@@ -76,8 +80,12 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setKidId("");
     setKidName("");
     setDriverId("");
+    setFromAddressId("");
     setFromAddress("");
+    setFromAddressIcon("other");
+    setToAddressId("");
     setToAddress("");
+    setToAddressIcon("other");
     setNote("");
   };
 
@@ -96,13 +104,43 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
       driverId: driverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
+      fromAddressIcon,
       toAddress,
+      toAddressIcon,
       note,
       isOneTime: routeType === "one-time",
     };
     
     onSubmit(routeData);
     resetForm();
+  };
+
+  const handleFromAddressChange = (addressId: string) => {
+    setFromAddressId(addressId);
+    if (addressId === "manual") {
+      setFromAddress("");
+      setFromAddressIcon("other");
+    } else {
+      const addr = savedAddresses.find(a => a.id === addressId);
+      if (addr) {
+        setFromAddress(addr.address);
+        setFromAddressIcon(addr.icon);
+      }
+    }
+  };
+
+  const handleToAddressChange = (addressId: string) => {
+    setToAddressId(addressId);
+    if (addressId === "manual") {
+      setToAddress("");
+      setToAddressIcon("other");
+    } else {
+      const addr = savedAddresses.find(a => a.id === addressId);
+      if (addr) {
+        setToAddress(addr.address);
+        setToAddressIcon(addr.icon);
+      }
+    }
   };
 
   const handleOpenChange = (newOpen: boolean) => {
@@ -271,31 +309,46 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
               <MapPin className="h-4 w-4 text-muted-foreground" />
               Pickup Address
             </Label>
-            {savedAddresses.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-2">
-                {savedAddresses.map((addr) => (
-                  <Button
-                    key={addr.id}
-                    type="button"
-                    variant={fromAddress === addr.address ? "default" : "outline"}
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => setFromAddress(addr.address)}
-                    data-testid={`quick-from-${addr.id}`}
-                  >
-                    {getAddressIcon(addr.icon, "h-3.5 w-3.5")}
-                    {addr.name}
-                  </Button>
-                ))}
-              </div>
+            {savedAddresses.length > 0 ? (
+              <>
+                <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
+                  <SelectTrigger className="h-12" data-testid="select-from-address">
+                    <SelectValue placeholder="Select a saved address" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manual">Enter manually</SelectItem>
+                    {savedAddresses.map((addr) => (
+                      <SelectItem key={addr.id} value={addr.id} data-testid={`option-from-${addr.id}`}>
+                        <div className="flex items-center gap-2">
+                          {getAddressIcon(addr.icon, "h-4 w-4")}
+                          <div className="flex flex-col">
+                            <span className="font-medium">{addr.name}</span>
+                            <span className="text-xs text-muted-foreground">{addr.address}</span>
+                          </div>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fromAddressId === "manual" && (
+                  <Input
+                    value={fromAddress}
+                    onChange={(e) => setFromAddress(e.target.value)}
+                    placeholder="Enter pickup address"
+                    className="h-12 mt-2"
+                    data-testid="input-from-address"
+                  />
+                )}
+              </>
+            ) : (
+              <Input
+                value={fromAddress}
+                onChange={(e) => setFromAddress(e.target.value)}
+                placeholder="e.g., Lincoln Elementary School"
+                className="h-12"
+                data-testid="input-from-address"
+              />
             )}
-            <Input
-              value={fromAddress}
-              onChange={(e) => setFromAddress(e.target.value)}
-              placeholder="e.g., Lincoln Elementary School"
-              className="h-12"
-              data-testid="input-from-address"
-            />
           </div>
 
           <div className="space-y-2">
@@ -303,31 +356,46 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
               <MapPin className="h-4 w-4 text-muted-foreground" />
               Drop-off Address
             </Label>
-            {savedAddresses.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-2">
-                {savedAddresses.map((addr) => (
-                  <Button
-                    key={addr.id}
-                    type="button"
-                    variant={toAddress === addr.address ? "default" : "outline"}
-                    size="sm"
-                    className="gap-1.5"
-                    onClick={() => setToAddress(addr.address)}
-                    data-testid={`quick-to-${addr.id}`}
-                  >
-                    {getAddressIcon(addr.icon, "h-3.5 w-3.5")}
-                    {addr.name}
-                  </Button>
-                ))}
-              </div>
+            {savedAddresses.length > 0 ? (
+              <>
+                <Select value={toAddressId} onValueChange={handleToAddressChange}>
+                  <SelectTrigger className="h-12" data-testid="select-to-address">
+                    <SelectValue placeholder="Select a saved address" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="manual">Enter manually</SelectItem>
+                    {savedAddresses.map((addr) => (
+                      <SelectItem key={addr.id} value={addr.id} data-testid={`option-to-${addr.id}`}>
+                        <div className="flex items-center gap-2">
+                          {getAddressIcon(addr.icon, "h-4 w-4")}
+                          <div className="flex flex-col">
+                            <span className="font-medium">{addr.name}</span>
+                            <span className="text-xs text-muted-foreground">{addr.address}</span>
+                          </div>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {toAddressId === "manual" && (
+                  <Input
+                    value={toAddress}
+                    onChange={(e) => setToAddress(e.target.value)}
+                    placeholder="Enter drop-off address"
+                    className="h-12 mt-2"
+                    data-testid="input-to-address"
+                  />
+                )}
+              </>
+            ) : (
+              <Input
+                value={toAddress}
+                onChange={(e) => setToAddress(e.target.value)}
+                placeholder="e.g., 123 Main Street"
+                className="h-12"
+                data-testid="input-to-address"
+              />
             )}
-            <Input
-              value={toAddress}
-              onChange={(e) => setToAddress(e.target.value)}
-              placeholder="e.g., 123 Main Street"
-              className="h-12"
-              data-testid="input-to-address"
-            />
           </div>
 
           <div className="space-y-2">
