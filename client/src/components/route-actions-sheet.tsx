@@ -24,7 +24,7 @@ interface RouteActionsSheetProps {
 
 function formatDuration(startTime: Date | null, endTime: Date | null): string {
   if (!startTime) return "";
-  const end = endTime || new Date();
+  const end = endTime ? new Date(endTime) : new Date();
   const durationMs = end.getTime() - new Date(startTime).getTime();
   const hours = Math.floor(durationMs / (1000 * 60 * 60));
   const minutes = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
