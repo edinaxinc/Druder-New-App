@@ -92,11 +92,21 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
       setToAddressIcon(route.toAddressIcon || "other");
       setNote(route.note || "");
       
-      // Try to match saved addresses
+      // Try to match saved addresses and update names/icons
       const matchedFrom = savedAddresses.find(a => a.address === route.fromAddress);
       const matchedTo = savedAddresses.find(a => a.address === route.toAddress);
       setFromAddressId(matchedFrom?.id || "manual");
       setToAddressId(matchedTo?.id || "manual");
+      
+      // If matched, use the saved address name and icon
+      if (matchedFrom) {
+        setFromAddressName(matchedFrom.name);
+        setFromAddressIcon(matchedFrom.icon);
+      }
+      if (matchedTo) {
+        setToAddressName(matchedTo.name);
+        setToAddressIcon(matchedTo.icon);
+      }
     }
   }, [route, open, savedAddresses]);
 
