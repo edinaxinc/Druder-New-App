@@ -10,9 +10,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ArrowLeft, History, MapPin, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle } from "lucide-react";
+import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer } from "lucide-react";
 import { Link } from "wouter";
 import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 interface WeeklySummary {
   weekKey: string;
@@ -27,6 +28,8 @@ interface WeeklySummary {
 }
 
 export default function HistoryPage() {
+  const { toast } = useToast();
+  
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
   });
@@ -87,6 +90,71 @@ export default function HistoryPage() {
     });
 
     return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
+  };
+
+  const generateInvoiceText = (week: WeeklySummary): string => {
+    let text = `INVOICE - ${week.weekLabel}\n`;
+    text += `${"=".repeat(40)}\n\n`;
+    
+    if (week.recurringRides.length > 0) {
+      text += `Weekly Recurring Rate: $${week.recurringTotal.toFixed(2)}\n`;
+      text += `  (${week.recurringRides.length} rides completed)\n\n`;
+    }
+    
+    if (week.oneTimeRides.length > 0) {
+      text += `One-Time Rides:\n`;
+      week.oneTimeRides.forEach(ride => {
+        const dateStr = format(new Date(ride.completedAt), "MMM d");
+        const durationStr = ride.duration ? `${ride.duration} min` : "";
+        text += `  - ${ride.kidName} (${dateStr}${durationStr ? `, ${durationStr}` : ""}): $${(ride.price || 0).toFixed(2)}\n`;
+      });
+      text += `\nOne-Time Subtotal: $${week.oneTimeTotal.toFixed(2)}\n\n`;
+    }
+    
+    text += `${"=".repeat(40)}\n`;
+    text += `TOTAL DUE: $${week.grandTotal.toFixed(2)}\n`;
+    
+    return text;
+  };
+
+  const handleCopyInvoice = async (week: WeeklySummary) => {
+    const text = generateInvoiceText(week);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast({ title: "Invoice copied to clipboard" });
+    } catch {
+      toast({ title: "Failed to copy", variant: "destructive" });
+    }
+  };
+
+  const handlePrintInvoice = (week: WeeklySummary) => {
+    const text = generateInvoiceText(week);
+    const escapedText = text
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+    const escapedLabel = week.weekLabel
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title>Invoice - ${escapedLabel}</title>
+            <style>
+              body { font-family: monospace; padding: 40px; white-space: pre-wrap; }
+            </style>
+          </head>
+          <body>${escapedText}</body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   const weeklySummaries = getWeeklySummaries();
@@ -191,10 +259,32 @@ export default function HistoryPage() {
                     </AccordionTrigger>
                     <AccordionContent className="px-4 pb-4">
                       <Card className="p-4 mb-4 bg-muted/30">
-                        <h4 className="font-medium mb-3 flex items-center gap-2">
-                          <DollarSign className="h-4 w-4" />
-                          Invoice Summary
-                        </h4>
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-medium flex items-center gap-2">
+                            <DollarSign className="h-4 w-4" />
+                            Invoice Summary
+                          </h4>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleCopyInvoice(week)}
+                              data-testid={`button-copy-${week.weekKey}`}
+                            >
+                              <Copy className="h-4 w-4 mr-1" />
+                              Copy
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handlePrintInvoice(week)}
+                              data-testid={`button-print-${week.weekKey}`}
+                            >
+                              <Printer className="h-4 w-4 mr-1" />
+                              Print
+                            </Button>
+                          </div>
+                        </div>
                         <div className="space-y-2 text-sm">
                           <div className="flex justify-between items-center">
                             <div>

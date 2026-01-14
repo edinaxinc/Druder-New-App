@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square } from "lucide-react";
+import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface RouteActionsSheetProps {
@@ -40,6 +40,24 @@ function formatDuration(startTime: Date | null, endTime: Date | null): string {
   return `${seconds}s`;
 }
 
+function isBeforeScheduledTime(route: Route): boolean {
+  if (!route.pickupTime) return false;
+  
+  const now = new Date();
+  const [hours, minutes] = route.pickupTime.split(':').map(Number);
+  
+  if (route.scheduledDate) {
+    const [year, month, day] = route.scheduledDate.split('-').map(Number);
+    const scheduledTime = new Date(year, month - 1, day, hours, minutes, 0, 0);
+    return now < scheduledTime;
+  }
+  
+  const scheduledTime = new Date();
+  scheduledTime.setHours(hours, minutes, 0, 0);
+  
+  return now < scheduledTime;
+}
+
 export function RouteActionsSheet({
   route,
   open,
@@ -52,6 +70,7 @@ export function RouteActionsSheet({
   onStopTimer,
 }: RouteActionsSheetProps) {
   const [showDurationInput, setShowDurationInput] = useState(false);
+  const [showEarlyPrompt, setShowEarlyPrompt] = useState(false);
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
@@ -79,8 +98,37 @@ export function RouteActionsSheet({
   const handleMarkComplete = () => {
     if (!route) return;
     
-    // For one-time routes that weren't timed, ask for duration
+    if (!route.isCompleted && isBeforeScheduledTime(route)) {
+      setShowEarlyPrompt(true);
+      return;
+    }
+    
     if (route.isOneTime && !route.isCompleted && !route.timerStarted) {
+      setShowDurationInput(true);
+    } else {
+      handleAction(() => onMarkComplete(route.id));
+    }
+  };
+
+  const handleEarlyDelete = () => {
+    if (!route) return;
+    onDelete(route.id);
+    setShowEarlyPrompt(false);
+    onOpenChange(false);
+  };
+
+  const handleEarlyDisable = () => {
+    if (!route) return;
+    onDisable(route.id);
+    setShowEarlyPrompt(false);
+    onOpenChange(false);
+  };
+
+  const handleContinueComplete = () => {
+    if (!route) return;
+    setShowEarlyPrompt(false);
+    
+    if (route.isOneTime && !route.timerStarted) {
       setShowDurationInput(true);
     } else {
       handleAction(() => onMarkComplete(route.id));
@@ -99,6 +147,7 @@ export function RouteActionsSheet({
   const handleClose = (isOpen: boolean) => {
     if (!isOpen) {
       setShowDurationInput(false);
+      setShowEarlyPrompt(false);
       setHours("0");
       setMinutes("30");
     }
@@ -117,7 +166,60 @@ export function RouteActionsSheet({
           <SheetTitle className="text-lg">{route.kidName}'s Route</SheetTitle>
         </SheetHeader>
 
-        {showDurationInput ? (
+        {showEarlyPrompt ? (
+          <div className="space-y-4">
+            <div className="bg-amber-500/10 rounded-lg p-4 text-center">
+              <AlertTriangle className="h-8 w-8 mx-auto text-amber-500 mb-2" />
+              <p className="font-medium">This route is scheduled for later</p>
+              <p className="text-sm text-muted-foreground">
+                Pickup time: {route.pickupTime}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              {route.isOneTime ? (
+                <Button
+                  variant="destructive"
+                  className="w-full h-12"
+                  onClick={handleEarlyDelete}
+                  data-testid="button-early-delete"
+                >
+                  <Trash2 className="h-5 w-5 mr-2" />
+                  Delete This Route
+                </Button>
+              ) : (
+                <Button
+                  variant="default"
+                  className="w-full h-12 bg-amber-500 hover:bg-amber-600"
+                  onClick={handleEarlyDisable}
+                  data-testid="button-early-disable"
+                >
+                  <Ban className="h-5 w-5 mr-2" />
+                  Disable for This Week
+                </Button>
+              )}
+              
+              <Button
+                variant="outline"
+                className="w-full h-12"
+                onClick={handleContinueComplete}
+                data-testid="button-continue-complete"
+              >
+                <Check className="h-5 w-5 mr-2" />
+                Complete Anyway
+              </Button>
+              
+              <Button
+                variant="ghost"
+                className="w-full h-12"
+                onClick={() => setShowEarlyPrompt(false)}
+                data-testid="button-cancel-early"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : showDurationInput ? (
           <div className="space-y-4">
             <div className="bg-muted/50 rounded-lg p-4 text-center">
               <Clock className="h-8 w-8 mx-auto text-primary mb-2" />
