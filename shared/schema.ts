@@ -150,6 +150,21 @@ export const rideHistory = pgTable("ride_history", {
 
 export type RideHistory = typeof rideHistory.$inferSelect;
 
+export const insertRideHistorySchema = z.object({
+  kidId: z.string().optional().nullable(),
+  kidName: z.string().min(1, "Kid's name is required"),
+  driverId: z.string().optional().nullable(),
+  driverName: z.string().optional().nullable(),
+  fromAddress: z.string().min(1, "From address is required"),
+  toAddress: z.string().min(1, "To address is required"),
+  completedAt: z.string().min(1, "Completion date is required"),
+  isRecurring: z.boolean().default(false),
+  price: z.number().optional().nullable(),
+  duration: z.number().optional().nullable(),
+});
+
+export type InsertRideHistory = z.infer<typeof insertRideHistorySchema>;
+
 export const ADDRESS_ICONS = [
   { id: "home", label: "Home", icon: "Home" },
   { id: "school", label: "School", icon: "School" },
