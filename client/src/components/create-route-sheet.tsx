@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   Sheet,
   SheetContent,
@@ -8,7 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -16,18 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { DayOfWeek, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, insertRouteSchema } from "@shared/schema";
-import { MapPin, Clock, User, FileText } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Kid, Driver, DAYS_OF_WEEK, DAY_LABELS, InsertRoute } from "@shared/schema";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle } from "lucide-react";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -37,30 +30,79 @@ interface CreateRouteSheetProps {
 }
 
 export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: CreateRouteSheetProps) {
-  const form = useForm<InsertRoute>({
-    resolver: zodResolver(insertRouteSchema),
-    defaultValues: {
-      day: "sunday",
-      pickupTime: "",
-      kidName: "",
-      fromAddress: "",
-      toAddress: "",
-      note: "",
-      isOneTime: false,
-    },
+  const [routeType, setRouteType] = useState<"recurring" | "one-time">("recurring");
+  const [day, setDay] = useState<string>("sunday");
+  const [scheduledDate, setScheduledDate] = useState("");
+  const [pickupTime, setPickupTime] = useState("");
+  const [kidId, setKidId] = useState<string>("");
+  const [kidName, setKidName] = useState("");
+  const [driverId, setDriverId] = useState<string>("");
+  const [fromAddress, setFromAddress] = useState("");
+  const [toAddress, setToAddress] = useState("");
+  const [note, setNote] = useState("");
+
+  const { data: kids = [] } = useQuery<Kid[]>({
+    queryKey: ["/api/kids"],
   });
 
-  const handleSubmit = (data: InsertRoute) => {
-    onSubmit(data);
-    form.reset();
+  const { data: drivers = [] } = useQuery<Driver[]>({
+    queryKey: ["/api/drivers"],
+  });
+
+  const resetForm = () => {
+    setRouteType("recurring");
+    setDay("sunday");
+    setScheduledDate("");
+    setPickupTime("");
+    setKidId("");
+    setKidName("");
+    setDriverId("");
+    setFromAddress("");
+    setToAddress("");
+    setNote("");
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    const selectedKid = kids.find(k => k.id === kidId);
+    const selectedDriver = drivers.find(d => d.id === driverId);
+    
+    const routeData: InsertRoute = {
+      day: routeType === "recurring" ? day as any : undefined,
+      scheduledDate: routeType === "one-time" ? scheduledDate : undefined,
+      pickupTime,
+      kidId: kidId || undefined,
+      kidName: selectedKid?.name || kidName,
+      driverId: driverId || undefined,
+      driverName: selectedDriver?.name || undefined,
+      fromAddress,
+      toAddress,
+      note,
+      isOneTime: routeType === "one-time",
+    };
+    
+    onSubmit(routeData);
+    resetForm();
   };
 
   const handleOpenChange = (newOpen: boolean) => {
     if (!newOpen) {
-      form.reset();
+      resetForm();
     }
     onOpenChange(newOpen);
   };
+
+  const handleKidChange = (value: string) => {
+    setKidId(value);
+    const kid = kids.find(k => k.id === value);
+    if (kid) {
+      setKidName(kid.name);
+    }
+  };
+
+  const isValid = pickupTime && (kidId || kidName) && fromAddress && toAddress && 
+    (routeType === "recurring" ? day : scheduledDate);
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -69,184 +111,205 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
           <SheetTitle className="text-xl">Create New Route</SheetTitle>
         </SheetHeader>
 
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
-            <FormField
-              control={form.control}
-              name="day"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Day</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
-                    <FormControl>
-                      <SelectTrigger data-testid="select-day">
-                        <SelectValue placeholder="Select day" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {DAYS_OF_WEEK.map((d) => (
-                        <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                          {DAY_LABELS[d]}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-3">
+            <Label>Route Type</Label>
+            <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
+                <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
+                  <Repeat className="h-4 w-4" />
+                  Recurring
+                </Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
+                <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
+                  <AlertCircle className="h-4 w-4" />
+                  One-time
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
 
-            <FormField
-              control={form.control}
-              name="pickupTime"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    Pickup Time
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      type="time"
-                      className="h-12"
-                      data-testid="input-pickup-time"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          {routeType === "recurring" ? (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                Day of Week
+              </Label>
+              <Select value={day} onValueChange={setDay}>
+                <SelectTrigger className="h-12" data-testid="select-day">
+                  <SelectValue placeholder="Select day" />
+                </SelectTrigger>
+                <SelectContent>
+                  {DAYS_OF_WEEK.map((d) => (
+                    <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                      {DAY_LABELS[d]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                Date
+              </Label>
+              <Input
+                type="date"
+                value={scheduledDate}
+                onChange={(e) => setScheduledDate(e.target.value)}
+                className="h-12"
+                data-testid="input-date"
+              />
+            </div>
+          )}
 
-            <FormField
-              control={form.control}
-              name="kidName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
-                    Kid's Name
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g., Emma"
-                      className="h-12"
-                      data-testid="input-kid-name"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              Pickup Time
+            </Label>
+            <Input
+              type="time"
+              value={pickupTime}
+              onChange={(e) => setPickupTime(e.target.value)}
+              className="h-12"
+              data-testid="input-pickup-time"
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="fromAddress"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    Pickup Address
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g., Lincoln Elementary School"
-                      className="h-12"
-                      data-testid="input-from-address"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <User className="h-4 w-4 text-muted-foreground" />
+              Kid
+            </Label>
+            {kids.length > 0 ? (
+              <Select value={kidId} onValueChange={handleKidChange}>
+                <SelectTrigger className="h-12" data-testid="select-kid">
+                  <SelectValue placeholder="Select a kid" />
+                </SelectTrigger>
+                <SelectContent>
+                  {kids.map((kid) => (
+                    <SelectItem key={kid.id} value={kid.id} data-testid={`option-kid-${kid.id}`}>
+                      <div className="flex items-center gap-2">
+                        <div 
+                          className="w-4 h-4 rounded-full" 
+                          style={{ backgroundColor: kid.color }}
+                        />
+                        {kid.name}
+                      </div>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input
+                value={kidName}
+                onChange={(e) => setKidName(e.target.value)}
+                placeholder="Enter kid's name"
+                className="h-12"
+                data-testid="input-kid-name"
+              />
+            )}
+            {kids.length > 0 && !kidId && (
+              <Input
+                value={kidName}
+                onChange={(e) => setKidName(e.target.value)}
+                placeholder="Or enter a new name"
+                className="h-12 mt-2"
+                data-testid="input-kid-name-manual"
+              />
+            )}
+          </div>
+
+          {drivers.length > 0 && (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <Car className="h-4 w-4 text-muted-foreground" />
+                Driver (optional)
+              </Label>
+              <Select value={driverId} onValueChange={setDriverId}>
+                <SelectTrigger className="h-12" data-testid="select-driver">
+                  <SelectValue placeholder="Select a driver" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No driver assigned</SelectItem>
+                  {drivers.map((driver) => (
+                    <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
+                      {driver.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              Pickup Address
+            </Label>
+            <Input
+              value={fromAddress}
+              onChange={(e) => setFromAddress(e.target.value)}
+              placeholder="e.g., Lincoln Elementary School"
+              className="h-12"
+              data-testid="input-from-address"
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="toAddress"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-muted-foreground" />
-                    Drop-off Address
-                  </FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="e.g., 123 Main Street"
-                      className="h-12"
-                      data-testid="input-to-address"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 text-muted-foreground" />
+              Drop-off Address
+            </Label>
+            <Input
+              value={toAddress}
+              onChange={(e) => setToAddress(e.target.value)}
+              placeholder="e.g., 123 Main Street"
+              className="h-12"
+              data-testid="input-to-address"
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="note"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
-                    Notes (optional)
-                  </FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Any special instructions..."
-                      rows={3}
-                      className="resize-none"
-                      data-testid="input-note"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-muted-foreground" />
+              Notes (optional)
+            </Label>
+            <Textarea
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Any special instructions..."
+              rows={3}
+              className="resize-none"
+              data-testid="input-note"
             />
+          </div>
 
-            <FormField
-              control={form.control}
-              name="isOneTime"
-              render={({ field }) => (
-                <FormItem className="flex items-center space-x-3 py-2">
-                  <FormControl>
-                    <Checkbox
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                      data-testid="checkbox-one-time"
-                    />
-                  </FormControl>
-                  <FormLabel className="text-sm cursor-pointer !mt-0">
-                    This is a one-time route (will be deleted after completion)
-                  </FormLabel>
-                </FormItem>
-              )}
-            />
-
-            <SheetFooter className="flex flex-row gap-3 pt-4">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1 h-12"
-                onClick={() => handleOpenChange(false)}
-                data-testid="button-cancel"
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                className="flex-1 h-12"
-                disabled={isPending}
-                data-testid="button-save-route"
-              >
-                {isPending ? "Saving..." : "Save Route"}
-              </Button>
-            </SheetFooter>
-          </form>
-        </Form>
+          <SheetFooter className="flex flex-row gap-3 pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1 h-12"
+              onClick={() => handleOpenChange(false)}
+              data-testid="button-cancel"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              className="flex-1 h-12"
+              disabled={isPending || !isValid}
+              data-testid="button-save-route"
+            >
+              {isPending ? "Saving..." : "Save Route"}
+            </Button>
+          </SheetFooter>
+        </form>
       </SheetContent>
     </Sheet>
   );

@@ -1,13 +1,139 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema } from "@shared/schema";
+import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
+  // Kids endpoints
+  app.get("/api/kids", async (req, res) => {
+    try {
+      const kids = await storage.getAllKids();
+      res.json(kids);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch kids" });
+    }
+  });
+
+  app.post("/api/kids", async (req, res) => {
+    try {
+      const parsed = insertKidSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const kid = await storage.createKid(parsed.data);
+      res.status(201).json(kid);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create kid" });
+    }
+  });
+
+  app.put("/api/kids/:id", async (req, res) => {
+    try {
+      const parsed = insertKidSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const kid = await storage.updateKid(req.params.id, parsed.data);
+      if (!kid) {
+        return res.status(404).json({ error: "Kid not found" });
+      }
+      res.json(kid);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update kid" });
+    }
+  });
+
+  app.delete("/api/kids/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteKid(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Kid not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete kid" });
+    }
+  });
+
+  // Drivers endpoints
+  app.get("/api/drivers", async (req, res) => {
+    try {
+      const drivers = await storage.getAllDrivers();
+      res.json(drivers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch drivers" });
+    }
+  });
+
+  app.post("/api/drivers", async (req, res) => {
+    try {
+      const parsed = insertDriverSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const driver = await storage.createDriver(parsed.data);
+      res.status(201).json(driver);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create driver" });
+    }
+  });
+
+  app.put("/api/drivers/:id", async (req, res) => {
+    try {
+      const parsed = insertDriverSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const driver = await storage.updateDriver(req.params.id, parsed.data);
+      if (!driver) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      res.json(driver);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update driver" });
+    }
+  });
+
+  app.delete("/api/drivers/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteDriver(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete driver" });
+    }
+  });
+
+  // Pricing settings endpoints
+  app.get("/api/pricing", async (req, res) => {
+    try {
+      const pricing = await storage.getPricingSettings();
+      res.json(pricing || { weeklyRate: 0, hourlyRate: 0 });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch pricing settings" });
+    }
+  });
+
+  app.put("/api/pricing", async (req, res) => {
+    try {
+      const parsed = insertPricingSettingsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const pricing = await storage.updatePricingSettings(parsed.data);
+      res.json(pricing);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update pricing settings" });
+    }
+  });
+
+  // Routes endpoints
   app.get("/api/routes", async (req, res) => {
     try {
       const routes = await storage.getAllRoutes();
@@ -82,6 +208,30 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/routes/:id/start-timer", async (req, res) => {
+    try {
+      const route = await storage.startRouteTimer(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to start timer" });
+    }
+  });
+
+  app.patch("/api/routes/:id/stop-timer", async (req, res) => {
+    try {
+      const route = await storage.stopRouteTimer(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to stop timer" });
+    }
+  });
+
   app.delete("/api/routes/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteRoute(req.params.id);
@@ -91,6 +241,16 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete route" });
+    }
+  });
+
+  // Ride history endpoint
+  app.get("/api/ride-history", async (req, res) => {
+    try {
+      const history = await storage.getRideHistory();
+      res.json(history);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ride history" });
     }
   });
 

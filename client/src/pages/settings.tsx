@@ -1,0 +1,469 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Kid, Driver, InsertKid, InsertDriver, KID_COLORS } from "@shared/schema";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle,
+  DialogDescription,
+  DialogFooter 
+} from "@/components/ui/dialog";
+import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone } from "lucide-react";
+import { Link } from "wouter";
+
+export default function SettingsPage() {
+  const { toast } = useToast();
+  const [kidDialogOpen, setKidDialogOpen] = useState(false);
+  const [driverDialogOpen, setDriverDialogOpen] = useState(false);
+  const [editingKid, setEditingKid] = useState<Kid | null>(null);
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [kidName, setKidName] = useState("");
+  const [kidColor, setKidColor] = useState(KID_COLORS[0]);
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [weeklyRate, setWeeklyRate] = useState("0");
+  const [hourlyRate, setHourlyRate] = useState("0");
+
+  const { data: kids = [] } = useQuery<Kid[]>({
+    queryKey: ["/api/kids"],
+  });
+
+  const { data: drivers = [] } = useQuery<Driver[]>({
+    queryKey: ["/api/drivers"],
+  });
+
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
+    queryKey: ["/api/pricing"],
+  });
+
+  const createKidMutation = useMutation({
+    mutationFn: async (kid: InsertKid) => {
+      const res = await apiRequest("POST", "/api/kids", kid);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
+      setKidDialogOpen(false);
+      resetKidForm();
+      toast({ title: "Kid added successfully" });
+    },
+  });
+
+  const updateKidMutation = useMutation({
+    mutationFn: async ({ id, kid }: { id: string; kid: InsertKid }) => {
+      const res = await apiRequest("PUT", `/api/kids/${id}`, kid);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
+      setKidDialogOpen(false);
+      resetKidForm();
+      toast({ title: "Kid updated successfully" });
+    },
+  });
+
+  const deleteKidMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/kids/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
+      toast({ title: "Kid deleted" });
+    },
+  });
+
+  const createDriverMutation = useMutation({
+    mutationFn: async (driver: InsertDriver) => {
+      const res = await apiRequest("POST", "/api/drivers", driver);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      setDriverDialogOpen(false);
+      resetDriverForm();
+      toast({ title: "Driver added successfully" });
+    },
+  });
+
+  const updateDriverMutation = useMutation({
+    mutationFn: async ({ id, driver }: { id: string; driver: InsertDriver }) => {
+      const res = await apiRequest("PUT", `/api/drivers/${id}`, driver);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      setDriverDialogOpen(false);
+      resetDriverForm();
+      toast({ title: "Driver updated successfully" });
+    },
+  });
+
+  const deleteDriverMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/drivers/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      toast({ title: "Driver deleted" });
+    },
+  });
+
+  const updatePricingMutation = useMutation({
+    mutationFn: async (data: { weeklyRate: number; hourlyRate: number }) => {
+      const res = await apiRequest("PUT", "/api/pricing", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
+      toast({ title: "Pricing updated successfully" });
+    },
+  });
+
+  const resetKidForm = () => {
+    setKidName("");
+    setKidColor(KID_COLORS[kids.length % KID_COLORS.length] || KID_COLORS[0]);
+    setEditingKid(null);
+  };
+
+  const resetDriverForm = () => {
+    setDriverName("");
+    setDriverPhone("");
+    setEditingDriver(null);
+  };
+
+  const openAddKid = () => {
+    resetKidForm();
+    setKidColor(KID_COLORS[kids.length % KID_COLORS.length] || KID_COLORS[0]);
+    setKidDialogOpen(true);
+  };
+
+  const openEditKid = (kid: Kid) => {
+    setEditingKid(kid);
+    setKidName(kid.name);
+    setKidColor(kid.color);
+    setKidDialogOpen(true);
+  };
+
+  const openAddDriver = () => {
+    resetDriverForm();
+    setDriverDialogOpen(true);
+  };
+
+  const openEditDriver = (driver: Driver) => {
+    setEditingDriver(driver);
+    setDriverName(driver.name);
+    setDriverPhone(driver.phone);
+    setDriverDialogOpen(true);
+  };
+
+  const handleSaveKid = () => {
+    if (!kidName.trim()) return;
+    const kidData = { name: kidName.trim(), color: kidColor };
+    if (editingKid) {
+      updateKidMutation.mutate({ id: editingKid.id, kid: kidData });
+    } else {
+      createKidMutation.mutate(kidData);
+    }
+  };
+
+  const handleSaveDriver = () => {
+    if (!driverName.trim()) return;
+    const driverData = { name: driverName.trim(), phone: driverPhone.trim() };
+    if (editingDriver) {
+      updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
+    } else {
+      createDriverMutation.mutate(driverData);
+    }
+  };
+
+  const handleSavePricing = () => {
+    updatePricingMutation.mutate({
+      weeklyRate: parseFloat(weeklyRate) || 0,
+      hourlyRate: parseFloat(hourlyRate) || 0,
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-background p-4 pb-24">
+      <header className="mb-6">
+        <div className="flex items-center gap-3 mb-2">
+          <Link href="/">
+            <Button variant="ghost" size="icon" data-testid="button-back">
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <Settings className="h-6 w-6 text-primary" />
+          <h1 className="text-2xl font-bold" data-testid="text-settings-title">Settings</h1>
+        </div>
+      </header>
+
+      <Tabs defaultValue="kids" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-6">
+          <TabsTrigger value="kids" className="flex items-center gap-2" data-testid="tab-kids">
+            <Users className="h-4 w-4" />
+            <span className="hidden sm:inline">Kids</span>
+          </TabsTrigger>
+          <TabsTrigger value="drivers" className="flex items-center gap-2" data-testid="tab-drivers">
+            <Car className="h-4 w-4" />
+            <span className="hidden sm:inline">Drivers</span>
+          </TabsTrigger>
+          <TabsTrigger value="pricing" className="flex items-center gap-2" data-testid="tab-pricing">
+            <DollarSign className="h-4 w-4" />
+            <span className="hidden sm:inline">Pricing</span>
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="kids" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-semibold">Manage Kids</h2>
+            <Button onClick={openAddKid} size="sm" data-testid="button-add-kid">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Kid
+            </Button>
+          </div>
+
+          {kids.length === 0 ? (
+            <Card className="p-8 text-center">
+              <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No kids added yet</p>
+              <p className="text-sm text-muted-foreground/70">Add kids to quickly select them when creating routes</p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {kids.map((kid) => (
+                <Card key={kid.id} className="p-4 flex items-center justify-between" data-testid={`card-kid-${kid.id}`}>
+                  <div className="flex items-center gap-3">
+                    <div 
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
+                      style={{ backgroundColor: kid.color }}
+                    >
+                      {kid.name.charAt(0).toUpperCase()}
+                    </div>
+                    <span className="font-medium">{kid.name}</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openEditKid(kid)} data-testid={`button-edit-kid-${kid.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => deleteKidMutation.mutate(kid.id)} data-testid={`button-delete-kid-${kid.id}`}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="drivers" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-semibold">Manage Drivers</h2>
+            <Button onClick={openAddDriver} size="sm" data-testid="button-add-driver">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Driver
+            </Button>
+          </div>
+
+          {drivers.length === 0 ? (
+            <Card className="p-8 text-center">
+              <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No drivers added yet</p>
+              <p className="text-sm text-muted-foreground/70">Add drivers to assign them to routes</p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {drivers.map((driver) => (
+                <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                      <Car className="h-5 w-5 text-primary" />
+                    </div>
+                    <div>
+                      <span className="font-medium block">{driver.name}</span>
+                      {driver.phone && (
+                        <span className="text-sm text-muted-foreground flex items-center gap-1">
+                          <Phone className="h-3 w-3" />
+                          {driver.phone}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openEditDriver(driver)} data-testid={`button-edit-driver-${driver.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => deleteDriverMutation.mutate(driver.id)} data-testid={`button-delete-driver-${driver.id}`}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="pricing" className="space-y-4">
+          <h2 className="text-lg font-semibold">Pricing Settings</h2>
+          
+          <Card className="p-6 space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
+              <div className="relative">
+                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="weeklyRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="pl-9 h-12"
+                  value={weeklyRate}
+                  onChange={(e) => setWeeklyRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-weekly-rate"
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">Amount charged per week for recurring routes</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="hourlyRate">Hourly Rate (One-Time Routes)</Label>
+              <div className="relative">
+                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="hourlyRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  className="pl-9 h-12"
+                  value={hourlyRate}
+                  onChange={(e) => setHourlyRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-hourly-rate"
+                />
+              </div>
+              <p className="text-sm text-muted-foreground">Amount charged per hour for one-time routes with timer</p>
+            </div>
+
+            <Button 
+              onClick={handleSavePricing} 
+              className="w-full h-12"
+              disabled={updatePricingMutation.isPending}
+              data-testid="button-save-pricing"
+            >
+              {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
+            </Button>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={kidDialogOpen} onOpenChange={setKidDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingKid ? "Edit Kid" : "Add Kid"}</DialogTitle>
+            <DialogDescription>
+              {editingKid ? "Update the kid's information" : "Add a new kid to quickly select when creating routes"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="kidName">Name</Label>
+              <Input
+                id="kidName"
+                value={kidName}
+                onChange={(e) => setKidName(e.target.value)}
+                placeholder="Enter kid's name"
+                className="h-12"
+                data-testid="input-kid-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Color</Label>
+              <div className="flex gap-2 flex-wrap">
+                {KID_COLORS.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    className={`w-10 h-10 rounded-full transition-all ${
+                      kidColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                    }`}
+                    style={{ backgroundColor: color }}
+                    onClick={() => setKidColor(color)}
+                    data-testid={`color-${color}`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setKidDialogOpen(false)} data-testid="button-cancel-kid">
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveKid} 
+              disabled={!kidName.trim() || createKidMutation.isPending || updateKidMutation.isPending}
+              data-testid="button-save-kid"
+            >
+              {createKidMutation.isPending || updateKidMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={driverDialogOpen} onOpenChange={setDriverDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingDriver ? "Edit Driver" : "Add Driver"}</DialogTitle>
+            <DialogDescription>
+              {editingDriver ? "Update the driver's information" : "Add a new driver to assign to routes"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="driverName">Name</Label>
+              <Input
+                id="driverName"
+                value={driverName}
+                onChange={(e) => setDriverName(e.target.value)}
+                placeholder="Enter driver's name"
+                className="h-12"
+                data-testid="input-driver-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="driverPhone">Phone (optional)</Label>
+              <Input
+                id="driverPhone"
+                type="tel"
+                value={driverPhone}
+                onChange={(e) => setDriverPhone(e.target.value)}
+                placeholder="Enter phone number"
+                className="h-12"
+                data-testid="input-driver-phone"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDriverDialogOpen(false)} data-testid="button-cancel-driver">
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveDriver}
+              disabled={!driverName.trim() || createDriverMutation.isPending || updateDriverMutation.isPending}
+              data-testid="button-save-driver"
+            >
+              {createDriverMutation.isPending || updateDriverMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
