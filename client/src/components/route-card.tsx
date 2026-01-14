@@ -94,18 +94,28 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
           <div className="space-y-1.5 text-sm">
             <div className="flex items-start gap-2">
               {getAddressIcon(route.fromAddressIcon)}
-              <div>
+              <div className="flex flex-col">
                 <span className="text-muted-foreground">From: </span>
-                <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                {route.fromAddressName && (
+                  <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
+                    {route.fromAddressName}
+                  </span>
+                )}
+                <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
                   {route.fromAddress}
                 </span>
               </div>
             </div>
             <div className="flex items-start gap-2">
               {getAddressIcon(route.toAddressIcon)}
-              <div>
+              <div className="flex flex-col">
                 <span className="text-muted-foreground">To: </span>
-                <span className={cn(isCompleted && "line-through text-muted-foreground")}>
+                {route.toAddressName && (
+                  <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
+                    {route.toAddressName}
+                  </span>
+                )}
+                <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
                   {route.toAddress}
                 </span>
               </div>

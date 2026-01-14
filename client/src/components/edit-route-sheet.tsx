@@ -40,9 +40,11 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
   const [driverId, setDriverId] = useState<string>("");
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
+  const [fromAddressName, setFromAddressName] = useState<string | null>(null);
   const [fromAddressIcon, setFromAddressIcon] = useState("other");
   const [toAddressId, setToAddressId] = useState<string>("");
   const [toAddress, setToAddress] = useState("");
+  const [toAddressName, setToAddressName] = useState<string | null>(null);
   const [toAddressIcon, setToAddressIcon] = useState("other");
   const [note, setNote] = useState("");
 
@@ -83,8 +85,10 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
       setKidName(route.kidName);
       setDriverId(route.driverId || "");
       setFromAddress(route.fromAddress);
+      setFromAddressName(route.fromAddressName || null);
       setFromAddressIcon(route.fromAddressIcon || "other");
       setToAddress(route.toAddress);
+      setToAddressName(route.toAddressName || null);
       setToAddressIcon(route.toAddressIcon || "other");
       setNote(route.note || "");
       
@@ -106,9 +110,11 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
     setDriverId("");
     setFromAddressId("");
     setFromAddress("");
+    setFromAddressName(null);
     setFromAddressIcon("other");
     setToAddressId("");
     setToAddress("");
+    setToAddressName(null);
     setToAddressIcon("other");
     setNote("");
   };
@@ -129,8 +135,10 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
       driverId: driverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
+      fromAddressName,
       fromAddressIcon,
       toAddress,
+      toAddressName,
       toAddressIcon,
       note,
       isOneTime: routeType === "one-time",
@@ -143,11 +151,13 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
     setFromAddressId(addressId);
     if (addressId === "manual") {
       setFromAddress("");
+      setFromAddressName(null);
       setFromAddressIcon("other");
     } else {
       const addr = savedAddresses.find(a => a.id === addressId);
       if (addr) {
         setFromAddress(addr.address);
+        setFromAddressName(addr.name);
         setFromAddressIcon(addr.icon);
       }
     }
@@ -157,11 +167,13 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
     setToAddressId(addressId);
     if (addressId === "manual") {
       setToAddress("");
+      setToAddressName(null);
       setToAddressIcon("other");
     } else {
       const addr = savedAddresses.find(a => a.id === addressId);
       if (addr) {
         setToAddress(addr.address);
+        setToAddressName(addr.name);
         setToAddressIcon(addr.icon);
       }
     }
@@ -345,9 +357,9 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
                     <SelectItem value="manual">Enter manually</SelectItem>
                     {savedAddresses.map((addr) => (
                       <SelectItem key={addr.id} value={addr.id} data-testid={`edit-option-from-${addr.id}`}>
-                        <div className="flex items-center gap-2">
-                          {getAddressIcon(addr.icon, "h-4 w-4")}
-                          <div className="flex flex-col">
+                        <div className="flex items-center gap-2 text-left">
+                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                          <div className="flex flex-col items-start">
                             <span className="font-medium">{addr.name}</span>
                             <span className="text-xs text-muted-foreground">{addr.address}</span>
                           </div>
@@ -392,9 +404,9 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
                     <SelectItem value="manual">Enter manually</SelectItem>
                     {savedAddresses.map((addr) => (
                       <SelectItem key={addr.id} value={addr.id} data-testid={`edit-option-to-${addr.id}`}>
-                        <div className="flex items-center gap-2">
-                          {getAddressIcon(addr.icon, "h-4 w-4")}
-                          <div className="flex flex-col">
+                        <div className="flex items-center gap-2 text-left">
+                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                          <div className="flex flex-col items-start">
                             <span className="font-medium">{addr.name}</span>
                             <span className="text-xs text-muted-foreground">{addr.address}</span>
                           </div>
