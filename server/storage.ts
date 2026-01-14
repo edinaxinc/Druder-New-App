@@ -68,7 +68,7 @@ export class DatabaseStorage implements IStorage {
           await db.delete(routes).where(eq(routes.id, route.id));
         } else {
           await db.update(routes)
-            .set({ isCompleted: false, weekNumber: week })
+            .set({ isCompleted: false, isDisabled: false, weekNumber: week, timerStarted: null, timerEnded: null })
             .where(eq(routes.id, route.id));
         }
       }
