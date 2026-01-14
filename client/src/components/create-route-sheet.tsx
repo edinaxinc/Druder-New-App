@@ -309,7 +309,7 @@ export function CreateRouteSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className="h-[90vh] rounded-t-xl overflow-y-auto"
+        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-4">
@@ -368,7 +368,7 @@ export function CreateRouteSheet({
                 type="date"
                 value={scheduledDate}
                 onChange={(e) => setScheduledDate(e.target.value)}
-                className="h-12"
+                className="h-12 max-w-full box-border"
                 data-testid="input-date"
               />
             </div>
@@ -383,7 +383,7 @@ export function CreateRouteSheet({
               type="time"
               value={pickupTime}
               onChange={(e) => setPickupTime(e.target.value)}
-              className="h-12"
+              className="h-12 max-w-full box-border"
               data-testid="input-pickup-time"
             />
           </div>
