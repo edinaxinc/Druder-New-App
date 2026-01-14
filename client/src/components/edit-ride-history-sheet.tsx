@@ -97,14 +97,15 @@ export function EditRideHistorySheet({
     e.preventDefault();
     
     const selectedKid = kids.find(k => k.id === kidId);
-    const selectedDriver = drivers.find(d => d.id === driverId);
+    const actualDriverId = driverId === "none" ? undefined : driverId;
+    const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
     
     const fullDateTime = `${completedAt}T${completedTime}:00`;
     
     const rideData: InsertRideHistory = {
       kidId: kidId || undefined,
       kidName: selectedKid?.name || kidName,
-      driverId: driverId || undefined,
+      driverId: actualDriverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
       toAddress,
