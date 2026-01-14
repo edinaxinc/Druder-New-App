@@ -16,7 +16,18 @@ import {
   DialogDescription,
   DialogFooter 
 } from "@/components/ui/dialog";
-import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone } from "lucide-react";
+import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Link } from "wouter";
 
 export default function SettingsPage() {
@@ -124,6 +135,25 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
       toast({ title: "Pricing updated successfully" });
+    },
+  });
+
+  const resetAllMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("DELETE", "/api/reset-all");
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setWeeklyRate("0");
+      setHourlyRate("0");
+      toast({ title: "All data has been reset" });
+    },
+    onError: () => {
+      toast({ title: "Failed to reset data", variant: "destructive" });
     },
   });
 
@@ -363,6 +393,50 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <section className="mt-8 pt-6 border-t">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-destructive">
+          <AlertTriangle className="h-5 w-5" />
+          Danger Zone
+        </h2>
+        <Card className="p-4 border-destructive/50">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h3 className="font-medium">Reset All Data</h3>
+              <p className="text-sm text-muted-foreground">
+                Delete all kids, drivers, routes, and ride history. This cannot be undone.
+              </p>
+            </div>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" data-testid="button-reset-all">
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Reset All
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete all your data including kids, drivers, routes, pricing settings, and ride history. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() => resetAllMutation.mutate()}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    disabled={resetAllMutation.isPending}
+                    data-testid="button-confirm-reset"
+                  >
+                    {resetAllMutation.isPending ? "Resetting..." : "Yes, Delete Everything"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </Card>
+      </section>
 
       <Dialog open={kidDialogOpen} onOpenChange={setKidDialogOpen}>
         <DialogContent>
