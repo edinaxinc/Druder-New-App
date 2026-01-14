@@ -2,7 +2,8 @@ import {
   type User, type InsertUser, type Route, type InsertRoute, 
   type Kid, type InsertKid, type Driver, type InsertDriver,
   type PricingSettings, type InsertPricingSettings, type RideHistory,
-  users, routes, kids, drivers, pricingSettings, rideHistory
+  type Address, type InsertAddress,
+  users, routes, kids, drivers, pricingSettings, rideHistory, addresses
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -48,6 +49,12 @@ export interface IStorage {
   
   getRideHistory(): Promise<RideHistory[]>;
   resetAllData(): Promise<void>;
+  
+  getAllAddresses(): Promise<Address[]>;
+  getAddress(id: string): Promise<Address | undefined>;
+  createAddress(address: InsertAddress): Promise<Address>;
+  updateAddress(id: string, address: InsertAddress): Promise<Address | undefined>;
+  deleteAddress(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -365,7 +372,43 @@ export class DatabaseStorage implements IStorage {
     await db.delete(kids);
     await db.delete(drivers);
     await db.delete(pricingSettings);
+    await db.delete(addresses);
     this.currentWeek = getWeekNumber();
+  }
+
+  async getAllAddresses(): Promise<Address[]> {
+    return db.select().from(addresses).orderBy(asc(addresses.name));
+  }
+
+  async getAddress(id: string): Promise<Address | undefined> {
+    const [address] = await db.select().from(addresses).where(eq(addresses.id, id));
+    return address || undefined;
+  }
+
+  async createAddress(insertAddress: InsertAddress): Promise<Address> {
+    const id = randomUUID();
+    const [address] = await db
+      .insert(addresses)
+      .values({ ...insertAddress, id })
+      .returning();
+    return address;
+  }
+
+  async updateAddress(id: string, insertAddress: InsertAddress): Promise<Address | undefined> {
+    const [existing] = await db.select().from(addresses).where(eq(addresses.id, id));
+    if (!existing) return undefined;
+    
+    const [updated] = await db
+      .update(addresses)
+      .set(insertAddress)
+      .where(eq(addresses.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAddress(id: string): Promise<boolean> {
+    const result = await db.delete(addresses).where(eq(addresses.id, id)).returning();
+    return result.length > 0;
   }
 }
 

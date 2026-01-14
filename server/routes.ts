@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema } from "@shared/schema";
+import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -262,6 +262,57 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to reset data" });
+    }
+  });
+
+  // Addresses endpoints
+  app.get("/api/addresses", async (req, res) => {
+    try {
+      const addressList = await storage.getAllAddresses();
+      res.json(addressList);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch addresses" });
+    }
+  });
+
+  app.post("/api/addresses", async (req, res) => {
+    try {
+      const parsed = insertAddressSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const address = await storage.createAddress(parsed.data);
+      res.status(201).json(address);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create address" });
+    }
+  });
+
+  app.put("/api/addresses/:id", async (req, res) => {
+    try {
+      const parsed = insertAddressSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const address = await storage.updateAddress(req.params.id, parsed.data);
+      if (!address) {
+        return res.status(404).json({ error: "Address not found" });
+      }
+      res.json(address);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update address" });
+    }
+  });
+
+  app.delete("/api/addresses/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteAddress(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "Address not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete address" });
     }
   });
 

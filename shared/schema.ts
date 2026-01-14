@@ -141,3 +141,34 @@ export const rideHistory = pgTable("ride_history", {
 });
 
 export type RideHistory = typeof rideHistory.$inferSelect;
+
+export const ADDRESS_ICONS = [
+  { id: "home", label: "Home", icon: "Home" },
+  { id: "school", label: "School", icon: "School" },
+  { id: "synagogue", label: "Synagogue", icon: "Church" },
+  { id: "restaurant", label: "Restaurant", icon: "UtensilsCrossed" },
+  { id: "store", label: "Store", icon: "Store" },
+  { id: "office", label: "Office", icon: "Building2" },
+  { id: "park", label: "Park", icon: "Trees" },
+  { id: "hospital", label: "Hospital", icon: "Hospital" },
+  { id: "other", label: "Other", icon: "MapPin" },
+] as const;
+
+export type AddressIconId = typeof ADDRESS_ICONS[number]["id"];
+
+export const addresses = pgTable("addresses", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  name: text("name").notNull(),
+  address: text("address").notNull(),
+  icon: text("icon").notNull().default("other"),
+});
+
+export type Address = typeof addresses.$inferSelect;
+
+export const insertAddressSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  address: z.string().min(1, "Address is required"),
+  icon: z.string().default("other"),
+});
+
+export type InsertAddress = z.infer<typeof insertAddressSchema>;
