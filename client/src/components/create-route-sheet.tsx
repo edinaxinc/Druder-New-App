@@ -307,7 +307,11 @@ export function CreateRouteSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent side="bottom" className="h-[90vh] rounded-t-xl overflow-y-auto">
+      <SheetContent 
+        side="bottom" 
+        className="h-[90vh] rounded-t-xl overflow-y-auto"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <SheetHeader className="text-left pb-4">
           <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
         </SheetHeader>
