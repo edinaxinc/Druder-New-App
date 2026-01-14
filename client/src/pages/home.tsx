@@ -70,8 +70,8 @@ export default function Home() {
   });
 
   const toggleCompleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const res = await apiRequest("PATCH", `/api/routes/${id}/toggle-complete`);
+    mutationFn: async ({ id, durationMinutes }: { id: string; durationMinutes?: number }) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/toggle-complete`, { durationMinutes });
       return res.json();
     },
     onSuccess: () => {
@@ -260,7 +260,7 @@ export default function Home() {
           ) : (
             <TodaySection
               routes={todayRoutes}
-              onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+              onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
               onOpenActions={handleOpenActions}
               getKidColor={getKidColor}
             />
@@ -282,7 +282,7 @@ export default function Home() {
                     </div>
                     <RouteCard
                       route={route}
-                      onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+                      onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
                       onOpenActions={handleOpenActions}
                       kidColor={getKidColor(route.kidId)}
                     />
@@ -302,7 +302,7 @@ export default function Home() {
                   key={day}
                   day={day}
                   routes={routesByDay[day]}
-                  onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+                  onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
                   onOpenActions={handleOpenActions}
                   getKidColor={getKidColor}
                 />
@@ -333,7 +333,7 @@ export default function Home() {
         route={selectedRoute}
         open={actionsSheetOpen}
         onOpenChange={setActionsSheetOpen}
-        onMarkComplete={(id) => toggleCompleteMutation.mutate(id)}
+        onMarkComplete={(id, durationMinutes) => toggleCompleteMutation.mutate({ id, durationMinutes })}
         onDisable={(id) => disableMutation.mutate(id)}
         onDelete={(id) => deleteMutation.mutate(id)}
         onEdit={handleEdit}
