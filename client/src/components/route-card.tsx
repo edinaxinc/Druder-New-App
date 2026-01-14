@@ -7,17 +7,18 @@ import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church,
 import { Button } from "@/components/ui/button";
 
 function getAddressIcon(iconId: string | null | undefined) {
+  const iconClass = "h-5 w-5 text-primary shrink-0";
   switch (iconId) {
-    case "home": return <Home className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "school": return <School className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "synagogue": return <Church className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "restaurant": return <UtensilsCrossed className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "store": return <Store className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "office": return <Building2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "park": return <Trees className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
-    case "hospital": return <Hospital className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "home": return <Home className={iconClass} />;
+    case "school": return <School className={iconClass} />;
+    case "synagogue": return <Church className={iconClass} />;
+    case "restaurant": return <UtensilsCrossed className={iconClass} />;
+    case "store": return <Store className={iconClass} />;
+    case "office": return <Building2 className={iconClass} />;
+    case "park": return <Trees className={iconClass} />;
+    case "hospital": return <Hospital className={iconClass} />;
     case "other":
-    default: return <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    default: return <MapPin className={iconClass} />;
   }
 }
 
@@ -91,48 +92,55 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
             {route.kidName}
           </h3>
 
-          <div className="space-y-2 text-sm">
-            <div className="flex items-start gap-2">
-              {getAddressIcon(route.fromAddressIcon)}
-              <div>
-                <div className="flex items-center gap-1">
-                  <span className="text-muted-foreground">From:</span>
-                  {route.fromAddressName ? (
-                    <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
-                      {route.fromAddressName}
-                    </span>
-                  ) : (
-                    <span className={cn(isCompleted && "line-through text-muted-foreground")}>
-                      {route.fromAddress}
-                    </span>
-                  )}
+          <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+                {getAddressIcon(route.fromAddressIcon)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">From</span>
                 </div>
-                {route.fromAddressName && (
-                  <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
+                {route.fromAddressName ? (
+                  <>
+                    <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
+                      {route.fromAddressName}
+                    </p>
+                    <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
+                      {route.fromAddress}
+                    </p>
+                  </>
+                ) : (
+                  <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
                     {route.fromAddress}
-                  </span>
+                  </p>
                 )}
               </div>
             </div>
-            <div className="flex items-start gap-2">
-              {getAddressIcon(route.toAddressIcon)}
-              <div>
-                <div className="flex items-center gap-1">
-                  <span className="text-muted-foreground">To:</span>
-                  {route.toAddressName ? (
-                    <span className={cn("font-medium", isCompleted && "line-through text-muted-foreground")}>
-                      {route.toAddressName}
-                    </span>
-                  ) : (
-                    <span className={cn(isCompleted && "line-through text-muted-foreground")}>
-                      {route.toAddress}
-                    </span>
-                  )}
+            
+            <div className="border-t border-border/50" />
+            
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+                {getAddressIcon(route.toAddressIcon)}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">To</span>
                 </div>
-                {route.toAddressName && (
-                  <span className={cn("text-xs text-muted-foreground", isCompleted && "line-through")}>
+                {route.toAddressName ? (
+                  <>
+                    <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
+                      {route.toAddressName}
+                    </p>
+                    <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
+                      {route.toAddress}
+                    </p>
+                  </>
+                ) : (
+                  <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
                     {route.toAddress}
-                  </span>
+                  </p>
                 )}
               </div>
             </div>
