@@ -179,6 +179,15 @@
   .dark input[type="time"]::-webkit-calendar-picker-indicator {
     filter: invert(1);
   }
+
+  /* Ensure date/time inputs don't overflow their containers */
+  input[type="date"],
+  input[type="time"] {
+    max-width: 100%;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+  }
 }
 
 /**

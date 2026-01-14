@@ -309,14 +309,14 @@ export function CreateRouteSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden"
+        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden px-4"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-4">
           <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 w-full">
           {!isEditingHistory && (
             <div className="space-y-3">
               <Label>Route Type</Label>
