@@ -171,6 +171,33 @@ export default function Home() {
     return a.scheduledDate!.localeCompare(b.scheduledDate!);
   });
 
+  const isBeforeScheduledTime = (route: Route): boolean => {
+    if (!route.pickupTime) return false;
+    
+    const now = new Date();
+    const [hours, minutes] = route.pickupTime.split(':').map(Number);
+    
+    if (route.scheduledDate) {
+      const [year, month, day] = route.scheduledDate.split('-').map(Number);
+      const scheduledTime = new Date(year, month - 1, day, hours, minutes, 0, 0);
+      return now < scheduledTime;
+    }
+    
+    const scheduledTime = new Date();
+    scheduledTime.setHours(hours, minutes, 0, 0);
+    
+    return now < scheduledTime;
+  };
+
+  const handleToggleComplete = (route: Route) => {
+    if (!route.isCompleted && isBeforeScheduledTime(route)) {
+      setSelectedRoute(route);
+      setActionsSheetOpen(true);
+    } else {
+      toggleCompleteMutation.mutate({ id: route.id });
+    }
+  };
+
   const handleOpenActions = (route: Route) => {
     setSelectedRoute(route);
     setActionsSheetOpen(true);
@@ -260,7 +287,10 @@ export default function Home() {
           ) : (
             <TodaySection
               routes={todayRoutes}
-              onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
+              onToggleComplete={(id) => {
+                const route = routes.find(r => r.id === id);
+                if (route) handleToggleComplete(route);
+              }}
               onOpenActions={handleOpenActions}
               getKidColor={getKidColor}
             />
@@ -282,7 +312,7 @@ export default function Home() {
                     </div>
                     <RouteCard
                       route={route}
-                      onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
+                      onToggleComplete={() => handleToggleComplete(route)}
                       onOpenActions={handleOpenActions}
                       kidColor={getKidColor(route.kidId)}
                     />
@@ -302,7 +332,10 @@ export default function Home() {
                   key={day}
                   day={day}
                   routes={routesByDay[day]}
-                  onToggleComplete={(id) => toggleCompleteMutation.mutate({ id })}
+                  onToggleComplete={(id) => {
+                    const route = routes.find(r => r.id === id);
+                    if (route) handleToggleComplete(route);
+                  }}
                   onOpenActions={handleOpenActions}
                   getKidColor={getKidColor}
                 />
