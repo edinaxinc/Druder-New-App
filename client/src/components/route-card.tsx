@@ -3,8 +3,23 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, AlertCircle, Repeat } from "lucide-react";
+import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+function getAddressIcon(iconId: string | null | undefined) {
+  switch (iconId) {
+    case "home": return <Home className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "school": return <School className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "synagogue": return <Church className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "restaurant": return <UtensilsCrossed className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "store": return <Store className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "office": return <Building2 className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "park": return <Trees className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "hospital": return <Hospital className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+    case "other":
+    default: return <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />;
+  }
+}
 
 interface RouteCardProps {
   route: Route;
@@ -49,8 +64,8 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
-            <Badge variant="secondary" className="flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+            <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
+              <Clock className="h-3.5 w-3.5" />
               {formatTime(route.pickupTime)}
             </Badge>
             {isRecurring ? (
@@ -78,7 +93,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
 
           <div className="space-y-1.5 text-sm">
             <div className="flex items-start gap-2">
-              <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              {getAddressIcon(route.fromAddressIcon)}
               <div>
                 <span className="text-muted-foreground">From: </span>
                 <span className={cn(isCompleted && "line-through text-muted-foreground")}>
@@ -87,7 +102,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <MapPin className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              {getAddressIcon(route.toAddressIcon)}
               <div>
                 <span className="text-muted-foreground">To: </span>
                 <span className={cn(isCompleted && "line-through text-muted-foreground")}>
