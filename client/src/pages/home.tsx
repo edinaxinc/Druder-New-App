@@ -108,6 +108,34 @@ export default function Home() {
     },
   });
 
+  const startTimerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/start-timer`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Timer started" });
+    },
+    onError: () => {
+      toast({ title: "Failed to start timer", variant: "destructive" });
+    },
+  });
+
+  const stopTimerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/stop-timer`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Timer stopped - price calculated" });
+    },
+    onError: () => {
+      toast({ title: "Failed to stop timer", variant: "destructive" });
+    },
+  });
+
   const getKidColor = (kidId: string | null) => {
     if (!kidId) return undefined;
     const kid = kids.find(k => k.id === kidId);
@@ -309,6 +337,8 @@ export default function Home() {
         onDisable={(id) => disableMutation.mutate(id)}
         onDelete={(id) => deleteMutation.mutate(id)}
         onEdit={handleEdit}
+        onStartTimer={(id) => startTimerMutation.mutate(id)}
+        onStopTimer={(id) => stopTimerMutation.mutate(id)}
       />
     </div>
   );

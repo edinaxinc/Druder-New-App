@@ -3,9 +3,28 @@ import { RideHistory, Kid } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, History, MapPin, Clock, DollarSign, Calendar } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { ArrowLeft, History, MapPin, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
-import { format } from "date-fns";
+import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
+
+interface WeeklySummary {
+  weekKey: string;
+  weekLabel: string;
+  startDate: Date;
+  endDate: Date;
+  recurringRides: RideHistory[];
+  oneTimeRides: RideHistory[];
+  recurringTotal: number;
+  oneTimeTotal: number;
+  grandTotal: number;
+}
 
 export default function HistoryPage() {
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
@@ -26,16 +45,76 @@ export default function HistoryPage() {
     return kid?.color || "#6B7280";
   };
 
-  const recurringRides = history.filter(r => r.isRecurring);
-  const oneTimeRides = history.filter(r => !r.isRecurring);
+  const getWeeklySummaries = (): WeeklySummary[] => {
+    const weekMap = new Map<string, WeeklySummary>();
 
-  const recurringTotal = recurringRides.length * (pricing?.weeklyRate || 0) / 7;
-  const oneTimeTotal = oneTimeRides.reduce((sum, ride) => {
-    if (ride.duration && pricing?.hourlyRate) {
-      return sum + (ride.duration / 60) * pricing.hourlyRate;
-    }
-    return sum + (ride.price || 0);
-  }, 0);
+    history.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const weekStart = startOfWeek(completedDate, { weekStartsOn: 0 });
+      const weekEnd = endOfWeek(completedDate, { weekStartsOn: 0 });
+      const weekNum = getWeek(completedDate, { weekStartsOn: 0 });
+      const year = getYear(completedDate);
+      const weekKey = `${year}-W${weekNum}`;
+
+      if (!weekMap.has(weekKey)) {
+        weekMap.set(weekKey, {
+          weekKey,
+          weekLabel: `Week of ${format(weekStart, "MMM d")} - ${format(weekEnd, "MMM d, yyyy")}`,
+          startDate: weekStart,
+          endDate: weekEnd,
+          recurringRides: [],
+          oneTimeRides: [],
+          recurringTotal: 0,
+          oneTimeTotal: 0,
+          grandTotal: 0,
+        });
+      }
+
+      const summary = weekMap.get(weekKey)!;
+      if (ride.isRecurring) {
+        summary.recurringRides.push(ride);
+      } else {
+        summary.oneTimeRides.push(ride);
+      }
+    });
+
+    weekMap.forEach(summary => {
+      summary.recurringTotal = summary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
+      summary.oneTimeTotal = summary.oneTimeRides.reduce((sum, ride) => {
+        return sum + (ride.price || 0);
+      }, 0);
+      summary.grandTotal = summary.recurringTotal + summary.oneTimeTotal;
+    });
+
+    return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
+  };
+
+  const weeklySummaries = getWeeklySummaries();
+
+  const allTimeRecurring = weeklySummaries.reduce((sum, w) => sum + w.recurringTotal, 0);
+  const allTimeOneTime = weeklySummaries.reduce((sum, w) => sum + w.oneTimeTotal, 0);
+  const allTimeTotal = allTimeRecurring + allTimeOneTime;
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background p-4 pb-24">
+        <header className="mb-6">
+          <div className="flex items-center gap-3 mb-2">
+            <Link href="/">
+              <Button variant="ghost" size="icon">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            </Link>
+            <History className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold">Ride History</h1>
+          </div>
+        </header>
+        <Skeleton className="h-40 w-full rounded-lg mb-4" />
+        <Skeleton className="h-24 w-full rounded-lg mb-4" />
+        <Skeleton className="h-24 w-full rounded-lg" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background p-4 pb-24">
@@ -51,93 +130,156 @@ export default function HistoryPage() {
         </div>
       </header>
 
-      <section className="mb-6">
-        <Card className="p-4">
-          <h2 className="text-lg font-semibold mb-4">Billing Summary</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground mb-1">Recurring Rides</p>
-              <p className="text-2xl font-bold text-primary">{recurringRides.length}</p>
-              <p className="text-sm text-muted-foreground">
-                Est. ${recurringTotal.toFixed(2)}
-              </p>
-            </div>
-            <div className="text-center p-4 bg-muted/50 rounded-lg">
-              <p className="text-sm text-muted-foreground mb-1">One-Time Rides</p>
-              <p className="text-2xl font-bold text-primary">{oneTimeRides.length}</p>
-              <p className="text-sm text-muted-foreground">
-                Est. ${oneTimeTotal.toFixed(2)}
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 pt-4 border-t text-center">
-            <p className="text-sm text-muted-foreground">Total Estimated</p>
-            <p className="text-3xl font-bold">${(recurringTotal + oneTimeTotal).toFixed(2)}</p>
-          </div>
+      {history.length === 0 ? (
+        <Card className="p-8 text-center">
+          <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+          <p className="text-muted-foreground">No ride history yet</p>
+          <p className="text-sm text-muted-foreground/70">Completed rides will appear here</p>
         </Card>
-      </section>
+      ) : (
+        <>
+          <section className="mb-6">
+            <Card className="p-4">
+              <div className="flex items-center gap-2 mb-4">
+                <FileText className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold">All-Time Summary</h2>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Recurring (weekly rates)</span>
+                  <span className="font-medium">${allTimeRecurring.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">One-time (hourly)</span>
+                  <span className="font-medium">${allTimeOneTime.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between pt-2 border-t text-base font-bold">
+                  <span>Total</span>
+                  <span className="text-primary">${allTimeTotal.toFixed(2)}</span>
+                </div>
+              </div>
+            </Card>
+          </section>
 
-      <section>
-        <h2 className="text-lg font-semibold mb-4 text-muted-foreground">Completed Rides</h2>
-        
-        {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">Loading...</div>
-        ) : history.length === 0 ? (
-          <Card className="p-8 text-center">
-            <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No ride history yet</p>
-            <p className="text-sm text-muted-foreground/70">Completed rides will appear here</p>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {history.map((ride) => (
-              <Card 
-                key={ride.id} 
-                className="p-4"
-                style={{ borderLeftWidth: 4, borderLeftColor: getKidColor(ride.kidId) }}
-                data-testid={`card-history-${ride.id}`}
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold">{ride.kidName}</span>
-                    <Badge variant={ride.isRecurring ? "default" : "secondary"}>
-                      {ride.isRecurring ? "Recurring" : "One-Time"}
-                    </Badge>
-                  </div>
-                  {ride.price && (
-                    <span className="text-sm font-medium text-primary flex items-center">
-                      <DollarSign className="h-3 w-3" />
-                      {ride.price.toFixed(2)}
-                    </span>
-                  )}
-                </div>
-                
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-3 w-3" />
-                    <span>{format(new Date(ride.completedAt), "MMM d, yyyy 'at' h:mm a")}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-3 w-3" />
-                    <span className="truncate">{ride.fromAddress} → {ride.toAddress}</span>
-                  </div>
-                  {ride.duration && (
-                    <div className="flex items-center gap-2">
-                      <Clock className="h-3 w-3" />
-                      <span>{ride.duration} minutes</span>
-                    </div>
-                  )}
-                  {ride.driverName && (
-                    <div className="flex items-center gap-2">
-                      <span>Driver: {ride.driverName}</span>
-                    </div>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
+          <section>
+            <h2 className="text-lg font-semibold mb-4 text-muted-foreground flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Weekly Breakdown
+            </h2>
+
+            <div className="space-y-4">
+              {weeklySummaries.map((week) => (
+                <Accordion key={week.weekKey} type="single" collapsible className="w-full">
+                  <AccordionItem value={week.weekKey} className="border rounded-lg bg-card">
+                    <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
+                      <div className="flex flex-col items-start text-left w-full pr-2">
+                        <span className="font-semibold">{week.weekLabel}</span>
+                        <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
+                          <span className="flex items-center gap-1">
+                            <Repeat className="h-3 w-3" />
+                            {week.recurringRides.length} recurring
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {week.oneTimeRides.length} one-time
+                          </span>
+                        </div>
+                        <div className="text-lg font-bold text-primary mt-1">
+                          ${week.grandTotal.toFixed(2)}
+                        </div>
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="px-4 pb-4">
+                      <Card className="p-4 mb-4 bg-muted/30">
+                        <h4 className="font-medium mb-3 flex items-center gap-2">
+                          <DollarSign className="h-4 w-4" />
+                          Invoice Summary
+                        </h4>
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between items-center">
+                            <div>
+                              <span className="font-medium">Weekly Recurring Rate</span>
+                              <p className="text-xs text-muted-foreground">
+                                {week.recurringRides.length} rides completed
+                              </p>
+                            </div>
+                            <span className="font-medium">${week.recurringTotal.toFixed(2)}</span>
+                          </div>
+                          
+                          {week.oneTimeRides.length > 0 && (
+                            <>
+                              <div className="border-t pt-2 mt-2">
+                                <span className="font-medium text-muted-foreground">One-Time Rides:</span>
+                              </div>
+                              {week.oneTimeRides.map((ride) => (
+                                <div key={ride.id} className="flex justify-between items-center pl-4">
+                                  <div>
+                                    <span>{ride.kidName}</span>
+                                    <p className="text-xs text-muted-foreground">
+                                      {format(new Date(ride.completedAt), "MMM d")} - 
+                                      {ride.duration ? ` ${ride.duration} min` : " no timer"}
+                                    </p>
+                                  </div>
+                                  <span className="font-medium">
+                                    ${(ride.price || 0).toFixed(2)}
+                                  </span>
+                                </div>
+                              ))}
+                              <div className="flex justify-between pt-2 border-t">
+                                <span className="text-muted-foreground">One-Time Subtotal</span>
+                                <span className="font-medium">${week.oneTimeTotal.toFixed(2)}</span>
+                              </div>
+                            </>
+                          )}
+                          
+                          <div className="flex justify-between pt-3 border-t text-base font-bold">
+                            <span>Week Total</span>
+                            <span className="text-primary">${week.grandTotal.toFixed(2)}</span>
+                          </div>
+                        </div>
+                      </Card>
+
+                      <div className="space-y-2">
+                        <h4 className="font-medium text-sm text-muted-foreground">All Completed Rides</h4>
+                        {[...week.recurringRides, ...week.oneTimeRides]
+                          .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                          .map((ride) => (
+                          <div 
+                            key={ride.id}
+                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"
+                            style={{ borderLeftWidth: 3, borderLeftColor: getKidColor(ride.kidId) }}
+                          >
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium truncate">{ride.kidName}</span>
+                                <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
+                                  {ride.isRecurring ? "Recurring" : "One-time"}
+                                </Badge>
+                              </div>
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                                <Clock className="h-3 w-3" />
+                                <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
+                                {ride.duration && (
+                                  <span className="ml-2">({ride.duration} min)</span>
+                                )}
+                              </div>
+                            </div>
+                            {!ride.isRecurring && ride.price !== null && (
+                              <span className="font-medium text-primary">
+                                ${ride.price.toFixed(2)}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </AccordionContent>
+                  </AccordionItem>
+                </Accordion>
+              ))}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }

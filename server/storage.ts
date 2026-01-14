@@ -323,11 +323,20 @@ export class DatabaseStorage implements IStorage {
 
   async stopRouteTimer(id: string): Promise<Route | undefined> {
     const [route] = await db.select().from(routes).where(eq(routes.id, id));
-    if (!route) return undefined;
+    if (!route || !route.timerStarted) return undefined;
+    
+    const timerEnded = new Date();
+    const pricing = await this.getPricingSettings();
+    const hourlyRate = pricing?.hourlyRate || 0;
+    
+    const timerStartedDate = new Date(route.timerStarted);
+    const durationMs = timerEnded.getTime() - timerStartedDate.getTime();
+    const durationHours = durationMs / 1000 / 60 / 60;
+    const price = Math.round(durationHours * hourlyRate * 100) / 100;
     
     const [updatedRoute] = await db
       .update(routes)
-      .set({ timerEnded: new Date() })
+      .set({ timerEnded, price })
       .where(eq(routes.id, id))
       .returning();
     return updatedRoute;
