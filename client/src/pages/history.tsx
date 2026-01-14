@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/accordion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter, Plus, Pencil } from "lucide-react";
+import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter, Pencil } from "lucide-react";
 import { Link } from "wouter";
 import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -58,20 +58,6 @@ export default function HistoryPage() {
     queryKey: ["/api/ride-history"],
   });
 
-  const createMutation = useMutation({
-    mutationFn: (ride: InsertRideHistory) => 
-      apiRequest("POST", "/api/ride-history", ride),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
-      setEditSheetOpen(false);
-      setSelectedRide(null);
-      toast({ title: "Ride added to history" });
-    },
-    onError: () => {
-      toast({ title: "Failed to add ride", variant: "destructive" });
-    },
-  });
-
   const updateMutation = useMutation({
     mutationFn: ({ id, ride }: { id: string; ride: InsertRideHistory }) => 
       apiRequest("PUT", `/api/ride-history/${id}`, ride),
@@ -100,11 +86,6 @@ export default function HistoryPage() {
     },
   });
 
-  const handleAddRide = () => {
-    setSelectedRide(null);
-    setEditSheetOpen(true);
-  };
-
   const handleEditRide = (ride: RideHistory) => {
     setSelectedRide(ride);
     setEditSheetOpen(true);
@@ -113,8 +94,6 @@ export default function HistoryPage() {
   const handleSubmitRide = (ride: InsertRideHistory) => {
     if (selectedRide) {
       updateMutation.mutate({ id: selectedRide.id, ride });
-    } else {
-      createMutation.mutate(ride);
     }
   };
 
@@ -796,22 +775,13 @@ export default function HistoryPage() {
         </>
       )}
 
-      <Button
-        size="lg"
-        className="fixed bottom-24 right-4 h-14 w-14 rounded-full shadow-lg"
-        onClick={handleAddRide}
-        data-testid="button-add-ride"
-      >
-        <Plus className="h-6 w-6" />
-      </Button>
-
       <EditRideHistorySheet
         open={editSheetOpen}
         onOpenChange={setEditSheetOpen}
         ride={selectedRide}
         onSubmit={handleSubmitRide}
         onDelete={handleDeleteRide}
-        isPending={createMutation.isPending || updateMutation.isPending}
+        isPending={updateMutation.isPending}
         isDeleting={deleteMutation.isPending}
       />
     </div>
