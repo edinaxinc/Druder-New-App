@@ -214,6 +214,75 @@ export class DatabaseStorage implements IStorage {
 
   async createRoute(insertRoute: InsertRoute): Promise<Route> {
     const id = randomUUID();
+    
+    // Check if this is a one-time route with a past date
+    const isOneTime = insertRoute.isOneTime || false;
+    let isPastDate = false;
+    
+    if (isOneTime && insertRoute.scheduledDate) {
+      const scheduledDate = new Date(insertRoute.scheduledDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      scheduledDate.setHours(0, 0, 0, 0);
+      isPastDate = scheduledDate < today;
+    }
+    
+    // If it's a past one-time route, add directly to ride history
+    if (isPastDate) {
+      const pricing = await this.getPricingSettings();
+      const weeklyRate = pricing?.weeklyRate || 0;
+      
+      // Create the ride history entry with the scheduled date as completion time
+      const completedAt = new Date(insertRoute.scheduledDate!);
+      // Set time from pickupTime
+      if (insertRoute.pickupTime) {
+        const [hours, minutes] = insertRoute.pickupTime.split(':').map(Number);
+        completedAt.setHours(hours, minutes, 0, 0);
+      }
+      
+      await db.insert(rideHistory).values({
+        id: randomUUID(),
+        routeId: null,
+        kidId: insertRoute.kidId || null,
+        kidName: insertRoute.kidName,
+        driverId: insertRoute.driverId || null,
+        driverName: insertRoute.driverName || null,
+        fromAddress: insertRoute.fromAddress,
+        toAddress: insertRoute.toAddress,
+        completedAt: completedAt,
+        isRecurring: false,
+        price: insertRoute.price || null,
+        duration: null,
+      });
+      
+      // Return a "virtual" route object to indicate success
+      // but don't actually create the route since it's already in history
+      return {
+        id,
+        day: insertRoute.day || null,
+        scheduledDate: insertRoute.scheduledDate || null,
+        pickupTime: insertRoute.pickupTime,
+        kidId: insertRoute.kidId || null,
+        kidName: insertRoute.kidName,
+        driverId: insertRoute.driverId || null,
+        driverName: insertRoute.driverName || null,
+        fromAddress: insertRoute.fromAddress,
+        fromAddressName: insertRoute.fromAddressName || null,
+        fromAddressIcon: insertRoute.fromAddressIcon || "other",
+        toAddress: insertRoute.toAddress,
+        toAddressName: insertRoute.toAddressName || null,
+        toAddressIcon: insertRoute.toAddressIcon || "other",
+        note: insertRoute.note || "",
+        isOneTime: true,
+        isCompleted: true,
+        isDisabled: false,
+        weekNumber: getWeekNumber(),
+        price: insertRoute.price || null,
+        timerStarted: null,
+        timerEnded: null,
+      };
+    }
+    
     const [route] = await db
       .insert(routes)
       .values({

@@ -7,6 +7,16 @@ import {
   SheetTitle,
   SheetFooter,
 } from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -46,6 +56,8 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const [toAddressName, setToAddressName] = useState<string | null>(null);
   const [toAddressIcon, setToAddressIcon] = useState("other");
   const [note, setNote] = useState("");
+  const [showPastDateConfirm, setShowPastDateConfirm] = useState(false);
+  const [pendingRouteData, setPendingRouteData] = useState<InsertRoute | null>(null);
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -93,11 +105,21 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setNote("");
   };
 
+  const isPastDate = (dateStr: string): boolean => {
+    if (!dateStr) return false;
+    const selected = new Date(dateStr);
+    const today = new Date();
+    selected.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    return selected < today;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     const selectedKid = kids.find(k => k.id === kidId);
-    const selectedDriver = drivers.find(d => d.id === driverId);
+    const actualDriverId = driverId === "none" ? undefined : driverId;
+    const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
     
     const routeData: InsertRoute = {
       day: routeType === "recurring" ? day as any : undefined,
@@ -105,7 +127,7 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
       pickupTime,
       kidId: kidId || undefined,
       kidName: selectedKid?.name || kidName,
-      driverId: driverId || undefined,
+      driverId: actualDriverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
       fromAddressName,
@@ -117,8 +139,29 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
       isOneTime: routeType === "one-time",
     };
     
+    // Check if one-time route with past date
+    if (routeType === "one-time" && isPastDate(scheduledDate)) {
+      setPendingRouteData(routeData);
+      setShowPastDateConfirm(true);
+      return;
+    }
+    
     onSubmit(routeData);
     resetForm();
+  };
+
+  const handleConfirmPastDate = () => {
+    if (pendingRouteData) {
+      onSubmit(pendingRouteData);
+      resetForm();
+    }
+    setShowPastDateConfirm(false);
+    setPendingRouteData(null);
+  };
+
+  const handleCancelPastDate = () => {
+    setShowPastDateConfirm(false);
+    setPendingRouteData(null);
   };
 
   const handleFromAddressChange = (addressId: string) => {
@@ -462,6 +505,25 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
           </SheetFooter>
         </form>
       </SheetContent>
+
+      <AlertDialog open={showPastDateConfirm} onOpenChange={setShowPastDateConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Add Past Ride?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This date is in the past. The ride will be added directly to your ride history as a completed trip.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={handleCancelPastDate} data-testid="button-cancel-past-date">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmPastDate} data-testid="button-confirm-past-date">
+              Add to History
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }
