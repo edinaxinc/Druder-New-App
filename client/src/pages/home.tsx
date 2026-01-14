@@ -9,12 +9,14 @@ import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { EditRouteSheet } from "@/components/edit-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { Fab } from "@/components/fab";
+import { RouteCard } from "@/components/route-card";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Car, Sun, Settings, History } from "lucide-react";
+import { Car, Sun, Settings, History, Calendar } from "lucide-react";
 import { Link } from "wouter";
+import { format } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
 
 export default function Home() {
@@ -112,11 +114,14 @@ export default function Home() {
     return kid?.color;
   };
 
+  const todayDate = new Date();
+  todayDate.setHours(0, 0, 0, 0);
+
   const todayRoutes = routes.filter((r) => {
     if (r.scheduledDate) {
       const routeDate = new Date(r.scheduledDate);
-      const todayDate = new Date();
-      return routeDate.toDateString() === todayDate.toDateString();
+      routeDate.setHours(0, 0, 0, 0);
+      return routeDate.getTime() === todayDate.getTime();
     }
     return r.day === today;
   });
@@ -126,7 +131,16 @@ export default function Home() {
     return acc;
   }, {} as Record<DayOfWeek, Route[]>);
 
-  const scheduledRoutes = routes.filter(r => r.scheduledDate);
+  const futureScheduledRoutes = routes.filter(r => {
+    if (!r.scheduledDate) return false;
+    const routeDate = new Date(r.scheduledDate);
+    routeDate.setHours(0, 0, 0, 0);
+    return routeDate.getTime() > todayDate.getTime();
+  }).sort((a, b) => {
+    const dateA = new Date(a.scheduledDate!);
+    const dateB = new Date(b.scheduledDate!);
+    return dateA.getTime() - dateB.getTime();
+  });
 
   const handleOpenActions = (route: Route) => {
     setSelectedRoute(route);
@@ -223,9 +237,35 @@ export default function Home() {
             />
           )}
 
+          {futureScheduledRoutes.length > 0 && (
+            <section className="mb-6">
+              <div className="flex items-center gap-2 mb-4">
+                <Calendar className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold text-muted-foreground">Scheduled Routes</h2>
+              </div>
+              <div className="space-y-3">
+                {futureScheduledRoutes.map((route) => (
+                  <div key={route.id} className="relative">
+                    <div className="absolute -top-2 left-4 z-10">
+                      <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
+                        {format(new Date(route.scheduledDate!), "MMM d, yyyy")}
+                      </span>
+                    </div>
+                    <RouteCard
+                      route={route}
+                      onToggleComplete={(id) => toggleCompleteMutation.mutate(id)}
+                      onOpenActions={handleOpenActions}
+                      kidColor={getKidColor(route.kidId)}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section>
             <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
-              {isSaturday ? "This Week's Routes" : "Upcoming Days"}
+              {isSaturday ? "This Week's Routes" : "Recurring Routes"}
             </h2>
             <div className="space-y-3">
               {orderedDays.map((day) => (
