@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Sheet,
@@ -29,17 +29,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
+import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
 
 interface CreateRouteSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (route: InsertRoute) => void;
   isPending: boolean;
+  // For editing ride history
+  editingRide?: RideHistory | null;
+  onUpdateRide?: (ride: InsertRideHistory) => void;
+  onDeleteRide?: (id: string) => void;
+  isDeleting?: boolean;
 }
 
-export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: CreateRouteSheetProps) {
+export function CreateRouteSheet({ 
+  open, 
+  onOpenChange, 
+  onSubmit, 
+  isPending,
+  editingRide,
+  onUpdateRide,
+  onDeleteRide,
+  isDeleting
+}: CreateRouteSheetProps) {
+  const isEditingHistory = !!editingRide;
+  
   const [routeType, setRouteType] = useState<"recurring" | "one-time">("recurring");
   const [day, setDay] = useState<string>("sunday");
   const [scheduledDate, setScheduledDate] = useState("");
@@ -58,6 +74,11 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const [note, setNote] = useState("");
   const [showPastDateConfirm, setShowPastDateConfirm] = useState(false);
   const [pendingRouteData, setPendingRouteData] = useState<InsertRoute | null>(null);
+  
+  // For ride history editing
+  const [duration, setDuration] = useState<string>("");
+  const [price, setPrice] = useState<string>("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -70,6 +91,30 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
   const { data: savedAddresses = [] } = useQuery<Address[]>({
     queryKey: ["/api/addresses"],
   });
+
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
+    queryKey: ["/api/pricing"],
+  });
+
+  // Populate form when editing a ride history entry
+  useEffect(() => {
+    if (editingRide && open) {
+      const dateObj = new Date(editingRide.completedAt);
+      setScheduledDate(dateObj.toISOString().split('T')[0]);
+      setPickupTime(dateObj.toTimeString().slice(0, 5));
+      setKidId(editingRide.kidId || "");
+      setKidName(editingRide.kidName);
+      setDriverId(editingRide.driverId || "none");
+      setFromAddress(editingRide.fromAddress);
+      setToAddress(editingRide.toAddress);
+      setRouteType(editingRide.isRecurring ? "recurring" : "one-time");
+      setDuration(editingRide.duration?.toString() || "");
+      setPrice(editingRide.price?.toString() || "");
+      // Set address IDs for manual entry since we don't have saved address reference
+      setFromAddressId("manual");
+      setToAddressId("manual");
+    }
+  }, [editingRide, open]);
 
   const getAddressIcon = (iconId: string, className = "h-4 w-4") => {
     switch (iconId) {
@@ -103,6 +148,8 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     setToAddressName(null);
     setToAddressIcon("other");
     setNote("");
+    setDuration("");
+    setPrice("");
   };
 
   const isPastDate = (dateStr: string): boolean => {
@@ -114,12 +161,43 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     return selected < today;
   };
 
+  // Auto-calculate price when duration changes (for one-time routes / ride history)
+  const handleDurationChange = (newDuration: string) => {
+    setDuration(newDuration);
+    if (newDuration && pricing?.hourlyRate) {
+      const durationMinutes = parseInt(newDuration);
+      if (!isNaN(durationMinutes)) {
+        const calculatedPrice = Math.round((durationMinutes / 60) * pricing.hourlyRate * 100) / 100;
+        setPrice(calculatedPrice.toString());
+      }
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
     const selectedKid = kids.find(k => k.id === kidId);
     const actualDriverId = driverId === "none" ? undefined : driverId;
     const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
+    
+    // If editing ride history, update the ride
+    if (isEditingHistory && onUpdateRide) {
+      const fullDateTime = `${scheduledDate}T${pickupTime}:00`;
+      const rideData: InsertRideHistory = {
+        kidId: kidId || undefined,
+        kidName: selectedKid?.name || kidName,
+        driverId: actualDriverId || undefined,
+        driverName: selectedDriver?.name || undefined,
+        fromAddress,
+        toAddress,
+        completedAt: fullDateTime,
+        isRecurring: routeType === "recurring",
+        price: price ? parseFloat(price) : undefined,
+        duration: duration ? parseInt(duration) : undefined,
+      };
+      onUpdateRide(rideData);
+      return;
+    }
     
     const routeData: InsertRoute = {
       day: routeType === "recurring" ? day as any : undefined,
@@ -211,38 +289,53 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
     }
   };
 
+  const handleDelete = () => {
+    setShowDeleteConfirm(true);
+  };
+
+  const confirmDelete = () => {
+    if (editingRide && onDeleteRide) {
+      onDeleteRide(editingRide.id);
+    }
+    setShowDeleteConfirm(false);
+  };
+
   const isValid = pickupTime && (kidId || kidName) && fromAddress && toAddress && 
-    (routeType === "recurring" ? day : scheduledDate);
+    (isEditingHistory ? scheduledDate : (routeType === "recurring" ? day : scheduledDate));
+
+  const sheetTitle = isEditingHistory ? "Edit Past Ride" : "Create New Route";
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent side="bottom" className="h-[90vh] rounded-t-xl overflow-y-auto">
         <SheetHeader className="text-left pb-4">
-          <SheetTitle className="text-xl">Create New Route</SheetTitle>
+          <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="space-y-3">
-            <Label>Route Type</Label>
-            <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
-                <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
-                  <Repeat className="h-4 w-4" />
-                  Recurring
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
-                <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
-                  <AlertCircle className="h-4 w-4" />
-                  One-time
-                </Label>
-              </div>
-            </RadioGroup>
-          </div>
+          {!isEditingHistory && (
+            <div className="space-y-3">
+              <Label>Route Type</Label>
+              <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
+                  <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
+                    <Repeat className="h-4 w-4" />
+                    Recurring
+                  </Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
+                  <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
+                    <AlertCircle className="h-4 w-4" />
+                    One-time
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+          )}
 
-          {routeType === "recurring" ? (
+          {!isEditingHistory && routeType === "recurring" ? (
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
@@ -280,7 +373,7 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
-              Pickup Time
+              {isEditingHistory ? "Time" : "Pickup Time"}
             </Label>
             <Input
               type="time"
@@ -360,9 +453,9 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground" />
-              Pickup Address
+              {isEditingHistory ? "From" : "Pickup Address"}
             </Label>
-            {savedAddresses.length > 0 ? (
+            {savedAddresses.length > 0 && !isEditingHistory ? (
               <>
                 <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
                   <SelectTrigger className="h-12" data-testid="select-from-address">
@@ -416,9 +509,9 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-muted-foreground" />
-              Drop-off Address
+              {isEditingHistory ? "To" : "Drop-off Address"}
             </Label>
-            {savedAddresses.length > 0 ? (
+            {savedAddresses.length > 0 && !isEditingHistory ? (
               <>
                 <Select value={toAddressId} onValueChange={handleToAddressChange}>
                   <SelectTrigger className="h-12" data-testid="select-to-address">
@@ -469,22 +562,77 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <FileText className="h-4 w-4 text-muted-foreground" />
-              Notes (optional)
-            </Label>
-            <Textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Any special instructions..."
-              rows={3}
-              className="resize-none"
-              data-testid="input-note"
-            />
-          </div>
+          {/* Duration and Price for ride history editing */}
+          {isEditingHistory && (
+            <>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Timer className="h-4 w-4 text-muted-foreground" />
+                  Duration (minutes)
+                </Label>
+                <Input
+                  type="number"
+                  value={duration}
+                  onChange={(e) => handleDurationChange(e.target.value)}
+                  placeholder="Enter trip duration"
+                  className="h-12"
+                  data-testid="input-duration"
+                />
+                {pricing?.hourlyRate && (
+                  <p className="text-xs text-muted-foreground">
+                    Price will be calculated at ${pricing.hourlyRate}/hour
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                  Price
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                  placeholder="Auto-calculated or enter manually"
+                  className="h-12"
+                  data-testid="input-price"
+                />
+              </div>
+            </>
+          )}
+
+          {!isEditingHistory && (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                Notes (optional)
+              </Label>
+              <Textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="Any special instructions..."
+                rows={3}
+                className="resize-none"
+                data-testid="input-note"
+              />
+            </div>
+          )}
 
           <SheetFooter className="flex flex-row gap-3 pt-4">
+            {isEditingHistory && onDeleteRide && (
+              <Button
+                type="button"
+                variant="destructive"
+                className="h-12"
+                onClick={handleDelete}
+                disabled={isDeleting}
+                data-testid="button-delete-ride"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -500,7 +648,7 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
               disabled={isPending || !isValid}
               data-testid="button-save-route"
             >
-              {isPending ? "Saving..." : "Save Route"}
+              {isPending ? "Saving..." : isEditingHistory ? "Update Ride" : "Save Route"}
             </Button>
           </SheetFooter>
         </form>
@@ -520,6 +668,25 @@ export function CreateRouteSheet({ open, onOpenChange, onSubmit, isPending }: Cr
             </AlertDialogCancel>
             <AlertDialogAction onClick={handleConfirmPastDate} data-testid="button-confirm-past-date">
               Add to History
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this ride?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove this ride from your history. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" data-testid="button-confirm-delete">
+              {isDeleting ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
