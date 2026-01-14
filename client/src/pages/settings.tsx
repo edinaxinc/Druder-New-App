@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Kid, Driver, InsertKid, InsertDriver, KID_COLORS } from "@shared/schema";
+import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ import {
   DialogDescription,
   DialogFooter 
 } from "@/components/ui/dialog";
-import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle } from "lucide-react";
+import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,6 +42,11 @@ export default function SettingsPage() {
   const [driverPhone, setDriverPhone] = useState("");
   const [weeklyRate, setWeeklyRate] = useState("0");
   const [hourlyRate, setHourlyRate] = useState("0");
+  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  const [addressName, setAddressName] = useState("");
+  const [addressValue, setAddressValue] = useState("");
+  const [addressIcon, setAddressIcon] = useState("other");
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -53,6 +58,10 @@ export default function SettingsPage() {
 
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
     queryKey: ["/api/pricing"],
+  });
+
+  const { data: savedAddresses = [] } = useQuery<Address[]>({
+    queryKey: ["/api/addresses"],
   });
 
   const createKidMutation = useMutation({
@@ -127,6 +136,42 @@ export default function SettingsPage() {
     },
   });
 
+  const createAddressMutation = useMutation({
+    mutationFn: async (address: InsertAddress) => {
+      const res = await apiRequest("POST", "/api/addresses", address);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
+      setAddressDialogOpen(false);
+      resetAddressForm();
+      toast({ title: "Address added successfully" });
+    },
+  });
+
+  const updateAddressMutation = useMutation({
+    mutationFn: async ({ id, address }: { id: string; address: InsertAddress }) => {
+      const res = await apiRequest("PUT", `/api/addresses/${id}`, address);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
+      setAddressDialogOpen(false);
+      resetAddressForm();
+      toast({ title: "Address updated successfully" });
+    },
+  });
+
+  const deleteAddressMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/addresses/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
+      toast({ title: "Address deleted" });
+    },
+  });
+
   const updatePricingMutation = useMutation({
     mutationFn: async (data: { weeklyRate: number; hourlyRate: number }) => {
       const res = await apiRequest("PUT", "/api/pricing", data);
@@ -148,6 +193,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
       setWeeklyRate("0");
       setHourlyRate("0");
       toast({ title: "All data has been reset" });
@@ -167,6 +213,13 @@ export default function SettingsPage() {
     setDriverName("");
     setDriverPhone("");
     setEditingDriver(null);
+  };
+
+  const resetAddressForm = () => {
+    setAddressName("");
+    setAddressValue("");
+    setAddressIcon("other");
+    setEditingAddress(null);
   };
 
   const openAddKid = () => {
@@ -194,6 +247,19 @@ export default function SettingsPage() {
     setDriverDialogOpen(true);
   };
 
+  const openAddAddress = () => {
+    resetAddressForm();
+    setAddressDialogOpen(true);
+  };
+
+  const openEditAddress = (address: Address) => {
+    setEditingAddress(address);
+    setAddressName(address.name);
+    setAddressValue(address.address);
+    setAddressIcon(address.icon);
+    setAddressDialogOpen(true);
+  };
+
   const handleSaveKid = () => {
     if (!kidName.trim()) return;
     const kidData = { name: kidName.trim(), color: kidColor };
@@ -211,6 +277,30 @@ export default function SettingsPage() {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
     } else {
       createDriverMutation.mutate(driverData);
+    }
+  };
+
+  const handleSaveAddress = () => {
+    if (!addressName.trim() || !addressValue.trim()) return;
+    const addressData = { name: addressName.trim(), address: addressValue.trim(), icon: addressIcon };
+    if (editingAddress) {
+      updateAddressMutation.mutate({ id: editingAddress.id, address: addressData });
+    } else {
+      createAddressMutation.mutate(addressData);
+    }
+  };
+
+  const getAddressIcon = (iconId: string) => {
+    switch (iconId) {
+      case "home": return <Home className="h-5 w-5" />;
+      case "school": return <School className="h-5 w-5" />;
+      case "synagogue": return <Church className="h-5 w-5" />;
+      case "restaurant": return <UtensilsCrossed className="h-5 w-5" />;
+      case "store": return <Store className="h-5 w-5" />;
+      case "office": return <Building2 className="h-5 w-5" />;
+      case "park": return <Trees className="h-5 w-5" />;
+      case "hospital": return <Hospital className="h-5 w-5" />;
+      default: return <MapPin className="h-5 w-5" />;
     }
   };
 
@@ -236,7 +326,7 @@ export default function SettingsPage() {
       </header>
 
       <Tabs defaultValue="kids" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 mb-6">
+        <TabsList className="grid w-full grid-cols-4 mb-6">
           <TabsTrigger value="kids" className="flex items-center gap-2" data-testid="tab-kids">
             <Users className="h-4 w-4" />
             <span className="hidden sm:inline">Kids</span>
@@ -244,6 +334,10 @@ export default function SettingsPage() {
           <TabsTrigger value="drivers" className="flex items-center gap-2" data-testid="tab-drivers">
             <Car className="h-4 w-4" />
             <span className="hidden sm:inline">Drivers</span>
+          </TabsTrigger>
+          <TabsTrigger value="addresses" className="flex items-center gap-2" data-testid="tab-addresses">
+            <MapPin className="h-4 w-4" />
+            <span className="hidden sm:inline">Addresses</span>
           </TabsTrigger>
           <TabsTrigger value="pricing" className="flex items-center gap-2" data-testid="tab-pricing">
             <DollarSign className="h-4 w-4" />
@@ -331,6 +425,48 @@ export default function SettingsPage() {
                       <Pencil className="h-4 w-4" />
                     </Button>
                     <Button variant="ghost" size="icon" onClick={() => deleteDriverMutation.mutate(driver.id)} data-testid={`button-delete-driver-${driver.id}`}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="addresses" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-semibold">Saved Addresses</h2>
+            <Button onClick={openAddAddress} size="sm" data-testid="button-add-address">
+              <Plus className="h-4 w-4 mr-2" />
+              Add Address
+            </Button>
+          </div>
+
+          {savedAddresses.length === 0 ? (
+            <Card className="p-8 text-center">
+              <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No addresses saved yet</p>
+              <p className="text-sm text-muted-foreground/70">Save addresses to quickly select when creating routes</p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {savedAddresses.map((addr) => (
+                <Card key={addr.id} className="p-4 flex items-center justify-between" data-testid={`card-address-${addr.id}`}>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                      {getAddressIcon(addr.icon)}
+                    </div>
+                    <div>
+                      <span className="font-medium block">{addr.name}</span>
+                      <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="ghost" size="icon" onClick={() => openEditAddress(addr)} data-testid={`button-edit-address-${addr.id}`}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => deleteAddressMutation.mutate(addr.id)} data-testid={`button-delete-address-${addr.id}`}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
@@ -534,6 +670,74 @@ export default function SettingsPage() {
               data-testid="button-save-driver"
             >
               {createDriverMutation.isPending || updateDriverMutation.isPending ? "Saving..." : "Save"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addressDialogOpen} onOpenChange={setAddressDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingAddress ? "Edit Address" : "Add Address"}</DialogTitle>
+            <DialogDescription>
+              {editingAddress ? "Update the address details" : "Save an address to quickly select when creating routes"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="addressName">Name</Label>
+              <Input
+                id="addressName"
+                value={addressName}
+                onChange={(e) => setAddressName(e.target.value)}
+                placeholder="e.g. Home, School, Synagogue"
+                className="h-12"
+                data-testid="input-address-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="addressValue">Address</Label>
+              <Input
+                id="addressValue"
+                value={addressValue}
+                onChange={(e) => setAddressValue(e.target.value)}
+                placeholder="Enter full address"
+                className="h-12"
+                data-testid="input-address-value"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Icon</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {ADDRESS_ICONS.map((iconOption) => (
+                  <button
+                    key={iconOption.id}
+                    type="button"
+                    className={`flex items-center gap-2 p-3 rounded-lg border transition-all ${
+                      addressIcon === iconOption.id 
+                        ? "border-primary bg-primary/10 text-primary" 
+                        : "border-border hover:border-primary/50"
+                    }`}
+                    onClick={() => setAddressIcon(iconOption.id)}
+                    data-testid={`icon-${iconOption.id}`}
+                  >
+                    {getAddressIcon(iconOption.id)}
+                    <span className="text-sm">{iconOption.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setAddressDialogOpen(false)} data-testid="button-cancel-address">
+              Cancel
+            </Button>
+            <Button 
+              onClick={handleSaveAddress}
+              disabled={!addressName.trim() || !addressValue.trim() || createAddressMutation.isPending || updateAddressMutation.isPending}
+              data-testid="button-save-address"
+            >
+              {createAddressMutation.isPending || updateAddressMutation.isPending ? "Saving..." : "Save"}
             </Button>
           </DialogFooter>
         </DialogContent>
