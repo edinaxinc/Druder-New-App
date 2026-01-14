@@ -1,16 +1,27 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RideHistory, Kid } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter } from "lucide-react";
 import { Link } from "wouter";
 import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -27,8 +38,17 @@ interface WeeklySummary {
   grandTotal: number;
 }
 
+type RouteTypeFilter = "all" | "recurring" | "onetime";
+
 export default function HistoryPage() {
   const { toast } = useToast();
+  
+  const [searchQuery, setSearchQuery] = useState("");
+  const [kidFilter, setKidFilter] = useState<string>("all");
+  const [typeFilter, setTypeFilter] = useState<RouteTypeFilter>("all");
+  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
+  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
+  const [showFilters, setShowFilters] = useState(false);
   
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -48,13 +68,64 @@ export default function HistoryPage() {
     return kid?.color || "#6B7280";
   };
 
+  const filterRides = (rides: RideHistory[]): RideHistory[] => {
+    return rides.filter(ride => {
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        const matchesSearch = 
+          ride.kidName.toLowerCase().includes(query) ||
+          ride.fromAddress.toLowerCase().includes(query) ||
+          ride.toAddress.toLowerCase().includes(query) ||
+          (ride.driverName && ride.driverName.toLowerCase().includes(query));
+        if (!matchesSearch) return false;
+      }
+
+      if (kidFilter !== "all" && ride.kidId !== kidFilter) {
+        return false;
+      }
+
+      if (typeFilter === "recurring" && !ride.isRecurring) {
+        return false;
+      }
+      if (typeFilter === "onetime" && ride.isRecurring) {
+        return false;
+      }
+
+      return true;
+    });
+  };
+
+  const weekOverlapsDateRange = (weekStart: Date, weekEnd: Date): boolean => {
+    if (!dateFrom && !dateTo) return true;
+    
+    if (dateFrom && dateTo) {
+      return !(weekEnd < dateFrom || weekStart > dateTo);
+    }
+    
+    if (dateFrom) {
+      return weekEnd >= dateFrom;
+    }
+    
+    if (dateTo) {
+      return weekStart <= dateTo;
+    }
+    
+    return true;
+  };
+
   const getWeeklySummaries = (): WeeklySummary[] => {
+    const filteredHistory = filterRides(history);
     const weekMap = new Map<string, WeeklySummary>();
 
-    history.forEach(ride => {
+    filteredHistory.forEach(ride => {
       const completedDate = new Date(ride.completedAt);
       const weekStart = startOfWeek(completedDate, { weekStartsOn: 0 });
       const weekEnd = endOfWeek(completedDate, { weekStartsOn: 0 });
+      
+      if (!weekOverlapsDateRange(weekStart, weekEnd)) {
+        return;
+      }
+      
       const weekNum = getWeek(completedDate, { weekStartsOn: 0 });
       const year = getYear(completedDate);
       const weekKey = `${year}-W${weekNum}`;
@@ -252,11 +323,21 @@ export default function HistoryPage() {
     }
   };
 
+  const clearFilters = () => {
+    setSearchQuery("");
+    setKidFilter("all");
+    setTypeFilter("all");
+    setDateFrom(undefined);
+    setDateTo(undefined);
+  };
+
+  const hasActiveFilters = searchQuery || kidFilter !== "all" || typeFilter !== "all" || dateFrom || dateTo;
+
   const weeklySummaries = getWeeklySummaries();
 
-  const allTimeRecurring = weeklySummaries.reduce((sum, w) => sum + w.recurringTotal, 0);
-  const allTimeOneTime = weeklySummaries.reduce((sum, w) => sum + w.oneTimeTotal, 0);
-  const allTimeTotal = allTimeRecurring + allTimeOneTime;
+  const filteredAllTimeRecurring = weeklySummaries.reduce((sum, w) => sum + w.recurringTotal, 0);
+  const filteredAllTimeOneTime = weeklySummaries.reduce((sum, w) => sum + w.oneTimeTotal, 0);
+  const filteredAllTimeTotal = filteredAllTimeRecurring + filteredAllTimeOneTime;
 
   if (isLoading) {
     return (
@@ -281,7 +362,7 @@ export default function HistoryPage() {
 
   return (
     <div className="min-h-screen bg-background p-4 pb-24">
-      <header className="mb-6">
+      <header className="mb-4">
         <div className="flex items-center gap-3 mb-2">
           <Link href="/">
             <Button variant="ghost" size="icon" data-testid="button-back">
@@ -293,11 +374,180 @@ export default function HistoryPage() {
         </div>
       </header>
 
+      {history.length > 0 && (
+        <section className="mb-4 space-y-3">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search kid, address, driver..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+                data-testid="input-search"
+              />
+            </div>
+            <Button
+              variant={showFilters ? "default" : "outline"}
+              size="icon"
+              onClick={() => setShowFilters(!showFilters)}
+              data-testid="button-toggle-filters"
+            >
+              <Filter className="h-4 w-4" />
+            </Button>
+          </div>
+
+          {showFilters && (
+            <Card className="p-4 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Kid</label>
+                  <Select value={kidFilter} onValueChange={setKidFilter}>
+                    <SelectTrigger data-testid="select-kid-filter">
+                      <SelectValue placeholder="All Kids" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Kids</SelectItem>
+                      {kids.map((kid) => (
+                        <SelectItem key={kid.id} value={kid.id}>
+                          {kid.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">Type</label>
+                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as RouteTypeFilter)}>
+                    <SelectTrigger data-testid="select-type-filter">
+                      <SelectValue placeholder="All Types" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Types</SelectItem>
+                      <SelectItem value="recurring">Recurring</SelectItem>
+                      <SelectItem value="onetime">One-time</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">From Date</label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                        data-testid="button-date-from"
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        {dateFrom ? format(dateFrom, "MMM d, yyyy") : "Pick date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={dateFrom}
+                        onSelect={setDateFrom}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
+                <div>
+                  <label className="text-xs text-muted-foreground mb-1 block">To Date</label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full justify-start text-left font-normal"
+                        data-testid="button-date-to"
+                      >
+                        <Calendar className="mr-2 h-4 w-4" />
+                        {dateTo ? format(dateTo, "MMM d, yyyy") : "Pick date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <CalendarComponent
+                        mode="single"
+                        selected={dateTo}
+                        onSelect={setDateTo}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              </div>
+
+              {hasActiveFilters && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="w-full"
+                  data-testid="button-clear-filters"
+                >
+                  <X className="h-4 w-4 mr-1" />
+                  Clear All Filters
+                </Button>
+              )}
+            </Card>
+          )}
+
+          {hasActiveFilters && (
+            <div className="flex flex-wrap gap-2">
+              {searchQuery && (
+                <Badge variant="secondary" className="gap-1">
+                  Search: {searchQuery}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setSearchQuery("")} />
+                </Badge>
+              )}
+              {kidFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1">
+                  Kid: {kids.find(k => k.id === kidFilter)?.name}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setKidFilter("all")} />
+                </Badge>
+              )}
+              {typeFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1">
+                  Type: {typeFilter === "recurring" ? "Recurring" : "One-time"}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setTypeFilter("all")} />
+                </Badge>
+              )}
+              {dateFrom && (
+                <Badge variant="secondary" className="gap-1">
+                  From: {format(dateFrom, "MMM d")}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setDateFrom(undefined)} />
+                </Badge>
+              )}
+              {dateTo && (
+                <Badge variant="secondary" className="gap-1">
+                  To: {format(dateTo, "MMM d")}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setDateTo(undefined)} />
+                </Badge>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {history.length === 0 ? (
         <Card className="p-8 text-center">
           <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
           <p className="text-muted-foreground">No ride history yet</p>
           <p className="text-sm text-muted-foreground/70">Completed rides will appear here</p>
+        </Card>
+      ) : weeklySummaries.length === 0 ? (
+        <Card className="p-8 text-center">
+          <Search className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+          <p className="text-muted-foreground">No results found</p>
+          <p className="text-sm text-muted-foreground/70">Try adjusting your filters</p>
+          <Button variant="outline" onClick={clearFilters} className="mt-4">
+            Clear Filters
+          </Button>
         </Card>
       ) : (
         <>
@@ -305,20 +555,22 @@ export default function HistoryPage() {
             <Card className="p-4">
               <div className="flex items-center gap-2 mb-4">
                 <FileText className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">All-Time Summary</h2>
+                <h2 className="text-lg font-semibold">
+                  {hasActiveFilters ? "Filtered Summary" : "All-Time Summary"}
+                </h2>
               </div>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Recurring (weekly rates)</span>
-                  <span className="font-medium">${allTimeRecurring.toFixed(2)}</span>
+                  <span className="font-medium">${filteredAllTimeRecurring.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">One-time (hourly)</span>
-                  <span className="font-medium">${allTimeOneTime.toFixed(2)}</span>
+                  <span className="font-medium">${filteredAllTimeOneTime.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between pt-2 border-t text-base font-bold">
                   <span>Total</span>
-                  <span className="text-primary">${allTimeTotal.toFixed(2)}</span>
+                  <span className="text-primary">${filteredAllTimeTotal.toFixed(2)}</span>
                 </div>
               </div>
             </Card>
@@ -328,6 +580,11 @@ export default function HistoryPage() {
             <h2 className="text-lg font-semibold mb-4 text-muted-foreground flex items-center gap-2">
               <Calendar className="h-5 w-5" />
               Weekly Breakdown
+              {hasActiveFilters && (
+                <Badge variant="outline" className="ml-2">
+                  {weeklySummaries.length} week{weeklySummaries.length !== 1 ? "s" : ""}
+                </Badge>
+              )}
             </h2>
 
             <div className="space-y-4">
