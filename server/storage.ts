@@ -1,7 +1,7 @@
 import { 
   type User, type InsertUser, type Route, type InsertRoute, 
   type Kid, type InsertKid, type Driver, type InsertDriver,
-  type PricingSettings, type InsertPricingSettings, type RideHistory,
+  type PricingSettings, type InsertPricingSettings, type RideHistory, type InsertRideHistory,
   type Address, type InsertAddress,
   users, routes, kids, drivers, pricingSettings, rideHistory, addresses
 } from "@shared/schema";
@@ -48,6 +48,10 @@ export interface IStorage {
   stopRouteTimer(id: string): Promise<Route | undefined>;
   
   getRideHistory(): Promise<RideHistory[]>;
+  getRideHistoryById(id: string): Promise<RideHistory | undefined>;
+  createRideHistory(ride: InsertRideHistory): Promise<RideHistory>;
+  updateRideHistory(id: string, ride: InsertRideHistory): Promise<RideHistory | undefined>;
+  deleteRideHistory(id: string): Promise<boolean>;
   resetAllData(): Promise<void>;
   
   getAllAddresses(): Promise<Address[]>;
@@ -372,6 +376,61 @@ export class DatabaseStorage implements IStorage {
 
   async getRideHistory(): Promise<RideHistory[]> {
     return db.select().from(rideHistory).orderBy(desc(rideHistory.completedAt));
+  }
+
+  async getRideHistoryById(id: string): Promise<RideHistory | undefined> {
+    const [ride] = await db.select().from(rideHistory).where(eq(rideHistory.id, id));
+    return ride || undefined;
+  }
+
+  async createRideHistory(insertRide: InsertRideHistory): Promise<RideHistory> {
+    const id = randomUUID();
+    const [ride] = await db
+      .insert(rideHistory)
+      .values({
+        id,
+        routeId: null,
+        kidId: insertRide.kidId || null,
+        kidName: insertRide.kidName,
+        driverId: insertRide.driverId || null,
+        driverName: insertRide.driverName || null,
+        fromAddress: insertRide.fromAddress,
+        toAddress: insertRide.toAddress,
+        completedAt: new Date(insertRide.completedAt),
+        isRecurring: insertRide.isRecurring || false,
+        price: insertRide.price || null,
+        duration: insertRide.duration || null,
+      })
+      .returning();
+    return ride;
+  }
+
+  async updateRideHistory(id: string, insertRide: InsertRideHistory): Promise<RideHistory | undefined> {
+    const [existing] = await db.select().from(rideHistory).where(eq(rideHistory.id, id));
+    if (!existing) return undefined;
+
+    const [updated] = await db
+      .update(rideHistory)
+      .set({
+        kidId: insertRide.kidId || null,
+        kidName: insertRide.kidName,
+        driverId: insertRide.driverId || null,
+        driverName: insertRide.driverName || null,
+        fromAddress: insertRide.fromAddress,
+        toAddress: insertRide.toAddress,
+        completedAt: new Date(insertRide.completedAt),
+        isRecurring: insertRide.isRecurring || false,
+        price: insertRide.price || null,
+        duration: insertRide.duration || null,
+      })
+      .where(eq(rideHistory.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteRideHistory(id: string): Promise<boolean> {
+    const result = await db.delete(rideHistory).where(eq(rideHistory.id, id)).returning();
+    return result.length > 0;
   }
 
   async resetAllData(): Promise<void> {
