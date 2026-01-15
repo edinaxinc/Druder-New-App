@@ -190,7 +190,13 @@ export function CreateRouteSheet({
     
     // If editing ride history, update the ride
     if (isEditingHistory && onUpdateRide) {
-      const fullDateTime = `${scheduledDate}T${pickupTime}:00`;
+      // Create a proper Date object from local time and convert to ISO string
+      // This ensures the timezone is correctly handled
+      const [year, month, day] = scheduledDate.split('-').map(Number);
+      const [hours, minutes] = pickupTime.split(':').map(Number);
+      const localDate = new Date(year, month - 1, day, hours, minutes, 0);
+      const completedAtISO = localDate.toISOString();
+      
       const rideData: InsertRideHistory = {
         kidId: kidId || undefined,
         kidName: selectedKid?.name || kidName,
@@ -198,7 +204,7 @@ export function CreateRouteSheet({
         driverName: selectedDriver?.name || undefined,
         fromAddress,
         toAddress,
-        completedAt: fullDateTime,
+        completedAt: completedAtISO,
         isRecurring: routeType === "recurring",
         price: price ? parseFloat(price) : undefined,
         duration: duration ? parseInt(duration) : undefined,

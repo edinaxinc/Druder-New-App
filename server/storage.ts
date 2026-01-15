@@ -446,16 +446,8 @@ export class DatabaseStorage implements IStorage {
   async createRideHistory(insertRide: InsertRideHistory): Promise<RideHistory> {
     const id = randomUUID();
     
-    // Parse the datetime string and preserve it as-is (client sends local time)
-    let completedAtDate: Date;
-    if (typeof insertRide.completedAt === 'string' && insertRide.completedAt.includes('T')) {
-      const [datePart, timePart] = insertRide.completedAt.split('T');
-      const [year, month, day] = datePart.split('-').map(Number);
-      const [hours, minutes, seconds = 0] = timePart.split(':').map(Number);
-      completedAtDate = new Date(year, month - 1, day, hours, minutes, seconds);
-    } else {
-      completedAtDate = new Date(insertRide.completedAt);
-    }
+    // Client sends ISO string with proper timezone info
+    const completedAtDate = new Date(insertRide.completedAt);
     
     const [ride] = await db
       .insert(rideHistory)
@@ -481,18 +473,8 @@ export class DatabaseStorage implements IStorage {
     const [existing] = await db.select().from(rideHistory).where(eq(rideHistory.id, id));
     if (!existing) return undefined;
 
-    // Parse the datetime string and preserve it as-is (client sends local time)
-    // The string format is YYYY-MM-DDTHH:MM:SS - treat it as local time
-    let completedAtDate: Date;
-    if (typeof insertRide.completedAt === 'string' && insertRide.completedAt.includes('T')) {
-      // Parse as local time by extracting components
-      const [datePart, timePart] = insertRide.completedAt.split('T');
-      const [year, month, day] = datePart.split('-').map(Number);
-      const [hours, minutes, seconds = 0] = timePart.split(':').map(Number);
-      completedAtDate = new Date(year, month - 1, day, hours, minutes, seconds);
-    } else {
-      completedAtDate = new Date(insertRide.completedAt);
-    }
+    // Client sends ISO string with proper timezone info
+    const completedAtDate = new Date(insertRide.completedAt);
 
     const [updated] = await db
       .update(rideHistory)
