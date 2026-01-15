@@ -100,8 +100,15 @@ export function CreateRouteSheet({
   useEffect(() => {
     if (editingRide && open) {
       const dateObj = new Date(editingRide.completedAt);
-      setScheduledDate(dateObj.toISOString().split('T')[0]);
-      setPickupTime(dateObj.toTimeString().slice(0, 5));
+      // Use local date methods to avoid timezone conversion issues
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      const hours = String(dateObj.getHours()).padStart(2, '0');
+      const minutes = String(dateObj.getMinutes()).padStart(2, '0');
+      
+      setScheduledDate(`${year}-${month}-${day}`);
+      setPickupTime(`${hours}:${minutes}`);
       setKidId(editingRide.kidId || "");
       setKidName(editingRide.kidName);
       setDriverId(editingRide.driverId || "none");
