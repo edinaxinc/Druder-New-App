@@ -216,6 +216,7 @@ export function CreateRouteSheet({
       toAddressIcon,
       note,
       isOneTime: routeType === "one-time",
+      addToHistoryDirectly: false,
     };
     
     // Check if one-time route with past date
@@ -231,7 +232,8 @@ export function CreateRouteSheet({
 
   const handleConfirmPastDate = () => {
     if (pendingRouteData) {
-      onSubmit(pendingRouteData);
+      // Add flag to tell server to add directly to history
+      onSubmit({ ...pendingRouteData, addToHistoryDirectly: true });
       resetForm();
     }
     setShowPastDateConfirm(false);

@@ -129,6 +129,7 @@ export const insertRouteSchema = z.object({
   note: z.string().optional().default(""),
   isOneTime: z.boolean().default(false),
   price: z.number().optional().nullable(),
+  addToHistoryDirectly: z.boolean().optional().default(false),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;
