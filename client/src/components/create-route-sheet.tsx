@@ -154,9 +154,10 @@ export function CreateRouteSheet({
 
   const isPastDate = (dateStr: string): boolean => {
     if (!dateStr) return false;
-    const selected = new Date(dateStr);
+    // Parse the date string as local date (YYYY-MM-DD format)
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const selected = new Date(year, month - 1, day, 0, 0, 0, 0);
     const today = new Date();
-    selected.setHours(0, 0, 0, 0);
     today.setHours(0, 0, 0, 0);
     return selected < today;
   };
