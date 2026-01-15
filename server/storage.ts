@@ -220,10 +220,13 @@ export class DatabaseStorage implements IStorage {
     let isPastDate = false;
     
     if (isOneTime && insertRoute.scheduledDate) {
-      const scheduledDate = new Date(insertRoute.scheduledDate);
+      // Parse the date string as local date (YYYY-MM-DD format)
+      const [year, month, day] = insertRoute.scheduledDate.split('-').map(Number);
+      const scheduledDate = new Date(year, month - 1, day, 0, 0, 0, 0);
+      
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      scheduledDate.setHours(0, 0, 0, 0);
+      
       isPastDate = scheduledDate < today;
     }
     
