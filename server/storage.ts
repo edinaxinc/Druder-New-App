@@ -215,23 +215,11 @@ export class DatabaseStorage implements IStorage {
   async createRoute(insertRoute: InsertRoute): Promise<Route> {
     const id = randomUUID();
     
-    // Check if this is a one-time route with a past date
-    const isOneTime = insertRoute.isOneTime || false;
-    let isPastDate = false;
+    // Check if client explicitly requested to add to history (past date confirmed by user)
+    const addToHistoryDirectly = insertRoute.addToHistoryDirectly || false;
     
-    if (isOneTime && insertRoute.scheduledDate) {
-      // Parse the date string as local date (YYYY-MM-DD format)
-      const [year, month, day] = insertRoute.scheduledDate.split('-').map(Number);
-      const scheduledDate = new Date(year, month - 1, day, 0, 0, 0, 0);
-      
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      
-      isPastDate = scheduledDate < today;
-    }
-    
-    // If it's a past one-time route, add directly to ride history
-    if (isPastDate) {
+    // If client explicitly requested to add to history, do so
+    if (addToHistoryDirectly) {
       const pricing = await this.getPricingSettings();
       const weeklyRate = pricing?.weeklyRate || 0;
       
