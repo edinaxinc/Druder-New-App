@@ -153,6 +153,38 @@ export default function Home() {
 
   const todayDateString = getTodayDateString();
 
+  // Get date strings for each day of the current week (Sunday through Friday)
+  const getDateForDay = (targetDay: DayOfWeek): string => {
+    const now = new Date();
+    const currentDayIndex = now.getDay(); // 0 = Sunday, 6 = Saturday
+    const dayIndices: Record<DayOfWeek, number> = {
+      sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5
+    };
+    const targetDayIndex = dayIndices[targetDay];
+    
+    // Calculate difference in days
+    let diff = targetDayIndex - currentDayIndex;
+    // If target day has passed this week and we're looking at recurring routes,
+    // we still show them in their day section
+    
+    const targetDate = new Date(now);
+    targetDate.setDate(now.getDate() + diff);
+    
+    const year = targetDate.getFullYear();
+    const month = String(targetDate.getMonth() + 1).padStart(2, '0');
+    const day = String(targetDate.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  // Create a map of date strings to days of week for the current week
+  const dateToDay: Record<string, DayOfWeek> = {};
+  const dayDates: Record<DayOfWeek, string> = {} as Record<DayOfWeek, string>;
+  orderedDays.forEach(day => {
+    const dateStr = getDateForDay(day);
+    dateToDay[dateStr] = day;
+    dayDates[day] = dateStr;
+  });
+
   const todayRoutes = routes.filter((r) => {
     if (r.scheduledDate) {
       return r.scheduledDate === todayDateString;
@@ -160,14 +192,25 @@ export default function Home() {
     return r.day === today;
   });
 
+  // Include one-time routes in day sections if their date matches that day
   const routesByDay = orderedDays.reduce((acc, day) => {
-    acc[day] = routes.filter((r) => !r.scheduledDate && r.day === day);
+    const dayDateStr = dayDates[day];
+    acc[day] = routes.filter((r) => {
+      // Recurring routes for this day
+      if (!r.scheduledDate && r.day === day) return true;
+      // One-time routes scheduled for this day's date
+      if (r.scheduledDate && r.scheduledDate === dayDateStr) return true;
+      return false;
+    });
     return acc;
   }, {} as Record<DayOfWeek, Route[]>);
 
+  // Future scheduled routes are only those beyond the current week
+  const weekEndDate = dayDates.friday;
   const futureScheduledRoutes = routes.filter(r => {
     if (!r.scheduledDate) return false;
-    return r.scheduledDate > todayDateString;
+    // Only show in "Scheduled Routes" if it's beyond the current week
+    return r.scheduledDate > weekEndDate;
   }).sort((a, b) => {
     return a.scheduledDate!.localeCompare(b.scheduledDate!);
   });
