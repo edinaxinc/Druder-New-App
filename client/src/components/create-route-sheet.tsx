@@ -81,16 +81,77 @@ export function CreateRouteSheet({
   const [price, setPrice] = useState<string>("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   
-  // Dynamic sheet height - expands on scroll
+  // Dynamic sheet height - two-phase expansion
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const touchStartY = useRef<number>(0);
   
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const scrollTop = e.currentTarget.scrollTop;
-    if (scrollTop > 10 && !isExpanded) {
+  // Handle touch start to track gesture beginning
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartY.current = e.touches[0].clientY;
+  };
+  
+  // Handle touch move - expand sheet first, then allow scroll
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (isAnimating) {
+      e.preventDefault();
+      return;
+    }
+    
+    const currentY = e.touches[0].clientY;
+    const deltaY = touchStartY.current - currentY; // positive = scrolling up/swiping up
+    const scrollTop = scrollContainerRef.current?.scrollTop || 0;
+    
+    // Phase 1: If not expanded and user swipes up, expand the sheet (prevent content scroll)
+    if (!isExpanded && deltaY > 20) {
+      e.preventDefault();
+      setIsAnimating(true);
       setIsExpanded(true);
-    } else if (scrollTop <= 10 && isExpanded) {
+      // Allow scrolling after animation completes
+      setTimeout(() => {
+        setIsAnimating(false);
+      }, 300);
+    }
+    
+    // Phase 2: If expanded and at top of content, user swipes down -> collapse sheet
+    if (isExpanded && scrollTop <= 0 && deltaY < -30) {
+      e.preventDefault();
+      setIsAnimating(true);
       setIsExpanded(false);
+      setTimeout(() => {
+        setIsAnimating(false);
+      }, 300);
+    }
+  };
+  
+  // Prevent wheel scroll from scrolling content when not expanded
+  const handleWheel = (e: React.WheelEvent) => {
+    if (isAnimating) {
+      e.preventDefault();
+      return;
+    }
+    
+    const scrollTop = scrollContainerRef.current?.scrollTop || 0;
+    
+    // Phase 1: If not expanded and scrolling down (deltaY > 0), expand first
+    if (!isExpanded && e.deltaY > 0) {
+      e.preventDefault();
+      setIsAnimating(true);
+      setIsExpanded(true);
+      setTimeout(() => {
+        setIsAnimating(false);
+      }, 300);
+    }
+    
+    // Phase 2: If expanded and at top, scrolling up -> collapse
+    if (isExpanded && scrollTop <= 0 && e.deltaY < 0) {
+      e.preventDefault();
+      setIsAnimating(true);
+      setIsExpanded(false);
+      setTimeout(() => {
+        setIsAnimating(false);
+      }, 300);
     }
   };
   
@@ -98,6 +159,7 @@ export function CreateRouteSheet({
   useEffect(() => {
     if (!open) {
       setIsExpanded(false);
+      setIsAnimating(false);
     }
   }, [open]);
 
@@ -354,11 +416,13 @@ export function CreateRouteSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className={`rounded-t-xl overflow-y-auto overflow-x-hidden px-4 pb-safe transition-[height] duration-300 ease-out ${
-          isExpanded ? 'h-[95vh]' : 'h-[60vh]'
+        className={`rounded-t-xl overflow-x-hidden px-4 pb-safe transition-[height] duration-300 ease-out ${
+          isExpanded ? 'h-[95vh] overflow-y-auto' : 'h-[60vh] overflow-y-hidden'
         }`}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        onScroll={handleScroll}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onWheel={handleWheel}
         ref={scrollContainerRef}
       >
         <SheetHeader className="text-left pb-4 sticky top-0 bg-background z-10">
