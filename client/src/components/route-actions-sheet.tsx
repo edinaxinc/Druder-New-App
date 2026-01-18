@@ -163,7 +163,7 @@ export function RouteActionsSheet({
     <Sheet open={open} onOpenChange={handleClose}>
       <SheetContent side="bottom" className="rounded-t-xl">
         <SheetHeader className="text-left pb-4">
-          <SheetTitle className="text-lg">{route.kidName}'s Route</SheetTitle>
+          <SheetTitle className="text-lg">{route.kidNames && route.kidNames.length > 0 ? `${route.kidNames.join(", ")}'s Route` : "Route Details"}</SheetTitle>
         </SheetHeader>
 
         {showEarlyPrompt ? (
