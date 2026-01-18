@@ -157,13 +157,16 @@ export async function registerRoutes(
 
   app.post("/api/routes", async (req, res) => {
     try {
+      console.log("Creating route with body:", JSON.stringify(req.body, null, 2));
       const parsed = insertRouteSchema.safeParse(req.body);
       if (!parsed.success) {
+        console.error("Validation error:", parsed.error.errors);
         return res.status(400).json({ error: parsed.error.errors });
       }
       const route = await storage.createRoute(parsed.data);
       res.status(201).json(route);
     } catch (error) {
+      console.error("Failed to create route:", error);
       res.status(500).json({ error: "Failed to create route" });
     }
   });
