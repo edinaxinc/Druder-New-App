@@ -14,8 +14,9 @@ import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/u
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Car, Sun, Settings, History, Calendar } from "lucide-react";
+import { Car, Sun, Settings, History, Calendar, Download } from "lucide-react";
 import { Link } from "wouter";
+import { ExportSheet } from "@/components/export-sheet";
 import { format } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
 
@@ -24,6 +25,7 @@ export default function Home() {
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
+  const [exportSheetOpen, setExportSheetOpen] = useState(false);
   const { toast } = useToast();
 
   const today = getCurrentDayOfWeek();
@@ -290,6 +292,15 @@ export default function Home() {
             <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
           </div>
           <div className="flex gap-1">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-12 w-12" 
+              onClick={() => setExportSheetOpen(true)}
+              data-testid="button-export"
+            >
+              <Download className="h-6 w-6" />
+            </Button>
             <Link href="/history">
               <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-history">
                 <History className="h-6 w-6" />
@@ -398,6 +409,13 @@ export default function Home() {
         onEdit={handleEdit}
         onStartTimer={(id) => startTimerMutation.mutate(id)}
         onStopTimer={(id) => stopTimerMutation.mutate(id)}
+      />
+
+      <ExportSheet
+        open={exportSheetOpen}
+        onOpenChange={setExportSheetOpen}
+        routes={routes}
+        kids={kids}
       />
     </div>
   );
