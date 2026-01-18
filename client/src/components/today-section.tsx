@@ -3,25 +3,37 @@ import { RouteCard } from "./route-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Calendar, CheckCircle } from "lucide-react";
+import { format } from "date-fns";
 
 interface TodaySectionProps {
   routes: Route[];
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   getKidColors?: (kidIds: string[] | null | undefined) => string[];
+  dateString?: string;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getKidColors }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getKidColors, dateString }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
 
+  const formattedDate = dateString ? (() => {
+    const [year, month, dayNum] = dateString.split('-').map(Number);
+    return format(new Date(year, month - 1, dayNum), "MMM d, yyyy");
+  })() : null;
+
   return (
     <section className="mb-6">
       <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Calendar className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-bold" data-testid="text-today-header">Today's Routes</h2>
+        <div className="flex flex-col">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-5 w-5 text-primary" />
+            <h2 className="text-xl font-bold" data-testid="text-today-header">Today's Routes</h2>
+          </div>
+          {formattedDate && (
+            <span className="text-sm text-muted-foreground ml-7">{formattedDate}</span>
+          )}
         </div>
         {totalCount > 0 && (
           <Badge

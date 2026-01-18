@@ -162,10 +162,15 @@ export default function Home() {
     };
     const targetDayIndex = dayIndices[targetDay];
     
-    // Calculate difference in days
-    let diff = targetDayIndex - currentDayIndex;
-    // If target day has passed this week and we're looking at recurring routes,
-    // we still show them in their day section
+    let diff: number;
+    if (currentDayIndex === 6) {
+      // If today is Saturday, all days refer to the upcoming week
+      // Sunday is tomorrow (+1), Monday is +2, etc.
+      diff = targetDayIndex + 1;
+    } else {
+      // Normal calculation for Sunday through Friday
+      diff = targetDayIndex - currentDayIndex;
+    }
     
     const targetDate = new Date(now);
     targetDate.setDate(now.getDate() + diff);
@@ -185,17 +190,27 @@ export default function Home() {
     dayDates[day] = dateStr;
   });
 
+  // Get the date string for "today" (which is Sunday when it's Saturday)
+  const todayDayDateString = dayDates[today] || todayDateString;
+  
   const todayRoutes = routes.filter((r) => {
     if (r.scheduledDate) {
-      return r.scheduledDate === todayDateString;
+      // On Saturday, show one-time routes for Sunday in "today's" section
+      return r.scheduledDate === todayDayDateString;
     }
     return r.day === today;
   });
 
   // Include one-time routes in day sections if their date matches that day
+  // Exclude routes already shown in TodaySection (for the "today" day)
   const routesByDay = orderedDays.reduce((acc, day) => {
     const dayDateStr = dayDates[day];
+    const isToday = day === today;
+    
     acc[day] = routes.filter((r) => {
+      // Skip routes that are already shown in TodaySection
+      if (isToday && !isSaturday) return false;
+      
       // Recurring routes for this day
       if (!r.scheduledDate && r.day === day) return true;
       // One-time routes scheduled for this day's date
@@ -205,15 +220,6 @@ export default function Home() {
     return acc;
   }, {} as Record<DayOfWeek, Route[]>);
 
-  // Future scheduled routes are only those beyond the current week
-  const weekEndDate = dayDates.friday;
-  const futureScheduledRoutes = routes.filter(r => {
-    if (!r.scheduledDate) return false;
-    // Only show in "Scheduled Routes" if it's beyond the current week
-    return r.scheduledDate > weekEndDate;
-  }).sort((a, b) => {
-    return a.scheduledDate!.localeCompare(b.scheduledDate!);
-  });
 
   const isBeforeScheduledTime = (route: Route): boolean => {
     if (!route.pickupTime) return false;
@@ -331,6 +337,7 @@ export default function Home() {
           ) : (
             <TodaySection
               routes={todayRoutes}
+              dateString={todayDayDateString}
               onToggleComplete={(id) => {
                 const route = routes.find(r => r.id === id);
                 if (route) handleToggleComplete(route);
@@ -340,39 +347,9 @@ export default function Home() {
             />
           )}
 
-          {futureScheduledRoutes.length > 0 && (
-            <section className="mb-6">
-              <div className="flex items-center gap-2 mb-4">
-                <Calendar className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold text-muted-foreground">Scheduled Routes</h2>
-              </div>
-              <div className="space-y-3">
-                {futureScheduledRoutes.map((route) => {
-                  const [year, month, day] = route.scheduledDate!.split('-').map(Number);
-                  const dateObj = new Date(year, month - 1, day);
-                  return (
-                    <div key={route.id} className="relative pt-3">
-                      <div className="absolute top-0 left-4 z-10">
-                        <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
-                          {format(dateObj, "MMM d, yyyy")}
-                        </span>
-                      </div>
-                      <RouteCard
-                        route={route}
-                        onToggleComplete={() => handleToggleComplete(route)}
-                        onOpenActions={handleOpenActions}
-                        kidColors={getKidColors(route.kidIds)}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
           <section>
             <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
-              {isSaturday ? "This Week's Routes" : "Recurring Routes"}
+              This Week's Routes
             </h2>
             <div className="space-y-3">
               {orderedDays.map((day) => (
@@ -380,6 +357,7 @@ export default function Home() {
                   key={day}
                   day={day}
                   routes={routesByDay[day]}
+                  dateString={dayDates[day]}
                   onToggleComplete={(id) => {
                     const route = routes.find(r => r.id === id);
                     if (route) handleToggleComplete(route);
