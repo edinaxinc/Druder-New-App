@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Sheet,
@@ -80,6 +80,26 @@ export function CreateRouteSheet({
   const [duration, setDuration] = useState<string>("");
   const [price, setPrice] = useState<string>("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  
+  // Dynamic sheet height - expands on scroll
+  const [isExpanded, setIsExpanded] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const scrollTop = e.currentTarget.scrollTop;
+    if (scrollTop > 10 && !isExpanded) {
+      setIsExpanded(true);
+    } else if (scrollTop <= 10 && isExpanded) {
+      setIsExpanded(false);
+    }
+  };
+  
+  // Reset expanded state when sheet opens/closes
+  useEffect(() => {
+    if (!open) {
+      setIsExpanded(false);
+    }
+  }, [open]);
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -334,8 +354,12 @@ export function CreateRouteSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden px-4 pb-safe"
+        className={`rounded-t-xl overflow-y-auto overflow-x-hidden px-4 pb-safe transition-[height] duration-300 ease-out ${
+          isExpanded ? 'h-[95vh]' : 'h-[60vh]'
+        }`}
         onOpenAutoFocus={(e) => e.preventDefault()}
+        onScroll={handleScroll}
+        ref={scrollContainerRef}
       >
         <SheetHeader className="text-left pb-4 sticky top-0 bg-background z-10">
           <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
