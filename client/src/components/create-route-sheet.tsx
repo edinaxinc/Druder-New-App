@@ -341,226 +341,244 @@ export function CreateRouteSheet({
           <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 w-full pb-8">
-          {!isEditingHistory && (
-            <div className="space-y-3">
-              <Label>Route Type</Label>
-              <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
-                  <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
-                    <Repeat className="h-4 w-4" />
-                    Recurring
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
-                  <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
-                    <AlertCircle className="h-4 w-4" />
-                    One-time
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
-          )}
+        <form onSubmit={handleSubmit} className="space-y-6 w-full pb-8">
+          {/* Schedule Section */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Schedule</h3>
+            
+            {!isEditingHistory && (
+              <div className="space-y-3">
+                <Label>Route Type</Label>
+                <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
+                    <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
+                      <Repeat className="h-4 w-4" />
+                      Recurring
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
+                    <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
+                      <AlertCircle className="h-4 w-4" />
+                      One-time
+                    </Label>
+                  </div>
+                </RadioGroup>
+              </div>
+            )}
 
-          {!isEditingHistory && routeType === "recurring" ? (
+            {!isEditingHistory && routeType === "recurring" ? (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  Day of Week
+                </Label>
+                <Select value={day} onValueChange={setDay}>
+                  <SelectTrigger className="h-12" data-testid="select-day">
+                    <SelectValue placeholder="Select day" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DAYS_OF_WEEK.map((d) => (
+                      <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                        {DAY_LABELS[d]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  Date
+                </Label>
+                <Input
+                  type="date"
+                  value={scheduledDate}
+                  onChange={(e) => setScheduledDate(e.target.value)}
+                  className="h-12 max-w-full box-border"
+                  data-testid="input-date"
+                />
+              </div>
+            )}
+
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                Day of Week
-              </Label>
-              <Select value={day} onValueChange={setDay}>
-                <SelectTrigger className="h-12" data-testid="select-day">
-                  <SelectValue placeholder="Select day" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DAYS_OF_WEEK.map((d) => (
-                    <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                      {DAY_LABELS[d]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Calendar className="h-4 w-4 text-muted-foreground" />
-                Date
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                {isEditingHistory ? "Time" : "Pickup Time"}
               </Label>
               <Input
-                type="date"
-                value={scheduledDate}
-                onChange={(e) => setScheduledDate(e.target.value)}
+                type="time"
+                value={pickupTime}
+                onChange={(e) => setPickupTime(e.target.value)}
                 className="h-12 max-w-full box-border"
-                data-testid="input-date"
+                data-testid="input-pickup-time"
               />
             </div>
-          )}
-
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-muted-foreground" />
-              {isEditingHistory ? "Time" : "Pickup Time"}
-            </Label>
-            <Input
-              type="time"
-              value={pickupTime}
-              onChange={(e) => setPickupTime(e.target.value)}
-              className="h-12 max-w-full box-border"
-              data-testid="input-pickup-time"
-            />
           </div>
 
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <User className="h-4 w-4 text-muted-foreground" />
-              Kids {selectedKidIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedKidIds.length} selected)</span>}
-            </Label>
-            <KidMultiSelect
-              kids={kids}
-              selectedKidIds={selectedKidIds}
-              onSelectionChange={setSelectedKidIds}
-              manualKidName={manualKidName}
-              onManualKidNameChange={setManualKidName}
-              showManualInput={true}
-              data-testid="select-kids"
-            />
-          </div>
-
-          {drivers.length > 0 && (
+          {/* Kids Section */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Kids</h3>
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
-                <Car className="h-4 w-4 text-muted-foreground" />
-                Driver (optional)
+                <User className="h-4 w-4 text-muted-foreground" />
+                Select Kids {selectedKidIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedKidIds.length} selected)</span>}
               </Label>
-              <Select value={driverId} onValueChange={setDriverId}>
-                <SelectTrigger className="h-12" data-testid="select-driver">
-                  <SelectValue placeholder="Select a driver" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No driver assigned</SelectItem>
-                  {drivers.map((driver) => (
-                    <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
-                      {driver.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <KidMultiSelect
+                kids={kids}
+                selectedKidIds={selectedKidIds}
+                onSelectionChange={setSelectedKidIds}
+                manualKidName={manualKidName}
+                onManualKidNameChange={setManualKidName}
+                showManualInput={true}
+                data-testid="select-kids"
+              />
+            </div>
+          </div>
+
+          {/* Driver Section */}
+          {drivers.length > 0 && (
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Driver</h3>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <Car className="h-4 w-4 text-muted-foreground" />
+                  Assign Driver (optional)
+                </Label>
+                <Select value={driverId} onValueChange={setDriverId}>
+                  <SelectTrigger className="h-12" data-testid="select-driver">
+                    <SelectValue placeholder="Select a driver" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">No driver assigned</SelectItem>
+                    {drivers.map((driver) => (
+                      <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
+                        {driver.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           )}
 
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
-              {isEditingHistory ? "From" : "Pickup Address"}
-            </Label>
-            {savedAddresses.length > 0 && !isEditingHistory ? (
-              <>
-                <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
-                  <SelectTrigger className="h-12" data-testid="select-from-address">
-                    <SelectValue placeholder="Select a saved address">
-                      {fromAddressId === "manual" ? (
-                        "Enter manually"
-                      ) : fromAddressId ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                          {getAddressIcon(fromAddressIcon, "h-4 w-4 shrink-0")}
-                          <span className="truncate">{fromAddressName || fromAddress}</span>
-                        </div>
-                      ) : null}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manual">Enter manually</SelectItem>
-                    {savedAddresses.map((addr) => (
-                      <SelectItem key={addr.id} value={addr.id} data-testid={`option-from-${addr.id}`}>
-                        <div className="flex items-center gap-2 text-left">
-                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
-                          <div className="flex flex-col items-start">
-                            <span className="font-medium">{addr.name}</span>
-                            <span className="text-xs text-muted-foreground">{addr.address}</span>
+          {/* Addresses Section */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Addresses</h3>
+            
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                {isEditingHistory ? "From" : "Pickup Address"}
+              </Label>
+              {savedAddresses.length > 0 && !isEditingHistory ? (
+                <>
+                  <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
+                    <SelectTrigger className="h-12" data-testid="select-from-address">
+                      <SelectValue placeholder="Select a saved address">
+                        {fromAddressId === "manual" ? (
+                          "Enter manually"
+                        ) : fromAddressId ? (
+                          <div className="flex items-center gap-2 min-w-0">
+                            {getAddressIcon(fromAddressIcon, "h-4 w-4 shrink-0")}
+                            <span className="truncate">{fromAddressName || fromAddress}</span>
                           </div>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {fromAddressId === "manual" && (
-                  <Input
-                    value={fromAddress}
-                    onChange={(e) => setFromAddress(e.target.value)}
-                    placeholder="Enter pickup address"
-                    className="h-12 mt-2"
-                    data-testid="input-from-address"
-                  />
-                )}
-              </>
-            ) : (
-              <Input
-                value={fromAddress}
-                onChange={(e) => setFromAddress(e.target.value)}
-                placeholder="e.g., Lincoln Elementary School"
-                className="h-12"
-                data-testid="input-from-address"
-              />
-            )}
-          </div>
+                        ) : null}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="manual">Enter manually</SelectItem>
+                      {savedAddresses.map((addr) => (
+                        <SelectItem key={addr.id} value={addr.id} data-testid={`option-from-${addr.id}`}>
+                          <div className="flex items-center gap-2 text-left">
+                            {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                            <div className="flex flex-col items-start">
+                              <span className="font-medium">{addr.name}</span>
+                              <span className="text-xs text-muted-foreground">{addr.address}</span>
+                            </div>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {fromAddressId === "manual" && (
+                    <Input
+                      value={fromAddress}
+                      onChange={(e) => setFromAddress(e.target.value)}
+                      placeholder="Enter pickup address"
+                      className="h-12 mt-2"
+                      data-testid="input-from-address"
+                    />
+                  )}
+                </>
+              ) : (
+                <Input
+                  value={fromAddress}
+                  onChange={(e) => setFromAddress(e.target.value)}
+                  placeholder="e.g., Lincoln Elementary School"
+                  className="h-12"
+                  data-testid="input-from-address"
+                />
+              )}
+            </div>
 
-          <div className="space-y-2">
-            <Label className="flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-muted-foreground" />
-              {isEditingHistory ? "To" : "Drop-off Address"}
-            </Label>
-            {savedAddresses.length > 0 && !isEditingHistory ? (
-              <>
-                <Select value={toAddressId} onValueChange={handleToAddressChange}>
-                  <SelectTrigger className="h-12" data-testid="select-to-address">
-                    <SelectValue placeholder="Select a saved address">
-                      {toAddressId === "manual" ? (
-                        "Enter manually"
-                      ) : toAddressId ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                          {getAddressIcon(toAddressIcon, "h-4 w-4 shrink-0")}
-                          <span className="truncate">{toAddressName || toAddress}</span>
-                        </div>
-                      ) : null}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="manual">Enter manually</SelectItem>
-                    {savedAddresses.map((addr) => (
-                      <SelectItem key={addr.id} value={addr.id} data-testid={`option-to-${addr.id}`}>
-                        <div className="flex items-center gap-2 text-left">
-                          {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
-                          <div className="flex flex-col items-start">
-                            <span className="font-medium">{addr.name}</span>
-                            <span className="text-xs text-muted-foreground">{addr.address}</span>
+            <div className="space-y-2">
+              <Label className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                {isEditingHistory ? "To" : "Drop-off Address"}
+              </Label>
+              {savedAddresses.length > 0 && !isEditingHistory ? (
+                <>
+                  <Select value={toAddressId} onValueChange={handleToAddressChange}>
+                    <SelectTrigger className="h-12" data-testid="select-to-address">
+                      <SelectValue placeholder="Select a saved address">
+                        {toAddressId === "manual" ? (
+                          "Enter manually"
+                        ) : toAddressId ? (
+                          <div className="flex items-center gap-2 min-w-0">
+                            {getAddressIcon(toAddressIcon, "h-4 w-4 shrink-0")}
+                            <span className="truncate">{toAddressName || toAddress}</span>
                           </div>
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {toAddressId === "manual" && (
-                  <Input
-                    value={toAddress}
-                    onChange={(e) => setToAddress(e.target.value)}
-                    placeholder="Enter drop-off address"
-                    className="h-12 mt-2"
-                    data-testid="input-to-address"
-                  />
-                )}
-              </>
-            ) : (
-              <Input
-                value={toAddress}
-                onChange={(e) => setToAddress(e.target.value)}
-                placeholder="e.g., 123 Main Street"
-                className="h-12"
-                data-testid="input-to-address"
-              />
-            )}
+                        ) : null}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="manual">Enter manually</SelectItem>
+                      {savedAddresses.map((addr) => (
+                        <SelectItem key={addr.id} value={addr.id} data-testid={`option-to-${addr.id}`}>
+                          <div className="flex items-center gap-2 text-left">
+                            {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                            <div className="flex flex-col items-start">
+                              <span className="font-medium">{addr.name}</span>
+                              <span className="text-xs text-muted-foreground">{addr.address}</span>
+                            </div>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {toAddressId === "manual" && (
+                    <Input
+                      value={toAddress}
+                      onChange={(e) => setToAddress(e.target.value)}
+                      placeholder="Enter drop-off address"
+                      className="h-12 mt-2"
+                      data-testid="input-to-address"
+                    />
+                  )}
+                </>
+              ) : (
+                <Input
+                  value={toAddress}
+                  onChange={(e) => setToAddress(e.target.value)}
+                  placeholder="e.g., 123 Main Street"
+                  className="h-12"
+                  data-testid="input-to-address"
+                />
+              )}
+            </div>
           </div>
 
           {/* Duration and Price for ride history editing */}
@@ -604,20 +622,24 @@ export function CreateRouteSheet({
             </>
           )}
 
+          {/* Notes Section */}
           {!isEditingHistory && (
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-muted-foreground" />
-                Notes (optional)
-              </Label>
-              <Textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Any special instructions..."
-                rows={3}
-                className="resize-none"
-                data-testid="input-note"
-              />
+            <div className="space-y-4">
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Notes</h3>
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  <FileText className="h-4 w-4 text-muted-foreground" />
+                  Additional Notes (optional)
+                </Label>
+                <Textarea
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder="Any special instructions..."
+                  rows={3}
+                  className="resize-none"
+                  data-testid="input-note"
+                />
+              </div>
             </div>
           )}
 
