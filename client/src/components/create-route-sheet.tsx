@@ -416,21 +416,24 @@ export function CreateRouteSheet({
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className={`rounded-t-xl overflow-x-hidden px-4 pb-safe transition-[height] duration-300 ease-out ${
-          isExpanded ? 'h-[95vh] overflow-y-auto' : 'h-[60vh] overflow-y-hidden'
+        className={`rounded-t-xl overflow-hidden flex flex-col transition-[height] duration-300 ease-out ${
+          isExpanded ? 'h-[95vh]' : 'h-[60vh]'
         }`}
         onOpenAutoFocus={(e) => e.preventDefault()}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onWheel={handleWheel}
-        ref={scrollContainerRef}
       >
-        <div className="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-4 bg-background" style={{ backgroundColor: 'hsl(var(--background))' }}>
-          <SheetHeader className="text-left">
-            <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
-          </SheetHeader>
-        </div>
+        {/* Fixed Header */}
+        <SheetHeader className="text-left flex-shrink-0 pb-4">
+          <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
+        </SheetHeader>
 
+        {/* Scrollable Form Container */}
+        <div 
+          className={`flex-1 overflow-x-hidden -mx-6 px-6 pb-safe ${isExpanded ? 'overflow-y-auto' : 'overflow-y-hidden'}`}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onWheel={handleWheel}
+          ref={scrollContainerRef}
+        >
         <form onSubmit={handleSubmit} className="space-y-6 w-full pb-8">
           {/* Schedule Section */}
           <div className="space-y-4">
@@ -765,6 +768,7 @@ export function CreateRouteSheet({
             </Button>
           </SheetFooter>
         </form>
+        </div>
       </SheetContent>
 
       <AlertDialog open={showPastDateConfirm} onOpenChange={setShowPastDateConfirm}>
