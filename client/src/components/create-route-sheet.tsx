@@ -30,7 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, Check } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -60,8 +61,8 @@ export function CreateRouteSheet({
   const [day, setDay] = useState<string>("sunday");
   const [scheduledDate, setScheduledDate] = useState("");
   const [pickupTime, setPickupTime] = useState("");
-  const [kidId, setKidId] = useState<string>("");
-  const [kidName, setKidName] = useState("");
+  const [selectedKidIds, setSelectedKidIds] = useState<string[]>([]);
+  const [manualKidName, setManualKidName] = useState("");
   const [driverId, setDriverId] = useState<string>("");
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
@@ -109,8 +110,13 @@ export function CreateRouteSheet({
       
       setScheduledDate(`${year}-${month}-${day}`);
       setPickupTime(`${hours}:${minutes}`);
-      setKidId(editingRide.kidId || "");
-      setKidName(editingRide.kidName);
+      // Handle both old single kid and new multi-kid format
+      if (editingRide.kidIds && editingRide.kidIds.length > 0) {
+        setSelectedKidIds(editingRide.kidIds.filter((id): id is string => id !== null));
+      } else {
+        setSelectedKidIds([]);
+      }
+      setManualKidName("");
       setDriverId(editingRide.driverId || "none");
       setFromAddress(editingRide.fromAddress);
       setToAddress(editingRide.toAddress);
@@ -143,8 +149,8 @@ export function CreateRouteSheet({
     setDay("sunday");
     setScheduledDate("");
     setPickupTime("");
-    setKidId("");
-    setKidName("");
+    setSelectedKidIds([]);
+    setManualKidName("");
     setDriverId("");
     setFromAddressId("");
     setFromAddress("");
@@ -184,7 +190,11 @@ export function CreateRouteSheet({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    const selectedKid = kids.find(k => k.id === kidId);
+    // Get selected kids' IDs and names
+    const selectedKids = kids.filter(k => selectedKidIds.includes(k.id));
+    const kidIds = selectedKids.length > 0 ? selectedKids.map(k => k.id) : (manualKidName ? [manualKidName] : undefined);
+    const kidNames = selectedKids.length > 0 ? selectedKids.map(k => k.name) : (manualKidName ? [manualKidName] : undefined);
+    
     const actualDriverId = driverId === "none" ? undefined : driverId;
     const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
     
@@ -198,8 +208,8 @@ export function CreateRouteSheet({
       const completedAtISO = localDate.toISOString();
       
       const rideData: InsertRideHistory = {
-        kidId: kidId || undefined,
-        kidName: selectedKid?.name || kidName,
+        kidIds: kidIds,
+        kidNames: kidNames,
         driverId: actualDriverId || undefined,
         driverName: selectedDriver?.name || undefined,
         fromAddress,
@@ -217,8 +227,8 @@ export function CreateRouteSheet({
       day: routeType === "recurring" ? day as any : undefined,
       scheduledDate: routeType === "one-time" ? scheduledDate : undefined,
       pickupTime,
-      kidId: kidId || undefined,
-      kidName: selectedKid?.name || kidName,
+      kidIds: kidIds,
+      kidNames: kidNames,
       driverId: actualDriverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
@@ -297,12 +307,12 @@ export function CreateRouteSheet({
     onOpenChange(newOpen);
   };
 
-  const handleKidChange = (value: string) => {
-    setKidId(value);
-    const kid = kids.find(k => k.id === value);
-    if (kid) {
-      setKidName(kid.name);
-    }
+  const toggleKidSelection = (kidId: string) => {
+    setSelectedKidIds(prev => 
+      prev.includes(kidId) 
+        ? prev.filter(id => id !== kidId)
+        : [...prev, kidId]
+    );
   };
 
   const handleDelete = () => {
@@ -316,7 +326,7 @@ export function CreateRouteSheet({
     setShowDeleteConfirm(false);
   };
 
-  const isValid = pickupTime && (kidId || kidName) && fromAddress && toAddress && 
+  const isValid = pickupTime && (selectedKidIds.length > 0 || manualKidName) && fromAddress && toAddress && 
     (isEditingHistory ? scheduledDate : (routeType === "recurring" ? day : scheduledDate));
 
   const sheetTitle = isEditingHistory ? "Edit Past Ride" : "Create New Route";
@@ -407,40 +417,43 @@ export function CreateRouteSheet({
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
               <User className="h-4 w-4 text-muted-foreground" />
-              Kid
+              Kids {selectedKidIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedKidIds.length} selected)</span>}
             </Label>
             {kids.length > 0 ? (
-              <Select value={kidId} onValueChange={handleKidChange}>
-                <SelectTrigger className="h-12" data-testid="select-kid">
-                  <SelectValue placeholder="Select a kid" />
-                </SelectTrigger>
-                <SelectContent>
-                  {kids.map((kid) => (
-                    <SelectItem key={kid.id} value={kid.id} data-testid={`option-kid-${kid.id}`}>
-                      <div className="flex items-center gap-2">
-                        <div 
-                          className="w-4 h-4 rounded-full" 
-                          style={{ backgroundColor: kid.color }}
-                        />
-                        {kid.name}
-                      </div>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="space-y-2 p-3 border rounded-lg bg-muted/30">
+                {kids.map((kid) => (
+                  <div 
+                    key={kid.id}
+                    className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
+                    onClick={() => toggleKidSelection(kid.id)}
+                    data-testid={`checkbox-kid-${kid.id}`}
+                  >
+                    <Checkbox
+                      checked={selectedKidIds.includes(kid.id)}
+                      onCheckedChange={() => toggleKidSelection(kid.id)}
+                      className="h-5 w-5"
+                    />
+                    <div 
+                      className="w-5 h-5 rounded-full shrink-0" 
+                      style={{ backgroundColor: kid.color }}
+                    />
+                    <span className="font-medium">{kid.name}</span>
+                  </div>
+                ))}
+              </div>
             ) : (
               <Input
-                value={kidName}
-                onChange={(e) => setKidName(e.target.value)}
+                value={manualKidName}
+                onChange={(e) => setManualKidName(e.target.value)}
                 placeholder="Enter kid's name"
                 className="h-12"
                 data-testid="input-kid-name"
               />
             )}
-            {kids.length > 0 && !kidId && (
+            {kids.length > 0 && selectedKidIds.length === 0 && (
               <Input
-                value={kidName}
-                onChange={(e) => setKidName(e.target.value)}
+                value={manualKidName}
+                onChange={(e) => setManualKidName(e.target.value)}
                 placeholder="Or enter a new name"
                 className="h-12 mt-2"
                 data-testid="input-kid-name-manual"
