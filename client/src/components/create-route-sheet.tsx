@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
+import { Kid, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
 import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
 import { KidMultiSelect } from "@/components/kid-multi-select";
 
@@ -38,6 +38,9 @@ interface CreateRouteSheetProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (route: InsertRoute) => void;
   isPending: boolean;
+  // For editing existing routes
+  editingRoute?: Route | null;
+  onUpdateRoute?: (id: string, route: InsertRoute) => void;
   // For editing ride history
   editingRide?: RideHistory | null;
   onUpdateRide?: (ride: InsertRideHistory) => void;
@@ -50,12 +53,15 @@ export function CreateRouteSheet({
   onOpenChange, 
   onSubmit, 
   isPending,
+  editingRoute,
+  onUpdateRoute,
   editingRide,
   onUpdateRide,
   onDeleteRide,
   isDeleting
 }: CreateRouteSheetProps) {
   const isEditingHistory = !!editingRide;
+  const isEditingRoute = !!editingRoute;
   
   const [routeType, setRouteType] = useState<"recurring" | "one-time">("recurring");
   const [day, setDay] = useState<string>("sunday");
@@ -178,6 +184,46 @@ export function CreateRouteSheet({
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
     queryKey: ["/api/pricing"],
   });
+
+  // Populate form when editing an existing route
+  useEffect(() => {
+    if (editingRoute && open) {
+      setRouteType(editingRoute.isOneTime ? "one-time" : "recurring");
+      setDay(editingRoute.day || "sunday");
+      setScheduledDate(editingRoute.scheduledDate || "");
+      setPickupTime(editingRoute.pickupTime);
+      // Handle both old single kid and new multi-kid format
+      if (editingRoute.kidIds && editingRoute.kidIds.length > 0) {
+        setSelectedKidIds(editingRoute.kidIds.filter((id): id is string => id !== null));
+      } else {
+        setSelectedKidIds([]);
+      }
+      setManualKidName("");
+      setDriverId(editingRoute.driverId || "");
+      setFromAddress(editingRoute.fromAddress);
+      setFromAddressName(editingRoute.fromAddressName || null);
+      setFromAddressIcon(editingRoute.fromAddressIcon || "other");
+      setToAddress(editingRoute.toAddress);
+      setToAddressName(editingRoute.toAddressName || null);
+      setToAddressIcon(editingRoute.toAddressIcon || "other");
+      setNote(editingRoute.note || "");
+      
+      // Try to match saved addresses
+      const matchedFrom = savedAddresses.find(a => a.address === editingRoute.fromAddress);
+      const matchedTo = savedAddresses.find(a => a.address === editingRoute.toAddress);
+      setFromAddressId(matchedFrom?.id || "manual");
+      setToAddressId(matchedTo?.id || "manual");
+      
+      if (matchedFrom) {
+        setFromAddressName(matchedFrom.name);
+        setFromAddressIcon(matchedFrom.icon);
+      }
+      if (matchedTo) {
+        setToAddressName(matchedTo.name);
+        setToAddressIcon(matchedTo.icon);
+      }
+    }
+  }, [editingRoute, open, savedAddresses]);
 
   // Populate form when editing a ride history entry
   useEffect(() => {
@@ -302,6 +348,7 @@ export function CreateRouteSheet({
         duration: duration ? parseInt(duration) : undefined,
       };
       onUpdateRide(rideData);
+      resetForm();
       return;
     }
     
@@ -323,6 +370,13 @@ export function CreateRouteSheet({
       isOneTime: routeType === "one-time",
       addToHistoryDirectly: false,
     };
+    
+    // If editing an existing route, update it
+    if (isEditingRoute && onUpdateRoute && editingRoute) {
+      onUpdateRoute(editingRoute.id, routeData);
+      resetForm();
+      return;
+    }
     
     // Check if one-time route with past date
     if (routeType === "one-time" && isPastDate(scheduledDate)) {
@@ -404,7 +458,7 @@ export function CreateRouteSheet({
   const isValid = pickupTime && (selectedKidIds.length > 0 || manualKidName) && fromAddress && toAddress && 
     (isEditingHistory ? scheduledDate : (routeType === "recurring" ? day : scheduledDate));
 
-  const sheetTitle = isEditingHistory ? "Edit Past Ride" : "Create New Route";
+  const sheetTitle = isEditingHistory ? "Edit Past Ride" : (isEditingRoute ? "Edit Route" : "Create New Route");
 
   const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setTimeout(() => {
@@ -764,7 +818,7 @@ export function CreateRouteSheet({
               disabled={isPending || !isValid}
               data-testid="button-save-route"
             >
-              {isPending ? "Saving..." : isEditingHistory ? "Update Ride" : "Save Route"}
+              {isPending ? "Saving..." : isEditingHistory ? "Update Ride" : (isEditingRoute ? "Update Route" : "Save Route")}
             </Button>
           </SheetFooter>
         </form>
