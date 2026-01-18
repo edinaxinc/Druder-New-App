@@ -30,8 +30,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Kid, Driver, Address, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, Check } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
+import { KidMultiSelect } from "@/components/kid-multi-select";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -307,13 +307,6 @@ export function CreateRouteSheet({
     onOpenChange(newOpen);
   };
 
-  const toggleKidSelection = (kidId: string) => {
-    setSelectedKidIds(prev => 
-      prev.includes(kidId) 
-        ? prev.filter(id => id !== kidId)
-        : [...prev, kidId]
-    );
-  };
 
   const handleDelete = () => {
     setShowDeleteConfirm(true);
@@ -419,53 +412,15 @@ export function CreateRouteSheet({
               <User className="h-4 w-4 text-muted-foreground" />
               Kids {selectedKidIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedKidIds.length} selected)</span>}
             </Label>
-            {kids.length > 0 ? (
-              <div className="space-y-2 p-3 border rounded-lg bg-muted/30">
-                {kids.map((kid) => {
-                  const isSelected = selectedKidIds.includes(kid.id);
-                  return (
-                  <div 
-                    key={kid.id}
-                    className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
-                    onClick={() => toggleKidSelection(kid.id)}
-                    data-testid={`checkbox-kid-${kid.id}`}
-                  >
-                    <div 
-                      className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
-                        isSelected 
-                          ? 'bg-primary border-primary text-primary-foreground' 
-                          : 'border-muted-foreground'
-                      }`}
-                    >
-                      {isSelected && <Check className="h-3 w-3" />}
-                    </div>
-                    <div 
-                      className="w-5 h-5 rounded-full shrink-0" 
-                      style={{ backgroundColor: kid.color }}
-                    />
-                    <span className="font-medium">{kid.name}</span>
-                  </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <Input
-                value={manualKidName}
-                onChange={(e) => setManualKidName(e.target.value)}
-                placeholder="Enter kid's name"
-                className="h-12"
-                data-testid="input-kid-name"
-              />
-            )}
-            {kids.length > 0 && selectedKidIds.length === 0 && (
-              <Input
-                value={manualKidName}
-                onChange={(e) => setManualKidName(e.target.value)}
-                placeholder="Or enter a new name"
-                className="h-12 mt-2"
-                data-testid="input-kid-name-manual"
-              />
-            )}
+            <KidMultiSelect
+              kids={kids}
+              selectedKidIds={selectedKidIds}
+              onSelectionChange={setSelectedKidIds}
+              manualKidName={manualKidName}
+              onManualKidNameChange={setManualKidName}
+              showManualInput={true}
+              data-testid="select-kids"
+            />
           </div>
 
           {drivers.length > 0 && (
