@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { TodaySection } from "@/components/today-section";
 import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
-import { EditRouteSheet } from "@/components/edit-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { Fab } from "@/components/fab";
 import { RouteCard } from "@/components/route-card";
@@ -391,12 +390,13 @@ export default function Home() {
         isPending={createMutation.isPending}
       />
 
-      <EditRouteSheet
-        route={selectedRoute}
+      <CreateRouteSheet
         open={editSheetOpen}
         onOpenChange={setEditSheetOpen}
-        onSubmit={(id, route) => updateMutation.mutate({ id, route })}
+        onSubmit={(route) => createMutation.mutate(route)}
         isPending={updateMutation.isPending}
+        editingRoute={selectedRoute}
+        onUpdateRoute={(id, route) => updateMutation.mutate({ id, route })}
       />
 
       <RouteActionsSheet
