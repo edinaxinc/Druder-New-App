@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { RouteCard } from "./route-card";
+import { format } from "date-fns";
 
 interface DayAccordionProps {
   day: DayOfWeek;
@@ -14,13 +15,19 @@ interface DayAccordionProps {
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   getKidColors?: (kidIds: string[] | null | undefined) => string[];
+  dateString?: string;
 }
 
-export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getKidColors }: DayAccordionProps) {
+export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getKidColors, dateString }: DayAccordionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
 
   if (totalCount === 0) return null;
+
+  const formattedDate = dateString ? (() => {
+    const [year, month, dayNum] = dateString.split('-').map(Number);
+    return format(new Date(year, month - 1, dayNum), "MMM d, yyyy");
+  })() : null;
 
   return (
     <Accordion type="single" collapsible className="w-full">
@@ -30,7 +37,12 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
           data-testid={`accordion-trigger-${day}`}
         >
           <div className="flex items-center justify-between w-full pr-2 gap-2">
-            <span className="font-semibold text-lg">{DAY_LABELS[day]}</span>
+            <div className="flex flex-col items-start">
+              <span className="font-semibold text-lg">{DAY_LABELS[day]}</span>
+              {formattedDate && (
+                <span className="text-xs text-muted-foreground">{formattedDate}</span>
+              )}
+            </div>
             <div className="flex items-center gap-2">
               <Badge variant="secondary" className="text-xs">
                 {completedCount}/{totalCount} done
