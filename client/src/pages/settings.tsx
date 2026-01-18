@@ -668,7 +668,7 @@ export default function SettingsPage() {
             </div>
             <div className="space-y-2">
               <Label>Color</Label>
-              <div className="flex gap-2 flex-wrap">
+              <div className="flex gap-2 flex-wrap items-center">
                 {KID_COLORS.map((color) => (
                   <button
                     key={color}
@@ -681,7 +681,27 @@ export default function SettingsPage() {
                     data-testid={`color-${color}`}
                   />
                 ))}
+                <div className="relative">
+                  <input
+                    type="color"
+                    value={kidColor}
+                    onChange={(e) => setKidColor(e.target.value)}
+                    className="absolute inset-0 w-10 h-10 opacity-0 cursor-pointer"
+                    data-testid="color-picker"
+                  />
+                  <div 
+                    className={`w-10 h-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center transition-all ${
+                      !KID_COLORS.includes(kidColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                    }`}
+                    style={{ backgroundColor: !KID_COLORS.includes(kidColor) ? kidColor : 'transparent' }}
+                  >
+                    {KID_COLORS.includes(kidColor) && <span className="text-xs text-muted-foreground">+</span>}
+                  </div>
+                </div>
               </div>
+              {!KID_COLORS.includes(kidColor) && (
+                <p className="text-xs text-muted-foreground">Custom color: {kidColor}</p>
+              )}
             </div>
           </div>
           <DialogFooter>
