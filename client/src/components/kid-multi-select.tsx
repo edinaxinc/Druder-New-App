@@ -1,11 +1,6 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Check, ChevronDown, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { Kid } from "@shared/schema";
 
@@ -28,7 +23,24 @@ export function KidMultiSelect({
   showManualInput = true,
   "data-testid": testId,
 }: KidMultiSelectProps) {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isOpen]);
 
   const toggleKid = (kidId: string) => {
     if (selectedKidIds.includes(kidId)) {
@@ -47,6 +59,9 @@ export function KidMultiSelect({
     if (selectedKids.length === 1) {
       return selectedKids[0].name;
     }
+    if (selectedKids.length <= 3) {
+      return selectedKids.map(k => k.name).join(", ");
+    }
     return `${selectedKids.length} kids selected`;
   };
 
@@ -55,96 +70,103 @@ export function KidMultiSelect({
     if (selectedKids.length === 1) {
       return (
         <div 
-          className="w-4 h-4 rounded-full shrink-0"
+          className="w-5 h-5 rounded-full shrink-0"
           style={{ backgroundColor: selectedKids[0].color }}
         />
       );
     }
     return (
-      <div className="flex h-4 rounded overflow-hidden shrink-0">
-        {selectedKids.slice(0, 4).map((kid, index) => (
+      <div className="flex h-5 rounded overflow-hidden shrink-0">
+        {selectedKids.slice(0, 4).map((kid) => (
           <div
             key={kid.id}
-            className="w-2 h-4"
+            className="w-2.5 h-5"
             style={{ backgroundColor: kid.color }}
           />
         ))}
         {selectedKids.length > 4 && (
-          <div className="w-2 h-4 bg-muted-foreground/30" />
+          <div className="w-2.5 h-5 bg-muted-foreground/30" />
         )}
       </div>
     );
   };
 
   return (
-    <div className="space-y-2">
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            variant="outline"
-            role="combobox"
-            aria-expanded={open}
-            className="w-full h-12 justify-between font-normal"
-            data-testid={testId}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              {getColorStripes()}
-              <span className="truncate">{getDisplayText()}</span>
-            </div>
-            <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[280px] p-0" align="start">
-          <div className="max-h-[300px] overflow-y-auto">
-            {kids.length === 0 ? (
-              <div className="p-4 text-center text-muted-foreground text-sm">
-                No kids added yet. Add kids in Settings.
-              </div>
-            ) : (
-              <div className="p-1">
-                {kids.map((kid) => {
-                  const isSelected = selectedKidIds.includes(kid.id);
-                  return (
-                    <div
-                      key={kid.id}
-                      className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
-                      onClick={() => toggleKid(kid.id)}
-                      data-testid={`checkbox-kid-${kid.id}`}
-                    >
-                      <div 
-                        className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
-                          isSelected 
-                            ? 'bg-primary border-primary text-primary-foreground' 
-                            : 'border-muted-foreground'
-                        }`}
+    <div className="space-y-2 w-full" ref={containerRef}>
+      <div className="relative w-full">
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+          className="w-full h-12 justify-between font-normal px-3"
+          data-testid={testId}
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            {getColorStripes() || <User className="h-4 w-4 text-muted-foreground shrink-0" />}
+            <span className="truncate text-left">{getDisplayText()}</span>
+          </div>
+          <ChevronDown className={`ml-2 h-4 w-4 shrink-0 opacity-50 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        </Button>
+
+        {isOpen && (
+          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-lg shadow-lg">
+            <div className="max-h-[250px] overflow-y-auto overscroll-contain">
+              {kids.length === 0 ? (
+                <div className="p-4 text-center text-muted-foreground text-sm">
+                  No kids added yet. Add kids in Settings.
+                </div>
+              ) : (
+                <div className="p-1">
+                  {kids.map((kid) => {
+                    const isSelected = selectedKidIds.includes(kid.id);
+                    return (
+                      <div
+                        key={kid.id}
+                        className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2 cursor-pointer min-h-[48px]"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleKid(kid.id);
+                        }}
+                        data-testid={`checkbox-kid-${kid.id}`}
                       >
-                        {isSelected && <Check className="h-3 w-3" />}
+                        <div 
+                          className={`h-6 w-6 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected 
+                              ? 'bg-primary border-primary text-primary-foreground' 
+                              : 'border-muted-foreground'
+                          }`}
+                        >
+                          {isSelected && <Check className="h-4 w-4" />}
+                        </div>
+                        <div 
+                          className="w-6 h-6 rounded-full shrink-0" 
+                          style={{ backgroundColor: kid.color }}
+                        />
+                        <span className="font-medium text-base">{kid.name}</span>
                       </div>
-                      <div 
-                        className="w-5 h-5 rounded-full shrink-0" 
-                        style={{ backgroundColor: kid.color }}
-                      />
-                      <span className="font-medium">{kid.name}</span>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+            
+            {showManualInput && kids.length > 0 && selectedKidIds.length === 0 && (
+              <div className="border-t p-2">
+                <Input
+                  value={manualKidName}
+                  onChange={(e) => onManualKidNameChange?.(e.target.value)}
+                  placeholder="Or enter a new name"
+                  className="h-12"
+                  data-testid="input-kid-name-manual"
+                  onClick={(e) => e.stopPropagation()}
+                />
               </div>
             )}
           </div>
-          
-          {showManualInput && kids.length > 0 && selectedKidIds.length === 0 && (
-            <div className="border-t p-2">
-              <Input
-                value={manualKidName}
-                onChange={(e) => onManualKidNameChange?.(e.target.value)}
-                placeholder="Or enter a new name"
-                className="h-10"
-                data-testid="input-kid-name-manual"
-              />
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
+        )}
+      </div>
 
       {showManualInput && kids.length === 0 && (
         <Input
