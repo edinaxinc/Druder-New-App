@@ -41,7 +41,7 @@ export interface IStorage {
   getRoute(id: string): Promise<Route | undefined>;
   createRoute(route: InsertRoute): Promise<Route>;
   updateRoute(id: string, route: InsertRoute): Promise<Route | undefined>;
-  toggleRouteComplete(id: string): Promise<Route | undefined>;
+  toggleRouteComplete(id: string, durationMinutes?: number): Promise<Route | undefined>;
   toggleRouteDisable(id: string): Promise<Route | undefined>;
   deleteRoute(id: string): Promise<boolean>;
   startRouteTimer(id: string): Promise<Route | undefined>;
