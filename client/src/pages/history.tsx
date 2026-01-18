@@ -110,25 +110,31 @@ export default function HistoryPage() {
     queryKey: ["/api/pricing"],
   });
 
-  const getKidColor = (kidId: string | null) => {
-    if (!kidId) return "#6B7280";
-    const kid = kids.find(k => k.id === kidId);
-    return kid?.color || "#6B7280";
+  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
+    if (!kidIds || kidIds.length === 0) return ["#6B7280"];
+    return kidIds
+      .map(id => kids.find(k => k.id === id)?.color)
+      .filter((color): color is string => !!color);
+  };
+  
+  const getDisplayNames = (ride: RideHistory): string => {
+    return ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   };
 
   const filterRides = (rides: RideHistory[]): RideHistory[] => {
     return rides.filter(ride => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
+        const kidNamesStr = ride.kidNames?.filter((n): n is string => !!n).join(" ").toLowerCase() || "";
         const matchesSearch = 
-          ride.kidName.toLowerCase().includes(query) ||
+          kidNamesStr.includes(query) ||
           ride.fromAddress.toLowerCase().includes(query) ||
           ride.toAddress.toLowerCase().includes(query) ||
           (ride.driverName && ride.driverName.toLowerCase().includes(query));
         if (!matchesSearch) return false;
       }
 
-      if (kidFilter !== "all" && ride.kidId !== kidFilter) {
+      if (kidFilter !== "all" && (!ride.kidIds || !ride.kidIds.includes(kidFilter))) {
         return false;
       }
 
@@ -238,7 +244,7 @@ export default function HistoryPage() {
       const durationStr = ride.duration ? `${ride.duration} min` : "-";
       rows += `
         <tr>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(ride.kidName)} - One-time (${dateStr})</td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown")} - One-time (${dateStr})</td>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${durationStr}</td>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">$${(ride.price || 0).toFixed(2)}</td>
         </tr>
@@ -331,7 +337,7 @@ export default function HistoryPage() {
       week.oneTimeRides.forEach(ride => {
         const dateStr = format(new Date(ride.completedAt), "MMM d");
         const durationStr = ride.duration ? `${ride.duration} min` : "";
-        const name = ride.kidName.substring(0, 20);
+        const name = (ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 20);
         text += `│  ${name.padEnd(20)} (${dateStr})     │\n`;
         if (durationStr) {
           text += `│    Duration: ${durationStr.padEnd(24)}│\n`;
@@ -704,7 +710,7 @@ export default function HistoryPage() {
                               {week.oneTimeRides.map((ride) => (
                                 <div key={ride.id} className="flex justify-between items-center pl-4">
                                   <div>
-                                    <span>{ride.kidName}</span>
+                                    <span>{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
                                     <p className="text-xs text-muted-foreground">
                                       {format(new Date(ride.completedAt), "MMM d")} - 
                                       {ride.duration ? ` ${ride.duration} min` : " no timer"}
@@ -737,13 +743,13 @@ export default function HistoryPage() {
                           <div 
                             key={ride.id}
                             className="flex items-center justify-between p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate"
-                            style={{ borderLeftWidth: 3, borderLeftColor: getKidColor(ride.kidId) }}
+                            style={{ borderLeftWidth: 3, borderLeftColor: getKidColors(ride.kidIds)[0] || "#6B7280" }}
                             onClick={() => handleEditRide(ride)}
                             data-testid={`ride-item-${ride.id}`}
                           >
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="font-medium truncate">{ride.kidName}</span>
+                                <span className="font-medium truncate">{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
                                 <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
                                   {ride.isRecurring ? "Recurring" : "One-time"}
                                 </Badge>

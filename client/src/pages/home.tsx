@@ -136,10 +136,11 @@ export default function Home() {
     },
   });
 
-  const getKidColor = (kidId: string | null) => {
-    if (!kidId) return undefined;
-    const kid = kids.find(k => k.id === kidId);
-    return kid?.color;
+  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
+    if (!kidIds || kidIds.length === 0) return [];
+    return kidIds
+      .map(id => kids.find(k => k.id === id)?.color)
+      .filter((color): color is string => !!color);
   };
 
   const getTodayDateString = () => {
@@ -292,7 +293,7 @@ export default function Home() {
                 if (route) handleToggleComplete(route);
               }}
               onOpenActions={handleOpenActions}
-              getKidColor={getKidColor}
+              getKidColors={getKidColors}
             />
           )}
 
@@ -314,7 +315,7 @@ export default function Home() {
                       route={route}
                       onToggleComplete={() => handleToggleComplete(route)}
                       onOpenActions={handleOpenActions}
-                      kidColor={getKidColor(route.kidId)}
+                      kidColors={getKidColors(route.kidIds)}
                     />
                   </div>
                 ))}
@@ -337,7 +338,7 @@ export default function Home() {
                     if (route) handleToggleComplete(route);
                   }}
                   onOpenActions={handleOpenActions}
-                  getKidColor={getKidColor}
+                  getKidColors={getKidColors}
                 />
               ))}
             </div>

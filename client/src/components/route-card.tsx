@@ -26,25 +26,56 @@ interface RouteCardProps {
   route: Route;
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
-  kidColor?: string;
+  kidColors?: string[];
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: RouteCardProps) {
+function MultiColorBorder({ colors }: { colors: string[] }) {
+  if (colors.length === 0) return null;
+  if (colors.length === 1) {
+    return (
+      <div 
+        className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg"
+        style={{ backgroundColor: colors[0] }}
+      />
+    );
+  }
+  
+  const stripeHeight = 100 / colors.length;
+  return (
+    <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg overflow-hidden">
+      {colors.map((color, index) => (
+        <div 
+          key={index}
+          className="w-full"
+          style={{ 
+            backgroundColor: color, 
+            height: `${stripeHeight}%`,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = [] }: RouteCardProps) {
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
+  
+  const displayNames = route.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
 
   return (
     <Card
       className={cn(
-        "p-4 hover-elevate active-elevate-2 cursor-pointer transition-all duration-200",
+        "p-4 hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 relative",
         isDisabled && "opacity-50",
         isCompleted && "bg-muted/50"
       )}
-      style={kidColor ? { borderLeftWidth: 4, borderLeftColor: kidColor } : undefined}
+      style={kidColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
       onClick={() => onOpenActions(route)}
       data-testid={`card-route-${route.id}`}
     >
+      <MultiColorBorder colors={kidColors} />
       <div className="flex items-start gap-3">
         <div
           className="pt-1"
@@ -89,7 +120,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColor }: 
             )}
             data-testid={`text-kid-name-${route.id}`}
           >
-            {route.kidName}
+            {displayNames}
           </h3>
 
           <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
