@@ -300,4 +300,18 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Safe area insets for mobile */
+  .pb-safe {
+    padding-bottom: max(2rem, env(safe-area-inset-bottom));
+  }
+
+  .pt-safe {
+    padding-top: max(1rem, env(safe-area-inset-top));
+  }
+
+  /* Keyboard-aware scroll behavior */
+  .keyboard-aware {
+    scroll-padding-bottom: 300px;
+  }
 }

@@ -211,16 +211,22 @@ export function EditRouteSheet({ route, open, onOpenChange, onSubmit, isPending 
   const isValid = pickupTime && (selectedKidIds.length > 0 || manualKidName) && fromAddress && toAddress && 
     (routeType === "recurring" ? day : scheduledDate);
 
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setTimeout(() => {
+      e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+  };
+
   if (!route) return null;
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent side="bottom" className="h-[90vh] rounded-t-xl overflow-y-auto">
-        <SheetHeader className="text-left pb-4">
+      <SheetContent side="bottom" className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden px-4 pb-safe">
+        <SheetHeader className="text-left pb-4 sticky top-0 bg-background z-10">
           <SheetTitle className="text-xl">Edit Route</SheetTitle>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} className="space-y-5 w-full pb-8">
           <div className="space-y-3">
             <Label>Route Type</Label>
             <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">

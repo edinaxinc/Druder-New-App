@@ -324,18 +324,24 @@ export function CreateRouteSheet({
 
   const sheetTitle = isEditingHistory ? "Edit Past Ride" : "Create New Route";
 
+  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setTimeout(() => {
+      e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
+  };
+
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent 
         side="bottom" 
-        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden px-4"
+        className="h-[90vh] rounded-t-xl overflow-y-auto overflow-x-hidden px-4 pb-safe"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
-        <SheetHeader className="text-left pb-4">
+        <SheetHeader className="text-left pb-4 sticky top-0 bg-background z-10">
           <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
         </SheetHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 w-full">
+        <form onSubmit={handleSubmit} className="space-y-5 w-full pb-8">
           {!isEditingHistory && (
             <div className="space-y-3">
               <Label>Route Type</Label>
