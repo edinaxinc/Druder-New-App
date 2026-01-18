@@ -425,9 +425,11 @@ export function CreateRouteSheet({
         onWheel={handleWheel}
         ref={scrollContainerRef}
       >
-        <SheetHeader className="text-left pb-4 sticky top-0 bg-background z-10">
-          <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
-        </SheetHeader>
+        <div className="sticky top-0 z-10 -mx-4 px-4 pt-2 pb-4 bg-background" style={{ backgroundColor: 'hsl(var(--background))' }}>
+          <SheetHeader className="text-left">
+            <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
+          </SheetHeader>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-6 w-full pb-8">
           {/* Schedule Section */}
