@@ -90,8 +90,8 @@ export const routes = pgTable("routes", {
   day: text("day"),
   scheduledDate: text("scheduled_date"),
   pickupTime: text("pickup_time").notNull(),
-  kidId: varchar("kid_id", { length: 36 }),
-  kidName: text("kid_name").notNull(),
+  kidIds: text("kid_ids").array(),
+  kidNames: text("kid_names").array(),
   driverId: varchar("driver_id", { length: 36 }),
   driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
@@ -116,8 +116,8 @@ export const insertRouteSchema = z.object({
   day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]).optional().nullable(),
   scheduledDate: z.string().optional().nullable(),
   pickupTime: z.string().min(1, "Pickup time is required"),
-  kidId: z.string().optional().nullable(),
-  kidName: z.string().min(1, "Kid's name is required"),
+  kidIds: z.array(z.string()).optional().nullable(),
+  kidNames: z.array(z.string()).optional().nullable(),
   driverId: z.string().optional().nullable(),
   driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "Pickup address is required"),
@@ -137,8 +137,8 @@ export type InsertRoute = z.infer<typeof insertRouteSchema>;
 export const rideHistory = pgTable("ride_history", {
   id: varchar("id", { length: 36 }).primaryKey(),
   routeId: varchar("route_id", { length: 36 }),
-  kidId: varchar("kid_id", { length: 36 }),
-  kidName: text("kid_name").notNull(),
+  kidIds: text("kid_ids").array(),
+  kidNames: text("kid_names").array(),
   driverId: varchar("driver_id", { length: 36 }),
   driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
@@ -152,8 +152,8 @@ export const rideHistory = pgTable("ride_history", {
 export type RideHistory = typeof rideHistory.$inferSelect;
 
 export const insertRideHistorySchema = z.object({
-  kidId: z.string().optional().nullable(),
-  kidName: z.string().min(1, "Kid's name is required"),
+  kidIds: z.array(z.string()).optional().nullable(),
+  kidNames: z.array(z.string()).optional().nullable(),
   driverId: z.string().optional().nullable(),
   driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "From address is required"),
