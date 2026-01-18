@@ -304,21 +304,25 @@ export default function Home() {
                 <h2 className="text-lg font-semibold text-muted-foreground">Scheduled Routes</h2>
               </div>
               <div className="space-y-3">
-                {futureScheduledRoutes.map((route) => (
-                  <div key={route.id} className="relative">
-                    <div className="absolute -top-2 left-4 z-10">
-                      <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
-                        {format(new Date(route.scheduledDate!), "MMM d, yyyy")}
-                      </span>
+                {futureScheduledRoutes.map((route) => {
+                  const [year, month, day] = route.scheduledDate!.split('-').map(Number);
+                  const dateObj = new Date(year, month - 1, day);
+                  return (
+                    <div key={route.id} className="relative pt-3">
+                      <div className="absolute top-0 left-4 z-10">
+                        <span className="bg-primary text-primary-foreground text-xs px-2 py-0.5 rounded-full">
+                          {format(dateObj, "MMM d, yyyy")}
+                        </span>
+                      </div>
+                      <RouteCard
+                        route={route}
+                        onToggleComplete={() => handleToggleComplete(route)}
+                        onOpenActions={handleOpenActions}
+                        kidColors={getKidColors(route.kidIds)}
+                      />
                     </div>
-                    <RouteCard
-                      route={route}
-                      onToggleComplete={() => handleToggleComplete(route)}
-                      onOpenActions={handleOpenActions}
-                      kidColors={getKidColors(route.kidIds)}
-                    />
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}
