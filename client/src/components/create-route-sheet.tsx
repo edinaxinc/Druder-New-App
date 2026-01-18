@@ -421,25 +421,32 @@ export function CreateRouteSheet({
             </Label>
             {kids.length > 0 ? (
               <div className="space-y-2 p-3 border rounded-lg bg-muted/30">
-                {kids.map((kid) => (
+                {kids.map((kid) => {
+                  const isSelected = selectedKidIds.includes(kid.id);
+                  return (
                   <div 
                     key={kid.id}
                     className="flex items-center gap-3 p-2 rounded-md hover-elevate cursor-pointer"
                     onClick={() => toggleKidSelection(kid.id)}
                     data-testid={`checkbox-kid-${kid.id}`}
                   >
-                    <Checkbox
-                      checked={selectedKidIds.includes(kid.id)}
-                      onCheckedChange={() => toggleKidSelection(kid.id)}
-                      className="h-5 w-5"
-                    />
+                    <div 
+                      className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
+                        isSelected 
+                          ? 'bg-primary border-primary text-primary-foreground' 
+                          : 'border-muted-foreground'
+                      }`}
+                    >
+                      {isSelected && <Check className="h-3 w-3" />}
+                    </div>
                     <div 
                       className="w-5 h-5 rounded-full shrink-0" 
                       style={{ backgroundColor: kid.color }}
                     />
                     <span className="font-medium">{kid.name}</span>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <Input
