@@ -207,7 +207,13 @@ export default function HistoryPage() {
     });
 
     weekMap.forEach(summary => {
-      summary.recurringTotal = summary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
+      // Weekly base rate + any extra charges from recurring rides with duration entered
+      const weeklyBase = summary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
+      const recurringExtras = summary.recurringRides.reduce((sum, ride) => {
+        // If a recurring ride has duration entered, add its calculated price as extra
+        return sum + (ride.duration && ride.price ? ride.price : 0);
+      }, 0);
+      summary.recurringTotal = weeklyBase + recurringExtras;
       summary.oneTimeTotal = summary.oneTimeRides.reduce((sum, ride) => {
         return sum + (ride.price || 0);
       }, 0);
@@ -230,13 +236,29 @@ export default function HistoryPage() {
     let rows = "";
     
     if (week.recurringRides.length > 0) {
+      // Base weekly rate
+      const weeklyBase = pricing?.weeklyRate || 0;
       rows += `
         <tr>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">Weekly Recurring Service</td>
           <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${week.recurringRides.length} rides</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">$${week.recurringTotal.toFixed(2)}</td>
+          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">$${weeklyBase.toFixed(2)}</td>
         </tr>
       `;
+      
+      // Add rows for recurring rides with extra duration charges
+      week.recurringRides.forEach(ride => {
+        if (ride.duration && ride.price) {
+          const dateStr = format(new Date(ride.completedAt), "MMM d");
+          rows += `
+            <tr>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #ea580c;">${escapeHtml(ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown")} - Extra time (${dateStr})</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${ride.duration} min</td>
+              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #ea580c;">+$${ride.price.toFixed(2)}</td>
+            </tr>
+          `;
+        }
+      });
     }
     
     week.oneTimeRides.forEach(ride => {
@@ -327,9 +349,21 @@ export default function HistoryPage() {
     text += `├────────────────────────────────────────┤\n`;
     
     if (week.recurringRides.length > 0) {
+      const weeklyBase = pricing?.weeklyRate || 0;
       text += `│  Weekly Recurring Service              │\n`;
       text += `│    ${week.recurringRides.length} rides completed                    │\n`;
-      text += `│                          $${week.recurringTotal.toFixed(2).padStart(8)}  │\n`;
+      text += `│                          $${weeklyBase.toFixed(2).padStart(8)}  │\n`;
+      
+      // Add extra charges for recurring rides with duration
+      week.recurringRides.forEach(ride => {
+        if (ride.duration && ride.price) {
+          const dateStr = format(new Date(ride.completedAt), "MMM d");
+          const name = (ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 15);
+          text += `│  + ${name.padEnd(15)} Extra (${dateStr})  │\n`;
+          text += `│    Duration: ${ride.duration} min                  │\n`;
+          text += `│                         +$${ride.price.toFixed(2).padStart(8)}  │\n`;
+        }
+      });
       text += `├────────────────────────────────────────┤\n`;
     }
     
@@ -692,15 +726,38 @@ export default function HistoryPage() {
                           </div>
                         </div>
                         <div className="space-y-2 text-sm">
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <span className="font-medium">Weekly Recurring Rate</span>
-                              <p className="text-xs text-muted-foreground">
-                                {week.recurringRides.length} rides completed
-                              </p>
-                            </div>
-                            <span className="font-medium">${week.recurringTotal.toFixed(2)}</span>
-                          </div>
+                          {week.recurringRides.length > 0 && (
+                            <>
+                              <div className="flex justify-between items-center">
+                                <div>
+                                  <span className="font-medium">Weekly Recurring Rate</span>
+                                  <p className="text-xs text-muted-foreground">
+                                    {week.recurringRides.length} rides completed
+                                  </p>
+                                </div>
+                                <span className="font-medium">${(pricing?.weeklyRate || 0).toFixed(2)}</span>
+                              </div>
+                              
+                              {week.recurringRides.filter(r => r.duration && r.price).map((ride) => (
+                                <div key={ride.id} className="flex justify-between items-center pl-4 text-orange-500">
+                                  <div>
+                                    <span>{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"} - Extra time</span>
+                                    <p className="text-xs opacity-75">
+                                      {format(new Date(ride.completedAt), "MMM d")} - {ride.duration} min
+                                    </p>
+                                  </div>
+                                  <span className="font-medium">+${ride.price?.toFixed(2)}</span>
+                                </div>
+                              ))}
+                              
+                              {week.recurringRides.some(r => r.duration && r.price) && (
+                                <div className="flex justify-between pt-2 border-t">
+                                  <span className="text-muted-foreground">Recurring Subtotal</span>
+                                  <span className="font-medium">${week.recurringTotal.toFixed(2)}</span>
+                                </div>
+                              )}
+                            </>
+                          )}
                           
                           {week.oneTimeRides.length > 0 && (
                             <>
@@ -766,6 +823,11 @@ export default function HistoryPage() {
                               {!ride.isRecurring && ride.price !== null && (
                                 <span className="font-medium text-primary">
                                   ${ride.price.toFixed(2)}
+                                </span>
+                              )}
+                              {ride.isRecurring && ride.duration && ride.price !== null && (
+                                <span className="font-medium text-orange-500" title="Extra charge for extended duration">
+                                  +${ride.price.toFixed(2)}
                                 </span>
                               )}
                               <Pencil className="h-4 w-4 text-muted-foreground" />
