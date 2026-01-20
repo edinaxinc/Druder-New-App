@@ -46,6 +46,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement;
     root.classList.remove("light", "dark");
     root.classList.add(newResolved);
+    
+    // Update theme-color meta tag for status bar
+    const themeColorMeta = document.getElementById("theme-color-meta");
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute("content", newResolved === "dark" ? "#1a1a1a" : "#ffffff");
+    }
   }, [theme]);
 
   useEffect(() => {
