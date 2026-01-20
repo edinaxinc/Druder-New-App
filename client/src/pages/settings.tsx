@@ -539,7 +539,7 @@ export default function SettingsPage() {
                 Add
               </Button>
             </div>
-            <SheetDescription>Add and manage kids for your routes</SheetDescription>
+            <SheetDescription className="text-left">Add and manage kids for your routes</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
             {kids.length === 0 ? (
@@ -585,7 +585,7 @@ export default function SettingsPage() {
                 Add
               </Button>
             </div>
-            <SheetDescription>Add and manage drivers for your routes</SheetDescription>
+            <SheetDescription className="text-left">Add and manage drivers for your routes</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
             {drivers.length === 0 ? (
@@ -636,7 +636,7 @@ export default function SettingsPage() {
                 Add
               </Button>
             </div>
-            <SheetDescription>Save addresses for quick selection</SheetDescription>
+            <SheetDescription className="text-left">Save addresses for quick selection</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
             {savedAddresses.length === 0 ? (
@@ -676,7 +676,7 @@ export default function SettingsPage() {
         <SheetContent side="bottom" className="rounded-t-3xl">
           <SheetHeader className="pb-4 pr-8">
             <SheetTitle>Pricing Settings</SheetTitle>
-            <SheetDescription>Configure rates for recurring and one-time routes</SheetDescription>
+            <SheetDescription className="text-left">Configure rates for recurring and one-time routes</SheetDescription>
           </SheetHeader>
           <div className="space-y-6 pb-8">
             <div className="space-y-2">
