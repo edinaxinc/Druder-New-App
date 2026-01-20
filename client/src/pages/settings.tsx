@@ -569,7 +569,7 @@ export default function SettingsPage() {
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={kidsView !== "list"}
-              inert={kidsView !== "list" ? true : undefined}
+              {...(kidsView !== "list" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
@@ -581,7 +581,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8">
                 {kids.length === 0 ? (
                   <div className="text-center py-12">
                     <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
@@ -621,7 +621,7 @@ export default function SettingsPage() {
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={kidsView !== "form"}
-              inert={kidsView !== "form" ? true : undefined}
+              {...(kidsView !== "form" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -634,7 +634,7 @@ export default function SettingsPage() {
                   {editingKid ? "Update the kid's information" : "Add a new kid to quickly select when creating routes"}
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide pb-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="kidName">Name</Label>
@@ -715,7 +715,7 @@ export default function SettingsPage() {
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={driversView !== "list"}
-              inert={driversView !== "list" ? true : undefined}
+              {...(driversView !== "list" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
@@ -727,7 +727,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8">
                 {drivers.length === 0 ? (
                   <div className="text-center py-12">
                     <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
@@ -772,7 +772,7 @@ export default function SettingsPage() {
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={driversView !== "form"}
-              inert={driversView !== "form" ? true : undefined}
+              {...(driversView !== "form" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -785,7 +785,7 @@ export default function SettingsPage() {
                   {editingDriver ? "Update the driver's information" : "Add a new driver to assign to routes"}
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide pb-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="driverName">Name</Label>
@@ -840,7 +840,7 @@ export default function SettingsPage() {
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={addressesView !== "list"}
-              inert={addressesView !== "list" ? true : undefined}
+              {...(addressesView !== "list" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
@@ -852,7 +852,7 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8">
                 {savedAddresses.length === 0 ? (
                   <div className="text-center py-12">
                     <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
@@ -892,7 +892,7 @@ export default function SettingsPage() {
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
               aria-hidden={addressesView !== "form"}
-              inert={addressesView !== "form" ? true : undefined}
+              {...(addressesView !== "form" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -905,7 +905,7 @@ export default function SettingsPage() {
                   {editingAddress ? "Update the address details" : "Save an address to quickly select when creating routes"}
                 </SheetDescription>
               </SheetHeader>
-              <div className="flex-1 overflow-y-auto pb-8">
+              <div className="flex-1 overflow-y-auto scrollbar-hide pb-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="addressName">Name</Label>
@@ -976,7 +976,7 @@ export default function SettingsPage() {
             <SheetTitle className="pr-8 text-left">Pricing Settings</SheetTitle>
             <SheetDescription className="text-left">Configure rates for recurring and one-time routes</SheetDescription>
           </SheetHeader>
-          <div className="flex-1 overflow-y-auto pb-8">
+          <div className="flex-1 overflow-y-auto scrollbar-hide pb-8">
             <div className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
