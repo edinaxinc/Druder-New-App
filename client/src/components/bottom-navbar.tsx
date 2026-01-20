@@ -1,4 +1,5 @@
 import { useLocation, Link } from "wouter";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Home, History, Settings, Plus } from "lucide-react";
 import { cn, isIOS } from "@/lib/utils";
 
@@ -15,87 +16,139 @@ interface BottomNavbarProps {
 export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
   const [location] = useLocation();
   const ios = isIOS();
+  const [pressedIndex, setPressedIndex] = useState<number | null>(null);
+  const [glassStyle, setGlassStyle] = useState({ left: 0, width: 0 });
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const activeIndex = navItems.findIndex(item => item.path === location);
+
+  const updateGlassPosition = useCallback(() => {
+    const activeTab = tabRefs.current[activeIndex];
+    const container = containerRef.current;
+    if (activeTab && container) {
+      const containerRect = container.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      setGlassStyle({
+        left: tabRect.left - containerRect.left,
+        width: tabRect.width,
+      });
+    }
+  }, [activeIndex]);
+
+  useEffect(() => {
+    updateGlassPosition();
+    window.addEventListener('resize', updateGlassPosition);
+    return () => window.removeEventListener('resize', updateGlassPosition);
+  }, [updateGlassPosition]);
+
+  useEffect(() => {
+    const timer = setTimeout(updateGlassPosition, 50);
+    return () => clearTimeout(timer);
+  }, [location, updateGlassPosition]);
 
   if (ios) {
     return (
       <div
-        className="fixed bottom-0 left-0 right-0 z-50 flex justify-center"
+        className="fixed bottom-0 left-0 right-0 z-50"
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" }}
       >
-        <nav
-          className="bg-background/85 backdrop-blur-2xl rounded-full border border-border/40 shadow-xl"
-          style={{
-            boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)"
-          }}
-          data-testid="bottom-navbar"
-        >
-          <div className="flex items-center h-[60px] px-1.5 gap-0.5">
-            {navItems.map(({ path, label, icon: Icon }) => {
-              const isActive = location === path;
-              return (
-                <Link key={path} href={path}>
-                  <button
-                    className={cn(
-                      "relative flex flex-col items-center justify-center gap-0.5 min-w-[72px] h-[52px] px-3 transition-all duration-300 ease-out",
-                      isActive
-                        ? "text-primary"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
-                    data-testid={`nav-${label.toLowerCase()}`}
-                  >
-                    {isActive && (
-                      <div 
-                        className="absolute inset-1 rounded-[20px] transition-all duration-300 ease-out"
-                        style={{
-                          background: "linear-gradient(180deg, hsl(var(--primary) / 0.18) 0%, hsl(var(--primary) / 0.08) 100%)",
-                          boxShadow: `
-                            inset 0 1px 1px rgba(255,255,255,0.4),
-                            inset 0 -1px 2px rgba(0,0,0,0.05),
-                            0 0 16px 2px hsl(var(--primary) / 0.25),
-                            0 4px 12px -2px hsl(var(--primary) / 0.15)
-                          `,
-                          border: "1px solid hsl(var(--primary) / 0.15)"
-                        }}
-                      />
-                    )}
-                    <Icon 
+        <div className="flex justify-center px-4">
+          <nav
+            className="w-full max-w-md bg-background/80 backdrop-blur-2xl rounded-[28px] border border-border/30 shadow-xl"
+            style={{
+              boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)"
+            }}
+            data-testid="bottom-navbar"
+          >
+            <div 
+              ref={containerRef}
+              className="relative flex items-center justify-center h-[68px] px-2"
+            >
+              <div 
+                className="absolute rounded-[22px] pointer-events-none"
+                style={{
+                  left: glassStyle.left,
+                  width: glassStyle.width,
+                  top: '8px',
+                  bottom: '8px',
+                  background: "linear-gradient(180deg, hsl(var(--primary) / 0.20) 0%, hsl(var(--primary) / 0.10) 100%)",
+                  boxShadow: `
+                    inset 0 1px 2px rgba(255,255,255,0.5),
+                    inset 0 -1px 2px rgba(0,0,0,0.05),
+                    0 0 20px 4px hsl(var(--primary) / 0.20),
+                    0 4px 16px -2px hsl(var(--primary) / 0.15)
+                  `,
+                  border: "1px solid hsl(var(--primary) / 0.20)",
+                  transition: pressedIndex !== null 
+                    ? "left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease-out"
+                    : "left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease-out",
+                  transform: pressedIndex === activeIndex ? "scaleX(1.05) scaleY(1.08)" : "scaleX(1) scaleY(1)",
+                }}
+              />
+
+              {navItems.map(({ path, label, icon: Icon }, index) => {
+                const isActive = location === path;
+                return (
+                  <Link key={path} href={path}>
+                    <button
+                      ref={el => tabRefs.current[index] = el}
+                      onPointerDown={() => setPressedIndex(index)}
+                      onPointerUp={() => setPressedIndex(null)}
+                      onPointerLeave={() => setPressedIndex(null)}
                       className={cn(
-                        "h-[22px] w-[22px] relative z-10 transition-all duration-300",
-                        isActive ? "stroke-[2.5px]" : "stroke-[1.75px]"
-                      )} 
-                    />
-                    <span className={cn(
-                      "text-[10px] relative z-10 transition-all duration-300",
-                      isActive ? "font-semibold" : "font-medium"
-                    )}>
-                      {label}
-                    </span>
+                        "relative flex flex-col items-center justify-center gap-1 min-w-[80px] h-[52px] px-4 transition-all duration-300 ease-out z-10",
+                        isActive
+                          ? "text-primary"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                      data-testid={`nav-${label.toLowerCase()}`}
+                    >
+                      <Icon 
+                        className={cn(
+                          "h-[22px] w-[22px] transition-all duration-300",
+                          isActive ? "stroke-[2.5px]" : "stroke-[1.75px]"
+                        )} 
+                      />
+                      <span className={cn(
+                        "text-[10px] transition-all duration-300",
+                        isActive ? "font-semibold" : "font-medium"
+                      )}>
+                        {label}
+                      </span>
+                    </button>
+                  </Link>
+                );
+              })}
+              
+              {onAddRoute && (
+                <>
+                  <div className="w-px h-8 bg-border/40 mx-2" />
+                  <button
+                    onClick={onAddRoute}
+                    onPointerDown={() => setPressedIndex(99)}
+                    onPointerUp={() => setPressedIndex(null)}
+                    onPointerLeave={() => setPressedIndex(null)}
+                    className={cn(
+                      "relative flex items-center justify-center w-11 h-11 rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200",
+                      pressedIndex === 99 ? "scale-95" : "scale-100"
+                    )}
+                    style={{
+                      boxShadow: `
+                        0 4px 14px -2px hsl(var(--primary) / 0.5),
+                        0 2px 6px -1px hsl(var(--primary) / 0.3)
+                      `
+                    }}
+                    data-testid="button-add-route"
+                    aria-label="Add new route"
+                  >
+                    <Plus className="h-5 w-5 stroke-[2.5px]" />
                   </button>
-                </Link>
-              );
-            })}
-            
-            {onAddRoute && (
-              <>
-                <div className="w-px h-8 bg-border/50 mx-1" />
-                <button
-                  onClick={onAddRoute}
-                  className="relative flex items-center justify-center w-11 h-11 mr-1 rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200 active:scale-95"
-                  style={{
-                    boxShadow: `
-                      0 4px 14px -2px hsl(var(--primary) / 0.5),
-                      0 2px 6px -1px hsl(var(--primary) / 0.3)
-                    `
-                  }}
-                  data-testid="button-add-route"
-                  aria-label="Add new route"
-                >
-                  <Plus className="h-5 w-5 stroke-[2.5px]" />
-                </button>
-              </>
-            )}
-          </div>
-        </nav>
+                </>
+              )}
+            </div>
+          </nav>
+        </div>
       </div>
     );
   }
