@@ -531,14 +531,14 @@ export default function SettingsPage() {
 
       <Sheet open={kidsSheetOpen} onOpenChange={setKidsSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="flex items-center justify-between">
-              <span>Manage Kids</span>
+          <SheetHeader className="pb-4 pr-8">
+            <div className="flex items-center justify-between">
+              <SheetTitle>Manage Kids</SheetTitle>
               <Button onClick={openAddKid} size="sm" data-testid="button-add-kid">
                 <Plus className="h-4 w-4 mr-2" />
                 Add
               </Button>
-            </SheetTitle>
+            </div>
             <SheetDescription>Add and manage kids for your routes</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
@@ -577,14 +577,14 @@ export default function SettingsPage() {
 
       <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="flex items-center justify-between">
-              <span>Manage Drivers</span>
+          <SheetHeader className="pb-4 pr-8">
+            <div className="flex items-center justify-between">
+              <SheetTitle>Manage Drivers</SheetTitle>
               <Button onClick={openAddDriver} size="sm" data-testid="button-add-driver">
                 <Plus className="h-4 w-4 mr-2" />
                 Add
               </Button>
-            </SheetTitle>
+            </div>
             <SheetDescription>Add and manage drivers for your routes</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
@@ -628,14 +628,14 @@ export default function SettingsPage() {
 
       <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="flex items-center justify-between">
-              <span>Saved Addresses</span>
+          <SheetHeader className="pb-4 pr-8">
+            <div className="flex items-center justify-between">
+              <SheetTitle>Saved Addresses</SheetTitle>
               <Button onClick={openAddAddress} size="sm" data-testid="button-add-address">
                 <Plus className="h-4 w-4 mr-2" />
                 Add
               </Button>
-            </SheetTitle>
+            </div>
             <SheetDescription>Save addresses for quick selection</SheetDescription>
           </SheetHeader>
           <div className="overflow-y-auto flex-1 space-y-3 pb-8">
@@ -674,7 +674,7 @@ export default function SettingsPage() {
 
       <Sheet open={pricingSheetOpen} onOpenChange={setPricingSheetOpen}>
         <SheetContent side="bottom" className="rounded-t-3xl">
-          <SheetHeader className="pb-4">
+          <SheetHeader className="pb-4 pr-8">
             <SheetTitle>Pricing Settings</SheetTitle>
             <SheetDescription>Configure rates for recurring and one-time routes</SheetDescription>
           </SheetHeader>
