@@ -362,20 +362,42 @@ export default function Home() {
               This Week's Routes
             </h2>
             <div className="space-y-3">
-              {orderedDays.map((day) => (
-                <DayAccordion
-                  key={day}
-                  day={day}
-                  routes={routesByDay[day]}
-                  dateString={dayDates[day]}
-                  onToggleComplete={(id) => {
-                    const route = routes.find(r => r.id === id);
-                    if (route) handleToggleComplete(route);
-                  }}
-                  onOpenActions={handleOpenActions}
-                  getKidColors={getKidColors}
-                />
-              ))}
+              {orderedDays.map((day, index) => {
+                // Calculate if this is the first "past" day (before today)
+                // orderedDays shows: [days after today] then [days before today]
+                // On Saturday, all days are upcoming (next week), so no divider
+                // On Sunday, there are no past days, so no divider needed
+                const dayIndices = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
+                const currentDayIdx = dayIndices[today];
+                const daysAfterToday = 5 - currentDayIdx; // How many days remain after today in the week
+                const hasPastDays = currentDayIdx > 0; // Are there days before today this week?
+                const isFirstPastDay = !isSaturday && hasPastDays && index === daysAfterToday;
+                
+                return (
+                  <div key={day}>
+                    {isFirstPastDay && (
+                      <div className="flex items-center gap-3 my-4">
+                        <div className="flex-1 h-px bg-border" />
+                        <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                          Earlier This Week
+                        </span>
+                        <div className="flex-1 h-px bg-border" />
+                      </div>
+                    )}
+                    <DayAccordion
+                      day={day}
+                      routes={routesByDay[day]}
+                      dateString={dayDates[day]}
+                      onToggleComplete={(id) => {
+                        const route = routes.find(r => r.id === id);
+                        if (route) handleToggleComplete(route);
+                      }}
+                      onOpenActions={handleOpenActions}
+                      getKidColors={getKidColors}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </section>
         </>
