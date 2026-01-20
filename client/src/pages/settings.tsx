@@ -9,15 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle,
-  DialogDescription,
-  DialogFooter 
-} from "@/components/ui/dialog";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +22,8 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
+type SheetView = "list" | "form";
+
 export default function SettingsPage() {
   const { toast } = useToast();
   const { theme, setTheme, resolvedTheme } = useTheme();
@@ -39,9 +33,9 @@ export default function SettingsPage() {
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
   
-  const [kidDialogOpen, setKidDialogOpen] = useState(false);
-  const [driverDialogOpen, setDriverDialogOpen] = useState(false);
-  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  const [kidsView, setKidsView] = useState<SheetView>("list");
+  const [driversView, setDriversView] = useState<SheetView>("list");
+  const [addressesView, setAddressesView] = useState<SheetView>("list");
   
   const [editingKid, setEditingKid] = useState<Kid | null>(null);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
@@ -80,6 +74,24 @@ export default function SettingsPage() {
     }
   }, [pricing]);
 
+  useEffect(() => {
+    if (!kidsSheetOpen) {
+      setTimeout(() => setKidsView("list"), 300);
+    }
+  }, [kidsSheetOpen]);
+
+  useEffect(() => {
+    if (!driversSheetOpen) {
+      setTimeout(() => setDriversView("list"), 300);
+    }
+  }, [driversSheetOpen]);
+
+  useEffect(() => {
+    if (!addressesSheetOpen) {
+      setTimeout(() => setAddressesView("list"), 300);
+    }
+  }, [addressesSheetOpen]);
+
   const createKidMutation = useMutation({
     mutationFn: async (kid: InsertKid) => {
       const res = await apiRequest("POST", "/api/kids", kid);
@@ -87,7 +99,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
-      setKidDialogOpen(false);
+      setKidsView("list");
       resetKidForm();
       toast({ title: "Kid added successfully" });
     },
@@ -100,7 +112,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
-      setKidDialogOpen(false);
+      setKidsView("list");
       resetKidForm();
       toast({ title: "Kid updated successfully" });
     },
@@ -123,7 +135,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      setDriverDialogOpen(false);
+      setDriversView("list");
       resetDriverForm();
       toast({ title: "Driver added successfully" });
     },
@@ -136,7 +148,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      setDriverDialogOpen(false);
+      setDriversView("list");
       resetDriverForm();
       toast({ title: "Driver updated successfully" });
     },
@@ -159,7 +171,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
-      setAddressDialogOpen(false);
+      setAddressesView("list");
       resetAddressForm();
       toast({ title: "Address added successfully" });
     },
@@ -172,7 +184,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
-      setAddressDialogOpen(false);
+      setAddressesView("list");
       resetAddressForm();
       toast({ title: "Address updated successfully" });
     },
@@ -242,31 +254,31 @@ export default function SettingsPage() {
   const openAddKid = () => {
     resetKidForm();
     setKidColor(KID_COLORS[kids.length % KID_COLORS.length] || KID_COLORS[0]);
-    setKidDialogOpen(true);
+    setKidsView("form");
   };
 
   const openEditKid = (kid: Kid) => {
     setEditingKid(kid);
     setKidName(kid.name);
     setKidColor(kid.color);
-    setKidDialogOpen(true);
+    setKidsView("form");
   };
 
   const openAddDriver = () => {
     resetDriverForm();
-    setDriverDialogOpen(true);
+    setDriversView("form");
   };
 
   const openEditDriver = (driver: Driver) => {
     setEditingDriver(driver);
     setDriverName(driver.name);
     setDriverPhone(driver.phone);
-    setDriverDialogOpen(true);
+    setDriversView("form");
   };
 
   const openAddAddress = () => {
     resetAddressForm();
-    setAddressDialogOpen(true);
+    setAddressesView("form");
   };
 
   const openEditAddress = (address: Address) => {
@@ -274,7 +286,7 @@ export default function SettingsPage() {
     setAddressName(address.name);
     setAddressValue(address.address);
     setAddressIcon(address.icon);
-    setAddressDialogOpen(true);
+    setAddressesView("form");
   };
 
   const handleSaveKid = () => {
@@ -331,6 +343,21 @@ export default function SettingsPage() {
   const getThemeLabel = () => {
     if (theme === "auto") return `Auto (${resolvedTheme})`;
     return theme === "dark" ? "Dark" : "Light";
+  };
+
+  const handleKidsBack = () => {
+    resetKidForm();
+    setKidsView("list");
+  };
+
+  const handleDriversBack = () => {
+    resetDriverForm();
+    setDriversView("list");
+  };
+
+  const handleAddressesBack = () => {
+    resetAddressForm();
+    setAddressesView("list");
   };
 
   return (
@@ -530,393 +557,461 @@ export default function SettingsPage() {
       </div>
 
       <Sheet open={kidsSheetOpen} onOpenChange={setKidsSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
-            <div className="flex items-center justify-between gap-4">
-              <SheetDescription className="text-left flex-1">Add and manage kids for your routes</SheetDescription>
-              <Button onClick={openAddKid} size="sm" className="shrink-0" data-testid="button-add-kid">
-                <Plus className="h-4 w-4 mr-2" />
-                Add
-              </Button>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
-            {kids.length === 0 ? (
-              <div className="text-center py-12">
-                <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">No kids added yet</p>
-                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+          <div className="relative flex-1 overflow-hidden">
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                kidsView === "list" 
+                  ? "translate-x-0 opacity-100" 
+                  : "-translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
+                <div className="flex items-center justify-between gap-4">
+                  <SheetDescription className="text-left flex-1">Add and manage kids for your routes</SheetDescription>
+                  <Button onClick={openAddKid} size="sm" className="shrink-0" data-testid="button-add-kid">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add
+                  </Button>
+                </div>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+                {kids.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground">No kids added yet</p>
+                    <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+                  </div>
+                ) : (
+                  kids.map((kid) => (
+                    <Card key={kid.id} className="p-4 flex items-center justify-between" data-testid={`card-kid-${kid.id}`}>
+                      <div className="flex items-center gap-3">
+                        <div 
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
+                          style={{ backgroundColor: kid.color }}
+                        >
+                          {kid.name.charAt(0).toUpperCase()}
+                        </div>
+                        <span className="font-medium">{kid.name}</span>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => openEditKid(kid)} data-testid={`button-edit-kid-${kid.id}`}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => deleteKidMutation.mutate(kid.id)} data-testid={`button-delete-kid-${kid.id}`}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))
+                )}
               </div>
-            ) : (
-              kids.map((kid) => (
-                <Card key={kid.id} className="p-4 flex items-center justify-between" data-testid={`card-kid-${kid.id}`}>
-                  <div className="flex items-center gap-3">
-                    <div 
-                      className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
-                      style={{ backgroundColor: kid.color }}
-                    >
-                      {kid.name.charAt(0).toUpperCase()}
+            </div>
+
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                kidsView === "form" 
+                  ? "translate-x-0 opacity-100" 
+                  : "translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={handleKidsBack} data-testid="button-back-kids">
+                    <ChevronLeft className="h-5 w-5" />
+                  </Button>
+                  <SheetTitle className="text-left">{editingKid ? "Edit Kid" : "Add Kid"}</SheetTitle>
+                </div>
+                <SheetDescription className="text-left">
+                  {editingKid ? "Update the kid's information" : "Add a new kid to quickly select when creating routes"}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto pb-8">
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="kidName">Name</Label>
+                    <Input
+                      id="kidName"
+                      value={kidName}
+                      onChange={(e) => setKidName(e.target.value)}
+                      placeholder="Enter kid's name"
+                      className="h-12"
+                      data-testid="input-kid-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Color</Label>
+                    <div className="flex gap-2 flex-wrap items-center">
+                      {KID_COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          className={`w-10 h-10 rounded-full transition-all ${
+                            kidColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                          }`}
+                          style={{ backgroundColor: color }}
+                          onClick={() => setKidColor(color)}
+                          data-testid={`color-${color}`}
+                        />
+                      ))}
+                      <div className="relative">
+                        <input
+                          type="color"
+                          value={kidColor}
+                          onChange={(e) => setKidColor(e.target.value)}
+                          className="absolute inset-0 w-10 h-10 opacity-0 cursor-pointer"
+                          data-testid="color-picker"
+                        />
+                        <div 
+                          className={`w-10 h-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center transition-all ${
+                            !KID_COLORS.includes(kidColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                          }`}
+                          style={{ backgroundColor: !KID_COLORS.includes(kidColor) ? kidColor : 'transparent' }}
+                        >
+                          {KID_COLORS.includes(kidColor) && <span className="text-xs text-muted-foreground">+</span>}
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-medium">{kid.name}</span>
+                    {!KID_COLORS.includes(kidColor) && (
+                      <p className="text-xs text-muted-foreground">Custom color: {kidColor}</p>
+                    )}
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => openEditKid(kid)} data-testid={`button-edit-kid-${kid.id}`}>
-                      <Pencil className="h-4 w-4" />
+                  <div className="flex gap-3 pt-4">
+                    <Button variant="outline" onClick={handleKidsBack} className="flex-1 h-12" data-testid="button-cancel-kid">
+                      Cancel
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteKidMutation.mutate(kid.id)} data-testid={`button-delete-kid-${kid.id}`}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                    <Button 
+                      onClick={handleSaveKid} 
+                      className="flex-1 h-12"
+                      disabled={!kidName.trim() || createKidMutation.isPending || updateKidMutation.isPending}
+                      data-testid="button-save-kid"
+                    >
+                      {createKidMutation.isPending || updateKidMutation.isPending ? "Saving..." : "Save"}
                     </Button>
                   </div>
-                </Card>
-              ))
-            )}
+                </div>
+              </div>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
-            <div className="flex items-center justify-between gap-4">
-              <SheetDescription className="text-left flex-1">Add and manage drivers for your routes</SheetDescription>
-              <Button onClick={openAddDriver} size="sm" className="shrink-0" data-testid="button-add-driver">
-                <Plus className="h-4 w-4 mr-2" />
-                Add
-              </Button>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
-            {drivers.length === 0 ? (
-              <div className="text-center py-12">
-                <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">No drivers added yet</p>
-                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+          <div className="relative flex-1 overflow-hidden">
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                driversView === "list" 
+                  ? "translate-x-0 opacity-100" 
+                  : "-translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
+                <div className="flex items-center justify-between gap-4">
+                  <SheetDescription className="text-left flex-1">Add and manage drivers for your routes</SheetDescription>
+                  <Button onClick={openAddDriver} size="sm" className="shrink-0" data-testid="button-add-driver">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add
+                  </Button>
+                </div>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+                {drivers.length === 0 ? (
+                  <div className="text-center py-12">
+                    <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground">No drivers added yet</p>
+                    <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+                  </div>
+                ) : (
+                  drivers.map((driver) => (
+                    <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                          <Car className="h-5 w-5 text-primary" />
+                        </div>
+                        <div>
+                          <span className="font-medium block">{driver.name}</span>
+                          {driver.phone && (
+                            <span className="text-sm text-muted-foreground flex items-center gap-1">
+                              <Phone className="h-3 w-3" />
+                              {driver.phone}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => openEditDriver(driver)} data-testid={`button-edit-driver-${driver.id}`}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => deleteDriverMutation.mutate(driver.id)} data-testid={`button-delete-driver-${driver.id}`}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))
+                )}
               </div>
-            ) : (
-              drivers.map((driver) => (
-                <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Car className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <span className="font-medium block">{driver.name}</span>
-                      {driver.phone && (
-                        <span className="text-sm text-muted-foreground flex items-center gap-1">
-                          <Phone className="h-3 w-3" />
-                          {driver.phone}
-                        </span>
-                      )}
-                    </div>
+            </div>
+
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                driversView === "form" 
+                  ? "translate-x-0 opacity-100" 
+                  : "translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={handleDriversBack} data-testid="button-back-drivers">
+                    <ChevronLeft className="h-5 w-5" />
+                  </Button>
+                  <SheetTitle className="text-left">{editingDriver ? "Edit Driver" : "Add Driver"}</SheetTitle>
+                </div>
+                <SheetDescription className="text-left">
+                  {editingDriver ? "Update the driver's information" : "Add a new driver to assign to routes"}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto pb-8">
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="driverName">Name</Label>
+                    <Input
+                      id="driverName"
+                      value={driverName}
+                      onChange={(e) => setDriverName(e.target.value)}
+                      placeholder="Enter driver's name"
+                      className="h-12"
+                      data-testid="input-driver-name"
+                    />
                   </div>
-                  <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" onClick={() => openEditDriver(driver)} data-testid={`button-edit-driver-${driver.id}`}>
-                      <Pencil className="h-4 w-4" />
+                  <div className="space-y-2">
+                    <Label htmlFor="driverPhone">Phone (optional)</Label>
+                    <Input
+                      id="driverPhone"
+                      type="tel"
+                      value={driverPhone}
+                      onChange={(e) => setDriverPhone(e.target.value)}
+                      placeholder="Enter phone number"
+                      className="h-12"
+                      data-testid="input-driver-phone"
+                    />
+                  </div>
+                  <div className="flex gap-3 pt-4">
+                    <Button variant="outline" onClick={handleDriversBack} className="flex-1 h-12" data-testid="button-cancel-driver">
+                      Cancel
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteDriverMutation.mutate(driver.id)} data-testid={`button-delete-driver-${driver.id}`}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                    <Button 
+                      onClick={handleSaveDriver}
+                      className="flex-1 h-12"
+                      disabled={!driverName.trim() || createDriverMutation.isPending || updateDriverMutation.isPending}
+                      data-testid="button-save-driver"
+                    >
+                      {createDriverMutation.isPending || updateDriverMutation.isPending ? "Saving..." : "Save"}
                     </Button>
                   </div>
-                </Card>
-              ))
-            )}
+                </div>
+              </div>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
-            <div className="flex items-center justify-between gap-4">
-              <SheetDescription className="text-left flex-1">Save addresses for quick selection</SheetDescription>
-              <Button onClick={openAddAddress} size="sm" className="shrink-0" data-testid="button-add-address">
-                <Plus className="h-4 w-4 mr-2" />
-                Add
-              </Button>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
-            {savedAddresses.length === 0 ? (
-              <div className="text-center py-12">
-                <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                <p className="text-muted-foreground">No addresses saved yet</p>
-                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+          <div className="relative flex-1 overflow-hidden">
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                addressesView === "list" 
+                  ? "translate-x-0 opacity-100" 
+                  : "-translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
+                <div className="flex items-center justify-between gap-4">
+                  <SheetDescription className="text-left flex-1">Save addresses for quick selection</SheetDescription>
+                  <Button onClick={openAddAddress} size="sm" className="shrink-0" data-testid="button-add-address">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add
+                  </Button>
+                </div>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto space-y-3 pb-8">
+                {savedAddresses.length === 0 ? (
+                  <div className="text-center py-12">
+                    <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground">No addresses saved yet</p>
+                    <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+                  </div>
+                ) : (
+                  savedAddresses.map((addr) => (
+                    <Card key={addr.id} className="p-4 flex items-center justify-between" data-testid={`card-address-${addr.id}`}>
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                          {getAddressIcon(addr.icon)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <span className="font-medium block">{addr.name}</span>
+                          <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
+                        </div>
+                      </div>
+                      <div className="flex gap-1 shrink-0">
+                        <Button variant="ghost" size="icon" onClick={() => openEditAddress(addr)} data-testid={`button-edit-address-${addr.id}`}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" onClick={() => deleteAddressMutation.mutate(addr.id)} data-testid={`button-delete-address-${addr.id}`}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </Card>
+                  ))
+                )}
               </div>
-            ) : (
-              savedAddresses.map((addr) => (
-                <Card key={addr.id} className="p-4 flex items-center justify-between" data-testid={`card-address-${addr.id}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                      {getAddressIcon(addr.icon)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="font-medium block">{addr.name}</span>
-                      <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
+            </div>
+
+            <div 
+              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
+                addressesView === "form" 
+                  ? "translate-x-0 opacity-100" 
+                  : "translate-x-full opacity-0 pointer-events-none"
+              }`}
+            >
+              <SheetHeader className="pb-4 shrink-0">
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" size="icon" onClick={handleAddressesBack} data-testid="button-back-addresses">
+                    <ChevronLeft className="h-5 w-5" />
+                  </Button>
+                  <SheetTitle className="text-left">{editingAddress ? "Edit Address" : "Add Address"}</SheetTitle>
+                </div>
+                <SheetDescription className="text-left">
+                  {editingAddress ? "Update the address details" : "Save an address to quickly select when creating routes"}
+                </SheetDescription>
+              </SheetHeader>
+              <div className="flex-1 overflow-y-auto pb-8">
+                <div className="space-y-6">
+                  <div className="space-y-2">
+                    <Label htmlFor="addressName">Name</Label>
+                    <Input
+                      id="addressName"
+                      value={addressName}
+                      onChange={(e) => setAddressName(e.target.value)}
+                      placeholder="e.g. Home, School, Synagogue"
+                      className="h-12"
+                      data-testid="input-address-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="addressValue">Address</Label>
+                    <Input
+                      id="addressValue"
+                      value={addressValue}
+                      onChange={(e) => setAddressValue(e.target.value)}
+                      placeholder="Enter full address"
+                      className="h-12"
+                      data-testid="input-address-value"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Icon</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {ADDRESS_ICONS.map((iconOption) => (
+                        <button
+                          key={iconOption.id}
+                          type="button"
+                          className={`flex items-center gap-2 p-3 rounded-lg border transition-all ${
+                            addressIcon === iconOption.id 
+                              ? "border-primary bg-primary/10 text-primary" 
+                              : "border-border hover:border-primary/50"
+                          }`}
+                          onClick={() => setAddressIcon(iconOption.id)}
+                          data-testid={`icon-${iconOption.id}`}
+                        >
+                          {getAddressIcon(iconOption.id)}
+                          <span className="text-sm">{iconOption.label}</span>
+                        </button>
+                      ))}
                     </div>
                   </div>
-                  <div className="flex gap-1 shrink-0">
-                    <Button variant="ghost" size="icon" onClick={() => openEditAddress(addr)} data-testid={`button-edit-address-${addr.id}`}>
-                      <Pencil className="h-4 w-4" />
+                  <div className="flex gap-3 pt-4">
+                    <Button variant="outline" onClick={handleAddressesBack} className="flex-1 h-12" data-testid="button-cancel-address">
+                      Cancel
                     </Button>
-                    <Button variant="ghost" size="icon" onClick={() => deleteAddressMutation.mutate(addr.id)} data-testid={`button-delete-address-${addr.id}`}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
+                    <Button 
+                      onClick={handleSaveAddress}
+                      className="flex-1 h-12"
+                      disabled={!addressName.trim() || !addressValue.trim() || createAddressMutation.isPending || updateAddressMutation.isPending}
+                      data-testid="button-save-address"
+                    >
+                      {createAddressMutation.isPending || updateAddressMutation.isPending ? "Saving..." : "Save"}
                     </Button>
                   </div>
-                </Card>
-              ))
-            )}
+                </div>
+              </div>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={pricingSheetOpen} onOpenChange={setPricingSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl">
-          <SheetHeader className="pb-4">
+        <SheetContent side="bottom" className="rounded-t-3xl flex flex-col max-h-[85vh]">
+          <SheetHeader className="pb-4 shrink-0">
             <SheetTitle className="pr-8 text-left">Pricing Settings</SheetTitle>
             <SheetDescription className="text-left">Configure rates for recurring and one-time routes</SheetDescription>
           </SheetHeader>
-          <div className="space-y-6 pb-8">
-            <div className="space-y-2">
-              <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
-              <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="weeklyRate"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-9 h-12"
-                  value={weeklyRate}
-                  onChange={(e) => setWeeklyRate(e.target.value)}
-                  placeholder="0.00"
-                  data-testid="input-weekly-rate"
-                />
+          <div className="flex-1 overflow-y-auto pb-8">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="weeklyRate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-9 h-12"
+                    value={weeklyRate}
+                    onChange={(e) => setWeeklyRate(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="input-weekly-rate"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Amount charged per week for recurring routes</p>
               </div>
-              <p className="text-sm text-muted-foreground">Amount charged per week for recurring routes</p>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="hourlyRate">Hourly Rate (One-Time Routes)</Label>
-              <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="hourlyRate"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-9 h-12"
-                  value={hourlyRate}
-                  onChange={(e) => setHourlyRate(e.target.value)}
-                  placeholder="0.00"
-                  data-testid="input-hourly-rate"
-                />
+              <div className="space-y-2">
+                <Label htmlFor="hourlyRate">Hourly Rate (One-Time Routes)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="hourlyRate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-9 h-12"
+                    value={hourlyRate}
+                    onChange={(e) => setHourlyRate(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="input-hourly-rate"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Amount charged per hour for one-time routes with timer</p>
               </div>
-              <p className="text-sm text-muted-foreground">Amount charged per hour for one-time routes with timer</p>
-            </div>
 
-            <Button 
-              onClick={handleSavePricing} 
-              className="w-full h-12"
-              disabled={updatePricingMutation.isPending}
-              data-testid="button-save-pricing"
-            >
-              {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
-            </Button>
+              <Button 
+                onClick={handleSavePricing} 
+                className="w-full h-12"
+                disabled={updatePricingMutation.isPending}
+                data-testid="button-save-pricing"
+              >
+                {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
+              </Button>
+            </div>
           </div>
         </SheetContent>
       </Sheet>
-
-      <Dialog open={kidDialogOpen} onOpenChange={setKidDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingKid ? "Edit Kid" : "Add Kid"}</DialogTitle>
-            <DialogDescription>
-              {editingKid ? "Update the kid's information" : "Add a new kid to quickly select when creating routes"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="kidName">Name</Label>
-              <Input
-                id="kidName"
-                value={kidName}
-                onChange={(e) => setKidName(e.target.value)}
-                placeholder="Enter kid's name"
-                className="h-12"
-                data-testid="input-kid-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Color</Label>
-              <div className="flex gap-2 flex-wrap items-center">
-                {KID_COLORS.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    className={`w-10 h-10 rounded-full transition-all ${
-                      kidColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
-                    }`}
-                    style={{ backgroundColor: color }}
-                    onClick={() => setKidColor(color)}
-                    data-testid={`color-${color}`}
-                  />
-                ))}
-                <div className="relative">
-                  <input
-                    type="color"
-                    value={kidColor}
-                    onChange={(e) => setKidColor(e.target.value)}
-                    className="absolute inset-0 w-10 h-10 opacity-0 cursor-pointer"
-                    data-testid="color-picker"
-                  />
-                  <div 
-                    className={`w-10 h-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center transition-all ${
-                      !KID_COLORS.includes(kidColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
-                    }`}
-                    style={{ backgroundColor: !KID_COLORS.includes(kidColor) ? kidColor : 'transparent' }}
-                  >
-                    {KID_COLORS.includes(kidColor) && <span className="text-xs text-muted-foreground">+</span>}
-                  </div>
-                </div>
-              </div>
-              {!KID_COLORS.includes(kidColor) && (
-                <p className="text-xs text-muted-foreground">Custom color: {kidColor}</p>
-              )}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setKidDialogOpen(false)} data-testid="button-cancel-kid">
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSaveKid} 
-              disabled={!kidName.trim() || createKidMutation.isPending || updateKidMutation.isPending}
-              data-testid="button-save-kid"
-            >
-              {createKidMutation.isPending || updateKidMutation.isPending ? "Saving..." : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={driverDialogOpen} onOpenChange={setDriverDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingDriver ? "Edit Driver" : "Add Driver"}</DialogTitle>
-            <DialogDescription>
-              {editingDriver ? "Update the driver's information" : "Add a new driver to assign to routes"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="driverName">Name</Label>
-              <Input
-                id="driverName"
-                value={driverName}
-                onChange={(e) => setDriverName(e.target.value)}
-                placeholder="Enter driver's name"
-                className="h-12"
-                data-testid="input-driver-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="driverPhone">Phone (optional)</Label>
-              <Input
-                id="driverPhone"
-                type="tel"
-                value={driverPhone}
-                onChange={(e) => setDriverPhone(e.target.value)}
-                placeholder="Enter phone number"
-                className="h-12"
-                data-testid="input-driver-phone"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDriverDialogOpen(false)} data-testid="button-cancel-driver">
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSaveDriver}
-              disabled={!driverName.trim() || createDriverMutation.isPending || updateDriverMutation.isPending}
-              data-testid="button-save-driver"
-            >
-              {createDriverMutation.isPending || updateDriverMutation.isPending ? "Saving..." : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={addressDialogOpen} onOpenChange={setAddressDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{editingAddress ? "Edit Address" : "Add Address"}</DialogTitle>
-            <DialogDescription>
-              {editingAddress ? "Update the address details" : "Save an address to quickly select when creating routes"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="addressName">Name</Label>
-              <Input
-                id="addressName"
-                value={addressName}
-                onChange={(e) => setAddressName(e.target.value)}
-                placeholder="e.g. Home, School, Synagogue"
-                className="h-12"
-                data-testid="input-address-name"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="addressValue">Address</Label>
-              <Input
-                id="addressValue"
-                value={addressValue}
-                onChange={(e) => setAddressValue(e.target.value)}
-                placeholder="Enter full address"
-                className="h-12"
-                data-testid="input-address-value"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Icon</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {ADDRESS_ICONS.map((iconOption) => (
-                  <button
-                    key={iconOption.id}
-                    type="button"
-                    className={`flex items-center gap-2 p-3 rounded-lg border transition-all ${
-                      addressIcon === iconOption.id 
-                        ? "border-primary bg-primary/10 text-primary" 
-                        : "border-border hover:border-primary/50"
-                    }`}
-                    onClick={() => setAddressIcon(iconOption.id)}
-                    data-testid={`icon-${iconOption.id}`}
-                  >
-                    {getAddressIcon(iconOption.id)}
-                    <span className="text-sm">{iconOption.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setAddressDialogOpen(false)} data-testid="button-cancel-address">
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSaveAddress}
-              disabled={!addressName.trim() || !addressValue.trim() || createAddressMutation.isPending || updateAddressMutation.isPending}
-              data-testid="button-save-address"
-            >
-              {createAddressMutation.isPending || updateAddressMutation.isPending ? "Saving..." : "Save"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
