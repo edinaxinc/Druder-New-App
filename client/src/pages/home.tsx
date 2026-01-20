@@ -3,11 +3,11 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Kid } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useCreateRoute } from "@/contexts/create-route-context";
 import { TodaySection } from "@/components/today-section";
 import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
-import { Fab } from "@/components/fab";
 import { RouteCard } from "@/components/route-card";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -18,7 +18,7 @@ import { ExportSheet } from "@/components/export-sheet";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
 
 export default function Home() {
-  const [createSheetOpen, setCreateSheetOpen] = useState(false);
+  const { openCreateSheet } = useCreateRoute();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
@@ -35,21 +35,6 @@ export default function Home() {
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
-  });
-
-  const createMutation = useMutation({
-    mutationFn: async (route: InsertRoute) => {
-      const res = await apiRequest("POST", "/api/routes", route);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      setCreateSheetOpen(false);
-      toast({ title: "Route created successfully" });
-    },
-    onError: () => {
-      toast({ title: "Failed to create route", variant: "destructive" });
-    },
   });
 
   const updateMutation = useMutation({
@@ -389,19 +374,10 @@ export default function Home() {
         </>
       )}
 
-      <Fab onClick={() => setCreateSheetOpen(true)} />
-
-      <CreateRouteSheet
-        open={createSheetOpen}
-        onOpenChange={setCreateSheetOpen}
-        onSubmit={(route) => createMutation.mutate(route)}
-        isPending={createMutation.isPending}
-      />
-
       <CreateRouteSheet
         open={editSheetOpen}
         onOpenChange={setEditSheetOpen}
-        onSubmit={(route) => createMutation.mutate(route)}
+        onSubmit={() => {}}
         isPending={updateMutation.isPending}
         editingRoute={selectedRoute}
         onUpdateRoute={(id, route) => updateMutation.mutate({ id, route })}

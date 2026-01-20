@@ -5,6 +5,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { BottomNavbar } from "@/components/bottom-navbar";
+import { Fab } from "@/components/fab";
+import { CreateRouteProvider, useCreateRoute } from "@/contexts/create-route-context";
+import { GlobalCreateRouteSheet } from "@/components/global-create-route-sheet";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
@@ -21,16 +24,30 @@ function Router() {
   );
 }
 
+function AppContent() {
+  const { openCreateSheet } = useCreateRoute();
+
+  return (
+    <>
+      <div className="min-h-screen" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 80px)" }}>
+        <Router />
+      </div>
+      <Fab onClick={openCreateSheet} />
+      <BottomNavbar onAddRoute={openCreateSheet} />
+      <GlobalCreateRouteSheet />
+      <Toaster />
+    </>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <TooltipProvider>
-          <div className="min-h-screen" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 80px)" }}>
-            <Router />
-          </div>
-          <BottomNavbar />
-          <Toaster />
+          <CreateRouteProvider>
+            <AppContent />
+          </CreateRouteProvider>
         </TooltipProvider>
       </ThemeProvider>
     </QueryClientProvider>
