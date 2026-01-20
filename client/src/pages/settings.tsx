@@ -76,19 +76,22 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!kidsSheetOpen) {
-      setTimeout(() => setKidsView("list"), 300);
+      const timer = setTimeout(() => setKidsView("list"), 300);
+      return () => clearTimeout(timer);
     }
   }, [kidsSheetOpen]);
 
   useEffect(() => {
     if (!driversSheetOpen) {
-      setTimeout(() => setDriversView("list"), 300);
+      const timer = setTimeout(() => setDriversView("list"), 300);
+      return () => clearTimeout(timer);
     }
   }, [driversSheetOpen]);
 
   useEffect(() => {
     if (!addressesSheetOpen) {
-      setTimeout(() => setAddressesView("list"), 300);
+      const timer = setTimeout(() => setAddressesView("list"), 300);
+      return () => clearTimeout(timer);
     }
   }, [addressesSheetOpen]);
 
@@ -565,6 +568,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={kidsView !== "list"}
+              inert={kidsView !== "list" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
@@ -615,6 +620,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={kidsView !== "form"}
+              inert={kidsView !== "form" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -647,6 +654,7 @@ export default function SettingsPage() {
                         <button
                           key={color}
                           type="button"
+                          aria-label={`Select color ${color}`}
                           className={`w-10 h-10 rounded-full transition-all ${
                             kidColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
                           }`}
@@ -706,6 +714,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={driversView !== "list"}
+              inert={driversView !== "list" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
@@ -761,6 +771,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={driversView !== "form"}
+              inert={driversView !== "form" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
@@ -827,6 +839,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={addressesView !== "list"}
+              inert={addressesView !== "list" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
@@ -877,6 +891,8 @@ export default function SettingsPage() {
                   ? "translate-x-0 opacity-100" 
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
+              aria-hidden={addressesView !== "form"}
+              inert={addressesView !== "form" ? true : undefined}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
