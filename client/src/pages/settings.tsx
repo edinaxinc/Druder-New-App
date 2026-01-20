@@ -4,11 +4,11 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
 import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS } from "@shared/schema";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { 
   Dialog, 
   DialogContent, 
@@ -17,7 +17,7 @@ import {
   DialogDescription,
   DialogFooter 
 } from "@/components/ui/dialog";
-import { Settings, Users, Car, DollarSign, Plus, Pencil, Trash2, ArrowLeft, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,23 +29,30 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Link } from "wouter";
 
 export default function SettingsPage() {
   const { toast } = useToast();
   const { theme, setTheme, resolvedTheme } = useTheme();
+  
+  const [kidsSheetOpen, setKidsSheetOpen] = useState(false);
+  const [driversSheetOpen, setDriversSheetOpen] = useState(false);
+  const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
+  const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
+  
   const [kidDialogOpen, setKidDialogOpen] = useState(false);
   const [driverDialogOpen, setDriverDialogOpen] = useState(false);
+  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
+  
   const [editingKid, setEditingKid] = useState<Kid | null>(null);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
+  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  
   const [kidName, setKidName] = useState("");
   const [kidColor, setKidColor] = useState(KID_COLORS[0]);
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
   const [weeklyRate, setWeeklyRate] = useState("0");
   const [hourlyRate, setHourlyRate] = useState("0");
-  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
-  const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   const [addressName, setAddressName] = useState("");
   const [addressValue, setAddressValue] = useState("");
   const [addressIcon, setAddressIcon] = useState("other");
@@ -66,7 +73,6 @@ export default function SettingsPage() {
     queryKey: ["/api/addresses"],
   });
 
-  // Sync pricing data from server to local state
   useEffect(() => {
     if (pricing) {
       setWeeklyRate(pricing.weeklyRate.toString());
@@ -189,6 +195,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
+      setPricingSheetOpen(false);
       toast({ title: "Pricing updated successfully" });
     },
   });
@@ -321,62 +328,228 @@ export default function SettingsPage() {
     });
   };
 
+  const getThemeLabel = () => {
+    if (theme === "auto") return `Auto (${resolvedTheme})`;
+    return theme === "dark" ? "Dark" : "Light";
+  };
+
   return (
-    <div className="min-h-screen bg-background p-4 pb-24">
-      <header className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Link href="/">
-            <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-back">
-              <ArrowLeft className="h-6 w-6" />
-            </Button>
-          </Link>
-          <Settings className="h-6 w-6 text-primary" />
+    <div className="min-h-screen bg-background pb-24">
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
+        <div className="px-4 py-4">
           <h1 className="text-2xl font-bold" data-testid="text-settings-title">Settings</h1>
         </div>
       </header>
 
-      <Tabs defaultValue="kids" className="w-full">
-        <TabsList className="grid w-full grid-cols-5 mb-6">
-          <TabsTrigger value="kids" className="flex items-center gap-2" data-testid="tab-kids">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Kids</span>
-          </TabsTrigger>
-          <TabsTrigger value="drivers" className="flex items-center gap-2" data-testid="tab-drivers">
-            <Car className="h-4 w-4" />
-            <span className="hidden sm:inline">Drivers</span>
-          </TabsTrigger>
-          <TabsTrigger value="addresses" className="flex items-center gap-2" data-testid="tab-addresses">
-            <MapPin className="h-4 w-4" />
-            <span className="hidden sm:inline">Addresses</span>
-          </TabsTrigger>
-          <TabsTrigger value="pricing" className="flex items-center gap-2" data-testid="tab-pricing">
-            <DollarSign className="h-4 w-4" />
-            <span className="hidden sm:inline">Pricing</span>
-          </TabsTrigger>
-          <TabsTrigger value="appearance" className="flex items-center gap-2" data-testid="tab-appearance">
-            <Sun className="h-4 w-4" />
-            <span className="hidden sm:inline">Theme</span>
-          </TabsTrigger>
-        </TabsList>
+      <div className="p-4 space-y-6">
+        <section>
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+            Manage
+          </h2>
+          <Card className="divide-y divide-border">
+            <button
+              onClick={() => setKidsSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-kids"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center">
+                  <Users className="h-5 w-5 text-blue-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Kids</p>
+                  <p className="text-sm text-muted-foreground">
+                    {kids.length === 0 ? "No kids added" : `${kids.length} kid${kids.length !== 1 ? "s" : ""}`}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
 
-        <TabsContent value="kids" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold">Manage Kids</h2>
-            <Button onClick={openAddKid} size="sm" data-testid="button-add-kid">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Kid
-            </Button>
-          </div>
+            <button
+              onClick={() => setDriversSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-drivers"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center">
+                  <Car className="h-5 w-5 text-green-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Drivers</p>
+                  <p className="text-sm text-muted-foreground">
+                    {drivers.length === 0 ? "No drivers added" : `${drivers.length} driver${drivers.length !== 1 ? "s" : ""}`}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
 
-          {kids.length === 0 ? (
-            <Card className="p-8 text-center">
-              <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No kids added yet</p>
-              <p className="text-sm text-muted-foreground/70">Add kids to quickly select them when creating routes</p>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {kids.map((kid) => (
+            <button
+              onClick={() => setAddressesSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-addresses"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center">
+                  <MapPin className="h-5 w-5 text-orange-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Saved Addresses</p>
+                  <p className="text-sm text-muted-foreground">
+                    {savedAddresses.length === 0 ? "No addresses saved" : `${savedAddresses.length} address${savedAddresses.length !== 1 ? "es" : ""}`}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+
+            <button
+              onClick={() => setPricingSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-pricing"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+                  <DollarSign className="h-5 w-5 text-emerald-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Pricing</p>
+                  <p className="text-sm text-muted-foreground">
+                    ${pricing?.weeklyRate || 0}/week, ${pricing?.hourlyRate || 0}/hr
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+          </Card>
+        </section>
+
+        <section>
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+            Appearance
+          </h2>
+          <Card className="p-4">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                {theme === "dark" ? <Moon className="h-5 w-5 text-purple-500" /> : <Sun className="h-5 w-5 text-purple-500" />}
+              </div>
+              <div>
+                <p className="font-medium">Theme</p>
+                <p className="text-sm text-muted-foreground">{getThemeLabel()}</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                  theme === "light" 
+                    ? "border-primary bg-primary/10" 
+                    : "border-border hover:border-primary/50"
+                }`}
+                onClick={() => setTheme("light")}
+                data-testid="theme-light"
+              >
+                <Sun className="h-5 w-5" />
+                <span className="text-xs font-medium">Light</span>
+              </button>
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                  theme === "dark" 
+                    ? "border-primary bg-primary/10" 
+                    : "border-border hover:border-primary/50"
+                }`}
+                onClick={() => setTheme("dark")}
+                data-testid="theme-dark"
+              >
+                <Moon className="h-5 w-5" />
+                <span className="text-xs font-medium">Dark</span>
+              </button>
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
+                  theme === "auto" 
+                    ? "border-primary bg-primary/10" 
+                    : "border-border hover:border-primary/50"
+                }`}
+                onClick={() => setTheme("auto")}
+                data-testid="theme-auto"
+              >
+                <Monitor className="h-5 w-5" />
+                <span className="text-xs font-medium">Auto</span>
+              </button>
+            </div>
+          </Card>
+        </section>
+
+        <section>
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+            Danger Zone
+          </h2>
+          <Card className="p-4 border-destructive/30">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
+                  <AlertTriangle className="h-5 w-5 text-destructive" />
+                </div>
+                <div>
+                  <p className="font-medium">Reset All Data</p>
+                  <p className="text-sm text-muted-foreground">Delete everything</p>
+                </div>
+              </div>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" data-testid="button-reset-all">
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      This will permanently delete all your data including kids, drivers, routes, pricing settings, and ride history. This action cannot be undone.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={() => resetAllMutation.mutate()}
+                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      disabled={resetAllMutation.isPending}
+                      data-testid="button-confirm-reset"
+                    >
+                      {resetAllMutation.isPending ? "Resetting..." : "Yes, Delete Everything"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </Card>
+        </section>
+      </div>
+
+      <Sheet open={kidsSheetOpen} onOpenChange={setKidsSheetOpen}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
+          <SheetHeader className="pb-4">
+            <SheetTitle className="flex items-center justify-between">
+              <span>Manage Kids</span>
+              <Button onClick={openAddKid} size="sm" data-testid="button-add-kid">
+                <Plus className="h-4 w-4 mr-2" />
+                Add
+              </Button>
+            </SheetTitle>
+            <SheetDescription>Add and manage kids for your routes</SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
+            {kids.length === 0 ? (
+              <div className="text-center py-12">
+                <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">No kids added yet</p>
+                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+              </div>
+            ) : (
+              kids.map((kid) => (
                 <Card key={kid.id} className="p-4 flex items-center justify-between" data-testid={`card-kid-${kid.id}`}>
                   <div className="flex items-center gap-3">
                     <div 
@@ -387,7 +560,7 @@ export default function SettingsPage() {
                     </div>
                     <span className="font-medium">{kid.name}</span>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={() => openEditKid(kid)} data-testid={`button-edit-kid-${kid.id}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -396,29 +569,33 @@ export default function SettingsPage() {
                     </Button>
                   </div>
                 </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="drivers" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold">Manage Drivers</h2>
-            <Button onClick={openAddDriver} size="sm" data-testid="button-add-driver">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Driver
-            </Button>
+              ))
+            )}
           </div>
+        </SheetContent>
+      </Sheet>
 
-          {drivers.length === 0 ? (
-            <Card className="p-8 text-center">
-              <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No drivers added yet</p>
-              <p className="text-sm text-muted-foreground/70">Add drivers to assign them to routes</p>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {drivers.map((driver) => (
+      <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
+          <SheetHeader className="pb-4">
+            <SheetTitle className="flex items-center justify-between">
+              <span>Manage Drivers</span>
+              <Button onClick={openAddDriver} size="sm" data-testid="button-add-driver">
+                <Plus className="h-4 w-4 mr-2" />
+                Add
+              </Button>
+            </SheetTitle>
+            <SheetDescription>Add and manage drivers for your routes</SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
+            {drivers.length === 0 ? (
+              <div className="text-center py-12">
+                <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">No drivers added yet</p>
+                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+              </div>
+            ) : (
+              drivers.map((driver) => (
                 <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -434,7 +611,7 @@ export default function SettingsPage() {
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={() => openEditDriver(driver)} data-testid={`button-edit-driver-${driver.id}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -443,40 +620,44 @@ export default function SettingsPage() {
                     </Button>
                   </div>
                 </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
-
-        <TabsContent value="addresses" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-semibold">Saved Addresses</h2>
-            <Button onClick={openAddAddress} size="sm" data-testid="button-add-address">
-              <Plus className="h-4 w-4 mr-2" />
-              Add Address
-            </Button>
+              ))
+            )}
           </div>
+        </SheetContent>
+      </Sheet>
 
-          {savedAddresses.length === 0 ? (
-            <Card className="p-8 text-center">
-              <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-              <p className="text-muted-foreground">No addresses saved yet</p>
-              <p className="text-sm text-muted-foreground/70">Save addresses to quickly select when creating routes</p>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {savedAddresses.map((addr) => (
+      <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
+          <SheetHeader className="pb-4">
+            <SheetTitle className="flex items-center justify-between">
+              <span>Saved Addresses</span>
+              <Button onClick={openAddAddress} size="sm" data-testid="button-add-address">
+                <Plus className="h-4 w-4 mr-2" />
+                Add
+              </Button>
+            </SheetTitle>
+            <SheetDescription>Save addresses for quick selection</SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto flex-1 space-y-3 pb-8">
+            {savedAddresses.length === 0 ? (
+              <div className="text-center py-12">
+                <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                <p className="text-muted-foreground">No addresses saved yet</p>
+                <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+              </div>
+            ) : (
+              savedAddresses.map((addr) => (
                 <Card key={addr.id} className="p-4 flex items-center justify-between" data-testid={`card-address-${addr.id}`}>
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
                       {getAddressIcon(addr.icon)}
                     </div>
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <span className="font-medium block">{addr.name}</span>
                       <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1 shrink-0">
                     <Button variant="ghost" size="icon" onClick={() => openEditAddress(addr)} data-testid={`button-edit-address-${addr.id}`}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -485,15 +666,19 @@ export default function SettingsPage() {
                     </Button>
                   </div>
                 </Card>
-              ))}
-            </div>
-          )}
-        </TabsContent>
+              ))
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
 
-        <TabsContent value="pricing" className="space-y-4">
-          <h2 className="text-lg font-semibold">Pricing Settings</h2>
-          
-          <Card className="p-6 space-y-6">
+      <Sheet open={pricingSheetOpen} onOpenChange={setPricingSheetOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl">
+          <SheetHeader className="pb-4">
+            <SheetTitle>Pricing Settings</SheetTitle>
+            <SheetDescription>Configure rates for recurring and one-time routes</SheetDescription>
+          </SheetHeader>
+          <div className="space-y-6 pb-8">
             <div className="space-y-2">
               <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
               <div className="relative">
@@ -540,111 +725,9 @@ export default function SettingsPage() {
             >
               {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
             </Button>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="appearance" className="space-y-4">
-          <h2 className="text-lg font-semibold">Appearance</h2>
-          <Card className="p-6 space-y-6">
-            <div className="space-y-3">
-              <Label className="text-base">Theme Mode</Label>
-              <p className="text-sm text-muted-foreground">
-                Choose how the app looks. Auto mode switches to dark at 6 PM and back to light at 6 AM.
-              </p>
-              {theme === "auto" && (
-                <p className="text-sm text-primary">
-                  Currently using {resolvedTheme} mode
-                </p>
-              )}
-              <div className="grid grid-cols-3 gap-3 mt-4">
-                <button
-                  type="button"
-                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
-                    theme === "light" 
-                      ? "border-primary bg-primary/10" 
-                      : "border-border hover:border-primary/50"
-                  }`}
-                  onClick={() => setTheme("light")}
-                  data-testid="theme-light"
-                >
-                  <Sun className="h-8 w-8" />
-                  <span className="font-medium">Light</span>
-                </button>
-                <button
-                  type="button"
-                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
-                    theme === "dark" 
-                      ? "border-primary bg-primary/10" 
-                      : "border-border hover:border-primary/50"
-                  }`}
-                  onClick={() => setTheme("dark")}
-                  data-testid="theme-dark"
-                >
-                  <Moon className="h-8 w-8" />
-                  <span className="font-medium">Dark</span>
-                </button>
-                <button
-                  type="button"
-                  className={`flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all ${
-                    theme === "auto" 
-                      ? "border-primary bg-primary/10" 
-                      : "border-border hover:border-primary/50"
-                  }`}
-                  onClick={() => setTheme("auto")}
-                  data-testid="theme-auto"
-                >
-                  <Monitor className="h-8 w-8" />
-                  <span className="font-medium">Auto</span>
-                </button>
-              </div>
-            </div>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      <section className="mt-8 pt-6 border-t">
-        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-destructive">
-          <AlertTriangle className="h-5 w-5" />
-          Danger Zone
-        </h2>
-        <Card className="p-4 border-destructive/50">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h3 className="font-medium">Reset All Data</h3>
-              <p className="text-sm text-muted-foreground">
-                Delete all kids, drivers, routes, and ride history. This cannot be undone.
-              </p>
-            </div>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" data-testid="button-reset-all">
-                  <Trash2 className="h-4 w-4 mr-2" />
-                  Reset All
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    This will permanently delete all your data including kids, drivers, routes, pricing settings, and ride history. This action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => resetAllMutation.mutate()}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                    disabled={resetAllMutation.isPending}
-                    data-testid="button-confirm-reset"
-                  >
-                    {resetAllMutation.isPending ? "Resetting..." : "Yes, Delete Everything"}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
           </div>
-        </Card>
-      </section>
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={kidDialogOpen} onOpenChange={setKidDialogOpen}>
         <DialogContent>
