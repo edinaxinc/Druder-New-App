@@ -532,7 +532,7 @@ export default function SettingsPage() {
       <Sheet open={kidsSheetOpen} onOpenChange={setKidsSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
           <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8">Manage Kids</SheetTitle>
+            <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
             <div className="flex items-center justify-between gap-4">
               <SheetDescription className="text-left flex-1">Add and manage kids for your routes</SheetDescription>
               <Button onClick={openAddKid} size="sm" className="shrink-0" data-testid="button-add-kid">
@@ -578,7 +578,7 @@ export default function SettingsPage() {
       <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
           <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8">Manage Drivers</SheetTitle>
+            <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
             <div className="flex items-center justify-between gap-4">
               <SheetDescription className="text-left flex-1">Add and manage drivers for your routes</SheetDescription>
               <Button onClick={openAddDriver} size="sm" className="shrink-0" data-testid="button-add-driver">
@@ -629,7 +629,7 @@ export default function SettingsPage() {
       <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl">
           <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8">Saved Addresses</SheetTitle>
+            <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
             <div className="flex items-center justify-between gap-4">
               <SheetDescription className="text-left flex-1">Save addresses for quick selection</SheetDescription>
               <Button onClick={openAddAddress} size="sm" className="shrink-0" data-testid="button-add-address">
@@ -675,7 +675,7 @@ export default function SettingsPage() {
       <Sheet open={pricingSheetOpen} onOpenChange={setPricingSheetOpen}>
         <SheetContent side="bottom" className="rounded-t-3xl">
           <SheetHeader className="pb-4">
-            <SheetTitle className="pr-8">Pricing Settings</SheetTitle>
+            <SheetTitle className="pr-8 text-left">Pricing Settings</SheetTitle>
             <SheetDescription className="text-left">Configure rates for recurring and one-time routes</SheetDescription>
           </SheetHeader>
           <div className="space-y-6 pb-8">
