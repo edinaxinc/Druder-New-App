@@ -29,7 +29,7 @@ function AppContent() {
 
   return (
     <>
-      <div className="min-h-screen" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 80px)" }}>
+      <div className="min-h-screen bg-background" style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "calc(env(safe-area-inset-bottom) + 80px)" }}>
         <Router />
       </div>
       <Fab onClick={openCreateSheet} />
