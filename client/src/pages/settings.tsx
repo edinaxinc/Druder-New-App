@@ -971,7 +971,11 @@ export default function SettingsPage() {
       </Sheet>
 
       <Sheet open={pricingSheetOpen} onOpenChange={setPricingSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl flex flex-col max-h-[85vh]">
+        <SheetContent 
+          side="bottom" 
+          className="rounded-t-3xl flex flex-col max-h-[85vh]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
           <SheetHeader className="pb-4 shrink-0">
             <SheetTitle className="pr-8 text-left">Pricing Settings</SheetTitle>
             <SheetDescription className="text-left">Configure rates for recurring and one-time routes</SheetDescription>
