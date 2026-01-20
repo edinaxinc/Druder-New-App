@@ -54,3 +54,27 @@ export function getOrderedDaysFromToday(): DayOfWeek[] {
   const beforeToday = DAYS_OF_WEEK.slice(0, todayIndex);
   return [...afterToday, ...beforeToday];
 }
+
+export type Platform = "ios" | "android" | "desktop";
+
+export function getPlatform(): Platform {
+  const ua = navigator.userAgent.toLowerCase();
+  
+  if (/iphone|ipad|ipod/.test(ua)) {
+    return "ios";
+  }
+  
+  if (/android/.test(ua)) {
+    return "android";
+  }
+  
+  return "desktop";
+}
+
+export function isIOS(): boolean {
+  return getPlatform() === "ios";
+}
+
+export function isAndroid(): boolean {
+  return getPlatform() === "android";
+}
