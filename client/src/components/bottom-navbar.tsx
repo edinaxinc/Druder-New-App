@@ -71,8 +71,8 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                   style={{
                     left: glassStyle.left,
                     width: glassStyle.width,
-                    top: '8px',
-                    bottom: '8px',
+                    top: '4px',
+                    bottom: '4px',
                     background: "linear-gradient(180deg, hsl(var(--primary) / 0.20) 0%, hsl(var(--primary) / 0.10) 100%)",
                     boxShadow: `
                       inset 0 1px 2px rgba(255,255,255,0.5),
