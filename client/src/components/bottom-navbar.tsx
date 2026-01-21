@@ -67,7 +67,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
             >
               <div className="relative flex items-center">
                 <div 
-                  className="absolute rounded-[20px] pointer-events-none"
+                  className="absolute rounded-[26px] pointer-events-none"
                   style={{
                     left: glassStyle.left,
                     width: glassStyle.width,
