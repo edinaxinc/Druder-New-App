@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { RideHistory, Kid, InsertRideHistory } from "@shared/schema";
+import { RideHistory, Kid, InsertRideHistory, InvoiceBranding } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { InsertRoute } from "@shared/schema";
+import { generateInvoicePDF } from "@/lib/generateInvoicePDF";
 
 interface WeeklySummary {
   weekKey: string;
@@ -108,6 +109,10 @@ export default function HistoryPage() {
 
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
     queryKey: ["/api/pricing"],
+  });
+
+  const { data: branding } = useQuery<InvoiceBranding>({
+    queryKey: ["/api/invoice-branding"],
   });
 
   const getKidColors = (kidIds: string[] | null | undefined): string[] => {
@@ -223,122 +228,6 @@ export default function HistoryPage() {
     return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
   };
 
-  const escapeHtml = (text: string): string => {
-    return text
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  };
-
-  const generateInvoiceHtml = (week: WeeklySummary): string => {
-    let rows = "";
-    
-    if (week.recurringRides.length > 0) {
-      // Base weekly rate
-      const weeklyBase = pricing?.weeklyRate || 0;
-      rows += `
-        <tr>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">Weekly Recurring Service</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${week.recurringRides.length} rides</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">$${weeklyBase.toFixed(2)}</td>
-        </tr>
-      `;
-      
-      // Add rows for recurring rides with extra duration charges
-      week.recurringRides.forEach(ride => {
-        if (ride.duration && ride.price) {
-          const dateStr = format(new Date(ride.completedAt), "MMM d");
-          rows += `
-            <tr>
-              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; color: #ea580c;">${escapeHtml(ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown")} - Extra time (${dateStr})</td>
-              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${ride.duration} min</td>
-              <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600; color: #ea580c;">+$${ride.price.toFixed(2)}</td>
-            </tr>
-          `;
-        }
-      });
-    }
-    
-    week.oneTimeRides.forEach(ride => {
-      const dateStr = format(new Date(ride.completedAt), "MMM d");
-      const durationStr = ride.duration ? `${ride.duration} min` : "-";
-      rows += `
-        <tr>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown")} - One-time (${dateStr})</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${durationStr}</td>
-          <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right; font-weight: 600;">$${(ride.price || 0).toFixed(2)}</td>
-        </tr>
-      `;
-    });
-
-    return `
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Invoice - ${escapeHtml(week.weekLabel)}</title>
-        <style>
-          * { box-sizing: border-box; margin: 0; padding: 0; }
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 40px; background: #fff; color: #1f2937; }
-          .invoice { max-width: 600px; margin: 0 auto; }
-          .header { text-align: center; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 2px solid #3b82f6; }
-          .header h1 { font-size: 28px; color: #3b82f6; margin-bottom: 8px; }
-          .header p { color: #6b7280; font-size: 14px; }
-          .period { background: #f3f4f6; padding: 16px; border-radius: 8px; margin-bottom: 24px; text-align: center; }
-          .period strong { color: #1f2937; font-size: 16px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-          th { background: #f9fafb; padding: 12px; text-align: left; font-weight: 600; border-bottom: 2px solid #e5e7eb; }
-          th:nth-child(2), th:nth-child(3) { text-align: center; }
-          th:last-child { text-align: right; }
-          .total-row { background: #3b82f6; color: white; }
-          .total-row td { padding: 16px; font-size: 18px; font-weight: 700; }
-          .total-row td:first-child { border-radius: 8px 0 0 8px; }
-          .total-row td:last-child { border-radius: 0 8px 8px 0; text-align: right; }
-          .footer { text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid #e5e7eb; color: #9ca3af; font-size: 12px; }
-        </style>
-      </head>
-      <body>
-        <div class="invoice">
-          <div class="header">
-            <h1>Route Planner</h1>
-            <p>Pickup & Drop-off Services</p>
-          </div>
-          
-          <div class="period">
-            <strong>${escapeHtml(week.weekLabel)}</strong>
-          </div>
-          
-          <table>
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th>Duration</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rows}
-            </tbody>
-          </table>
-          
-          <table>
-            <tr class="total-row">
-              <td>Total Due</td>
-              <td style="text-align: right;">$${week.grandTotal.toFixed(2)}</td>
-            </tr>
-          </table>
-          
-          <div class="footer">
-            <p>Thank you for your business!</p>
-            <p>Generated on ${format(new Date(), "MMMM d, yyyy")}</p>
-          </div>
-        </div>
-      </body>
-      </html>
-    `;
-  };
-
   const generateInvoiceText = (week: WeeklySummary): string => {
     let text = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
     text += `           ROUTE PLANNER INVOICE\n`;
@@ -401,13 +290,17 @@ export default function HistoryPage() {
     }
   };
 
-  const handlePrintInvoice = (week: WeeklySummary) => {
-    const html = generateInvoiceHtml(week);
-    const printWindow = window.open("", "_blank");
-    if (printWindow) {
-      printWindow.document.write(html);
-      printWindow.document.close();
-      printWindow.print();
+  const handlePrintInvoice = async (week: WeeklySummary) => {
+    try {
+      await generateInvoicePDF({
+        week,
+        branding: branding || null,
+        weeklyRate: pricing?.weeklyRate || 0,
+      });
+      toast({ title: "Invoice generated", description: "PDF download started" });
+    } catch (error) {
+      console.error("Failed to generate PDF:", error);
+      toast({ title: "Failed to generate invoice", variant: "destructive" });
     }
   };
 
