@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
-import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS, InvoiceBranding } from "@shared/schema";
+import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const { theme, setTheme, resolvedTheme } = useTheme();
   
-  const [kidsSheetOpen, setKidsSheetOpen] = useState(false);
+  const [clientsSheetOpen, setClientsSheetOpen] = useState(false);
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
@@ -37,16 +37,16 @@ export default function SettingsPage() {
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
-  const [kidsView, setKidsView] = useState<SheetView>("list");
+  const [clientsView, setClientsView] = useState<SheetView>("list");
   const [driversView, setDriversView] = useState<SheetView>("list");
   const [addressesView, setAddressesView] = useState<SheetView>("list");
   
-  const [editingKid, setEditingKid] = useState<Kid | null>(null);
+  const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   
-  const [kidName, setKidName] = useState("");
-  const [kidColor, setKidColor] = useState(KID_COLORS[0]);
+  const [clientName, setClientName] = useState("");
+  const [clientColor, setClientColor] = useState(CLIENT_COLORS[0]);
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
   const [weeklyRate, setWeeklyRate] = useState("0");
@@ -65,8 +65,8 @@ export default function SettingsPage() {
   const [paymentDetails, setPaymentDetails] = useState("");
   const [invoiceNote, setInvoiceNote] = useState("");
 
-  const { data: kids = [] } = useQuery<Kid[]>({
-    queryKey: ["/api/kids"],
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const { data: drivers = [] } = useQuery<Driver[]>({
@@ -107,11 +107,11 @@ export default function SettingsPage() {
   }, [branding]);
 
   useEffect(() => {
-    if (!kidsSheetOpen) {
-      const timer = setTimeout(() => setKidsView("list"), 300);
+    if (!clientsSheetOpen) {
+      const timer = setTimeout(() => setClientsView("list"), 300);
       return () => clearTimeout(timer);
     }
-  }, [kidsSheetOpen]);
+  }, [clientsSheetOpen]);
 
   useEffect(() => {
     if (!driversSheetOpen) {
@@ -127,39 +127,39 @@ export default function SettingsPage() {
     }
   }, [addressesSheetOpen]);
 
-  const createKidMutation = useMutation({
-    mutationFn: async (kid: InsertKid) => {
-      const res = await apiRequest("POST", "/api/kids", kid);
+  const createClientMutation = useMutation({
+    mutationFn: async (client: InsertClient) => {
+      const res = await apiRequest("POST", "/api/clients", client);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
-      setKidsView("list");
-      resetKidForm();
-      toast({ title: "Kid added successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setClientsView("list");
+      resetClientForm();
+      toast({ title: "Client added successfully" });
     },
   });
 
-  const updateKidMutation = useMutation({
-    mutationFn: async ({ id, kid }: { id: string; kid: InsertKid }) => {
-      const res = await apiRequest("PUT", `/api/kids/${id}`, kid);
+  const updateClientMutation = useMutation({
+    mutationFn: async ({ id, client }: { id: string; client: InsertClient }) => {
+      const res = await apiRequest("PUT", `/api/clients/${id}`, client);
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
-      setKidsView("list");
-      resetKidForm();
-      toast({ title: "Kid updated successfully" });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setClientsView("list");
+      resetClientForm();
+      toast({ title: "Client updated successfully" });
     },
   });
 
-  const deleteKidMutation = useMutation({
+  const deleteClientMutation = useMutation({
     mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/kids/${id}`);
+      await apiRequest("DELETE", `/api/clients/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
-      toast({ title: "Kid deleted" });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Client deleted" });
     },
   });
 
@@ -264,7 +264,7 @@ export default function SettingsPage() {
       await apiRequest("DELETE", "/api/reset-all");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/kids"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
@@ -279,10 +279,10 @@ export default function SettingsPage() {
     },
   });
 
-  const resetKidForm = () => {
-    setKidName("");
-    setKidColor(KID_COLORS[kids.length % KID_COLORS.length] || KID_COLORS[0]);
-    setEditingKid(null);
+  const resetClientForm = () => {
+    setClientName("");
+    setClientColor(CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
+    setEditingClient(null);
   };
 
   const resetDriverForm = () => {
@@ -298,17 +298,17 @@ export default function SettingsPage() {
     setEditingAddress(null);
   };
 
-  const openAddKid = () => {
-    resetKidForm();
-    setKidColor(KID_COLORS[kids.length % KID_COLORS.length] || KID_COLORS[0]);
-    setKidsView("form");
+  const openAddClient = () => {
+    resetClientForm();
+    setClientColor(CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
+    setClientsView("form");
   };
 
-  const openEditKid = (kid: Kid) => {
-    setEditingKid(kid);
-    setKidName(kid.name);
-    setKidColor(kid.color);
-    setKidsView("form");
+  const openEditClient = (client: Client) => {
+    setEditingClient(client);
+    setClientName(client.name);
+    setClientColor(client.color);
+    setClientsView("form");
   };
 
   const openAddDriver = () => {
@@ -336,13 +336,13 @@ export default function SettingsPage() {
     setAddressesView("form");
   };
 
-  const handleSaveKid = () => {
-    if (!kidName.trim()) return;
-    const kidData = { name: kidName.trim(), color: kidColor };
-    if (editingKid) {
-      updateKidMutation.mutate({ id: editingKid.id, kid: kidData });
+  const handleSaveClient = () => {
+    if (!clientName.trim()) return;
+    const clientData = { name: clientName.trim(), color: clientColor };
+    if (editingClient) {
+      updateClientMutation.mutate({ id: editingClient.id, client: clientData });
     } else {
-      createKidMutation.mutate(kidData);
+      createClientMutation.mutate(clientData);
     }
   };
 
@@ -428,9 +428,9 @@ export default function SettingsPage() {
     return theme === "dark" ? "Dark" : "Light";
   };
 
-  const handleKidsBack = () => {
-    resetKidForm();
-    setKidsView("list");
+  const handleClientsBack = () => {
+    resetClientForm();
+    setClientsView("list");
   };
 
   const handleDriversBack = () => {
@@ -458,18 +458,18 @@ export default function SettingsPage() {
           </h2>
           <Card className="divide-y divide-border">
             <button
-              onClick={() => setKidsSheetOpen(true)}
+              onClick={() => setClientsSheetOpen(true)}
               className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-kids"
+              data-testid="setting-clients"
             >
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center">
                   <Users className="h-5 w-5 text-blue-500" />
                 </div>
                 <div className="text-left">
-                  <p className="font-medium">Kids</p>
+                  <p className="font-medium">Clients</p>
                   <p className="text-sm text-muted-foreground">
-                    {kids.length === 0 ? "No kids added" : `${kids.length} kid${kids.length !== 1 ? "s" : ""}`}
+                    {clients.length === 0 ? "No clients added" : `${clients.length} client${clients.length !== 1 ? "s" : ""}`}
                   </p>
                 </div>
               </div>
@@ -637,7 +637,7 @@ export default function SettingsPage() {
                   <AlertDialogHeader>
                     <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                      This will permanently delete all your data including kids, drivers, routes, pricing settings, and ride history. This action cannot be undone.
+                      This will permanently delete all your data including clients, drivers, routes, pricing settings, and ride history. This action cannot be undone.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
@@ -658,52 +658,52 @@ export default function SettingsPage() {
         </section>
       </div>
 
-      <Sheet open={kidsSheetOpen} onOpenChange={setKidsSheetOpen}>
+      <Sheet open={clientsSheetOpen} onOpenChange={setClientsSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
           <div className="relative flex-1 overflow-hidden">
             <div 
               className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                kidsView === "list" 
+                clientsView === "list" 
                   ? "translate-x-0 opacity-100" 
                   : "-translate-x-full opacity-0 pointer-events-none"
               }`}
-              aria-hidden={kidsView !== "list"}
-              {...(kidsView !== "list" ? { inert: "" } : {})}
+              aria-hidden={clientsView !== "list"}
+              {...(clientsView !== "list" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
-                <SheetTitle className="pr-8 text-left">Manage Kids</SheetTitle>
+                <SheetTitle className="pr-8 text-left">Manage Clients</SheetTitle>
                 <div className="flex items-center justify-between gap-4">
-                  <SheetDescription className="text-left flex-1">Add and manage kids for your routes</SheetDescription>
-                  <Button onClick={openAddKid} size="sm" className="shrink-0" data-testid="button-add-kid">
+                  <SheetDescription className="text-left flex-1">Add and manage clients for your routes</SheetDescription>
+                  <Button onClick={openAddClient} size="sm" className="shrink-0" data-testid="button-add-client">
                     <Plus className="h-4 w-4 mr-2" />
                     Add
                   </Button>
                 </div>
               </SheetHeader>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
-                {kids.length === 0 ? (
+                {clients.length === 0 ? (
                   <div className="text-center py-12">
                     <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-                    <p className="text-muted-foreground">No kids added yet</p>
+                    <p className="text-muted-foreground">No clients added yet</p>
                     <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
                   </div>
                 ) : (
-                  kids.map((kid) => (
-                    <Card key={kid.id} className="p-4 flex items-center justify-between" data-testid={`card-kid-${kid.id}`}>
+                  clients.map((client) => (
+                    <Card key={client.id} className="p-4 flex items-center justify-between" data-testid={`card-client-${client.id}`}>
                       <div className="flex items-center gap-3">
                         <div 
                           className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
-                          style={{ backgroundColor: kid.color }}
+                          style={{ backgroundColor: client.color }}
                         >
-                          {kid.name.charAt(0).toUpperCase()}
+                          {client.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-medium">{kid.name}</span>
+                        <span className="font-medium">{client.name}</span>
                       </div>
                       <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditKid(kid)} data-testid={`button-edit-kid-${kid.id}`}>
+                        <Button variant="ghost" size="icon" onClick={() => openEditClient(client)} data-testid={`button-edit-client-${client.id}`}>
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Button variant="ghost" size="icon" onClick={() => deleteKidMutation.mutate(kid.id)} data-testid={`button-delete-kid-${kid.id}`}>
+                        <Button variant="ghost" size="icon" onClick={() => deleteClientMutation.mutate(client.id)} data-testid={`button-delete-client-${client.id}`}>
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
@@ -715,86 +715,86 @@ export default function SettingsPage() {
 
             <div 
               className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                kidsView === "form" 
+                clientsView === "form" 
                   ? "translate-x-0 opacity-100" 
                   : "translate-x-full opacity-0 pointer-events-none"
               }`}
-              aria-hidden={kidsView !== "form"}
-              {...(kidsView !== "form" ? { inert: "" } : {})}
+              aria-hidden={clientsView !== "form"}
+              {...(clientsView !== "form" ? { inert: "" } : {})}
             >
               <SheetHeader className="pb-4 shrink-0">
                 <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" onClick={handleKidsBack} data-testid="button-back-kids">
+                  <Button variant="ghost" size="icon" onClick={handleClientsBack} data-testid="button-back-clients">
                     <ChevronLeft className="h-5 w-5" />
                   </Button>
-                  <SheetTitle className="text-left">{editingKid ? "Edit Kid" : "Add Kid"}</SheetTitle>
+                  <SheetTitle className="text-left">{editingClient ? "Edit Client" : "Add Client"}</SheetTitle>
                 </div>
                 <SheetDescription className="text-left">
-                  {editingKid ? "Update the kid's information" : "Add a new kid to quickly select when creating routes"}
+                  {editingClient ? "Update the client's information" : "Add a new client to quickly select when creating routes"}
                 </SheetDescription>
               </SheetHeader>
               <div className="flex-1 overflow-y-auto scrollbar-hide pb-8 px-1 -mx-1">
                 <div className="space-y-6">
                   <div className="space-y-2">
-                    <Label htmlFor="kidName">Name</Label>
+                    <Label htmlFor="clientName">Name</Label>
                     <Input
-                      id="kidName"
-                      value={kidName}
-                      onChange={(e) => setKidName(e.target.value)}
-                      placeholder="Enter kid's name"
+                      id="clientName"
+                      value={clientName}
+                      onChange={(e) => setClientName(e.target.value)}
+                      placeholder="Enter client's name"
                       className="h-12"
-                      data-testid="input-kid-name"
+                      data-testid="input-client-name"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label>Color</Label>
                     <div className="flex gap-2 flex-wrap items-center">
-                      {KID_COLORS.map((color) => (
+                      {CLIENT_COLORS.map((color) => (
                         <button
                           key={color}
                           type="button"
                           aria-label={`Select color ${color}`}
                           className={`w-10 h-10 rounded-full transition-all ${
-                            kidColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                            clientColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
                           }`}
                           style={{ backgroundColor: color }}
-                          onClick={() => setKidColor(color)}
+                          onClick={() => setClientColor(color)}
                           data-testid={`color-${color}`}
                         />
                       ))}
                       <div className="relative">
                         <input
                           type="color"
-                          value={kidColor}
-                          onChange={(e) => setKidColor(e.target.value)}
+                          value={clientColor}
+                          onChange={(e) => setClientColor(e.target.value)}
                           className="absolute inset-0 w-10 h-10 opacity-0 cursor-pointer"
                           data-testid="color-picker"
                         />
                         <div 
                           className={`w-10 h-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center transition-all ${
-                            !KID_COLORS.includes(kidColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
+                            !CLIENT_COLORS.includes(clientColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
                           }`}
-                          style={{ backgroundColor: !KID_COLORS.includes(kidColor) ? kidColor : 'transparent' }}
+                          style={{ backgroundColor: !CLIENT_COLORS.includes(clientColor) ? clientColor : 'transparent' }}
                         >
-                          {KID_COLORS.includes(kidColor) && <span className="text-xs text-muted-foreground">+</span>}
+                          {CLIENT_COLORS.includes(clientColor) && <span className="text-xs text-muted-foreground">+</span>}
                         </div>
                       </div>
                     </div>
-                    {!KID_COLORS.includes(kidColor) && (
-                      <p className="text-xs text-muted-foreground">Custom color: {kidColor}</p>
+                    {!CLIENT_COLORS.includes(clientColor) && (
+                      <p className="text-xs text-muted-foreground">Custom color: {clientColor}</p>
                     )}
                   </div>
                   <div className="flex gap-3 pt-4">
-                    <Button variant="outline" onClick={handleKidsBack} className="flex-1 h-12" data-testid="button-cancel-kid">
+                    <Button variant="outline" onClick={handleClientsBack} className="flex-1 h-12" data-testid="button-cancel-client">
                       Cancel
                     </Button>
                     <Button 
-                      onClick={handleSaveKid} 
+                      onClick={handleSaveClient} 
                       className="flex-1 h-12"
-                      disabled={!kidName.trim() || createKidMutation.isPending || updateKidMutation.isPending}
-                      data-testid="button-save-kid"
+                      disabled={!clientName.trim() || createClientMutation.isPending || updateClientMutation.isPending}
+                      data-testid="button-save-client"
                     >
-                      {createKidMutation.isPending || updateKidMutation.isPending ? "Saving..." : "Save"}
+                      {createClientMutation.isPending || updateClientMutation.isPending ? "Saving..." : "Save"}
                     </Button>
                   </div>
                 </div>

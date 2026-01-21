@@ -2,27 +2,27 @@ import { useState, useRef, useEffect } from "react";
 import { Check, ChevronDown, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Kid } from "@shared/schema";
+import { Client } from "@shared/schema";
 
-interface KidMultiSelectProps {
-  kids: Kid[];
-  selectedKidIds: string[];
-  onSelectionChange: (kidIds: string[]) => void;
-  manualKidName?: string;
-  onManualKidNameChange?: (name: string) => void;
+interface ClientMultiSelectProps {
+  clients: Client[];
+  selectedClientIds: string[];
+  onSelectionChange: (clientIds: string[]) => void;
+  manualClientName?: string;
+  onManualClientNameChange?: (name: string) => void;
   showManualInput?: boolean;
   "data-testid"?: string;
 }
 
-export function KidMultiSelect({
-  kids,
-  selectedKidIds,
+export function ClientMultiSelect({
+  clients,
+  selectedClientIds,
   onSelectionChange,
-  manualKidName = "",
-  onManualKidNameChange,
+  manualClientName = "",
+  onManualClientNameChange,
   showManualInput = true,
   "data-testid": testId,
-}: KidMultiSelectProps) {
+}: ClientMultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -42,49 +42,49 @@ export function KidMultiSelect({
     };
   }, [isOpen]);
 
-  const toggleKid = (kidId: string) => {
-    if (selectedKidIds.includes(kidId)) {
-      onSelectionChange(selectedKidIds.filter(id => id !== kidId));
+  const toggleClient = (clientId: string) => {
+    if (selectedClientIds.includes(clientId)) {
+      onSelectionChange(selectedClientIds.filter(id => id !== clientId));
     } else {
-      onSelectionChange([...selectedKidIds, kidId]);
+      onSelectionChange([...selectedClientIds, clientId]);
     }
   };
 
-  const selectedKids = kids.filter(k => selectedKidIds.includes(k.id));
+  const selectedClients = clients.filter(c => selectedClientIds.includes(c.id));
   
   const getDisplayText = () => {
-    if (selectedKids.length === 0) {
-      return "Select kids";
+    if (selectedClients.length === 0) {
+      return "Select clients";
     }
-    if (selectedKids.length === 1) {
-      return selectedKids[0].name;
+    if (selectedClients.length === 1) {
+      return selectedClients[0].name;
     }
-    if (selectedKids.length <= 3) {
-      return selectedKids.map(k => k.name).join(", ");
+    if (selectedClients.length <= 3) {
+      return selectedClients.map(c => c.name).join(", ");
     }
-    return `${selectedKids.length} kids selected`;
+    return `${selectedClients.length} clients selected`;
   };
 
   const getColorStripes = () => {
-    if (selectedKids.length === 0) return null;
-    if (selectedKids.length === 1) {
+    if (selectedClients.length === 0) return null;
+    if (selectedClients.length === 1) {
       return (
         <div 
           className="w-5 h-5 rounded-full shrink-0"
-          style={{ backgroundColor: selectedKids[0].color }}
+          style={{ backgroundColor: selectedClients[0].color }}
         />
       );
     }
     return (
       <div className="flex h-5 rounded overflow-hidden shrink-0">
-        {selectedKids.slice(0, 4).map((kid) => (
+        {selectedClients.slice(0, 4).map((client) => (
           <div
-            key={kid.id}
+            key={client.id}
             className="w-2.5 h-5"
-            style={{ backgroundColor: kid.color }}
+            style={{ backgroundColor: client.color }}
           />
         ))}
-        {selectedKids.length > 4 && (
+        {selectedClients.length > 4 && (
           <div className="w-2.5 h-5 bg-muted-foreground/30" />
         )}
       </div>
@@ -113,23 +113,23 @@ export function KidMultiSelect({
         {isOpen && (
           <div className="absolute z-50 w-full mt-1 bg-popover border rounded-lg shadow-lg">
             <div className="max-h-[250px] overflow-y-auto overscroll-contain">
-              {kids.length === 0 ? (
+              {clients.length === 0 ? (
                 <div className="p-4 text-center text-muted-foreground text-sm">
-                  No kids added yet. Add kids in Settings.
+                  No clients added yet. Add clients in Settings.
                 </div>
               ) : (
                 <div className="p-1">
-                  {kids.map((kid) => {
-                    const isSelected = selectedKidIds.includes(kid.id);
+                  {clients.map((client) => {
+                    const isSelected = selectedClientIds.includes(client.id);
                     return (
                       <div
-                        key={kid.id}
+                        key={client.id}
                         className="flex items-center gap-3 p-3 rounded-md hover-elevate active-elevate-2 cursor-pointer min-h-[48px]"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleKid(kid.id);
+                          toggleClient(client.id);
                         }}
-                        data-testid={`checkbox-kid-${kid.id}`}
+                        data-testid={`checkbox-client-${client.id}`}
                       >
                         <div 
                           className={`h-6 w-6 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
@@ -142,9 +142,9 @@ export function KidMultiSelect({
                         </div>
                         <div 
                           className="w-6 h-6 rounded-full shrink-0" 
-                          style={{ backgroundColor: kid.color }}
+                          style={{ backgroundColor: client.color }}
                         />
-                        <span className="font-medium text-base">{kid.name}</span>
+                        <span className="font-medium text-base">{client.name}</span>
                       </div>
                     );
                   })}
@@ -152,14 +152,14 @@ export function KidMultiSelect({
               )}
             </div>
             
-            {showManualInput && kids.length > 0 && selectedKidIds.length === 0 && (
+            {showManualInput && clients.length > 0 && selectedClientIds.length === 0 && (
               <div className="border-t p-2">
                 <Input
-                  value={manualKidName}
-                  onChange={(e) => onManualKidNameChange?.(e.target.value)}
+                  value={manualClientName}
+                  onChange={(e) => onManualClientNameChange?.(e.target.value)}
                   placeholder="Or enter a new name"
                   className="h-12"
-                  data-testid="input-kid-name-manual"
+                  data-testid="input-client-name-manual"
                   onClick={(e) => e.stopPropagation()}
                 />
               </div>
@@ -168,13 +168,13 @@ export function KidMultiSelect({
         )}
       </div>
 
-      {showManualInput && kids.length === 0 && (
+      {showManualInput && clients.length === 0 && (
         <Input
-          value={manualKidName}
-          onChange={(e) => onManualKidNameChange?.(e.target.value)}
-          placeholder="Enter kid's name"
+          value={manualClientName}
+          onChange={(e) => onManualClientNameChange?.(e.target.value)}
+          placeholder="Enter client's name"
           className="h-12"
-          data-testid="input-kid-name"
+          data-testid="input-client-name"
         />
       )}
     </div>

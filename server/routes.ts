@@ -1,61 +1,61 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
-  // Kids endpoints
-  app.get("/api/kids", async (req, res) => {
+  // Clients endpoints
+  app.get("/api/clients", async (req, res) => {
     try {
-      const kids = await storage.getAllKids();
-      res.json(kids);
+      const clients = await storage.getAllClients();
+      res.json(clients);
     } catch (error) {
-      res.status(500).json({ error: "Failed to fetch kids" });
+      res.status(500).json({ error: "Failed to fetch clients" });
     }
   });
 
-  app.post("/api/kids", async (req, res) => {
+  app.post("/api/clients", async (req, res) => {
     try {
-      const parsed = insertKidSchema.safeParse(req.body);
+      const parsed = insertClientSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const kid = await storage.createKid(parsed.data);
-      res.status(201).json(kid);
+      const client = await storage.createClient(parsed.data);
+      res.status(201).json(client);
     } catch (error) {
-      res.status(500).json({ error: "Failed to create kid" });
+      res.status(500).json({ error: "Failed to create client" });
     }
   });
 
-  app.put("/api/kids/:id", async (req, res) => {
+  app.put("/api/clients/:id", async (req, res) => {
     try {
-      const parsed = insertKidSchema.safeParse(req.body);
+      const parsed = insertClientSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const kid = await storage.updateKid(req.params.id, parsed.data);
-      if (!kid) {
-        return res.status(404).json({ error: "Kid not found" });
+      const client = await storage.updateClient(req.params.id, parsed.data);
+      if (!client) {
+        return res.status(404).json({ error: "Client not found" });
       }
-      res.json(kid);
+      res.json(client);
     } catch (error) {
-      res.status(500).json({ error: "Failed to update kid" });
+      res.status(500).json({ error: "Failed to update client" });
     }
   });
 
-  app.delete("/api/kids/:id", async (req, res) => {
+  app.delete("/api/clients/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteKid(req.params.id);
+      const deleted = await storage.deleteClient(req.params.id);
       if (!deleted) {
-        return res.status(404).json({ error: "Kid not found" });
+        return res.status(404).json({ error: "Client not found" });
       }
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ error: "Failed to delete kid" });
+      res.status(500).json({ error: "Failed to delete client" });
     }
   });
 

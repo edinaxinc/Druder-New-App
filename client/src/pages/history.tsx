@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { RideHistory, Kid, InsertRideHistory, InvoiceBranding } from "@shared/schema";
+import { RideHistory, Client, InsertRideHistory, InvoiceBranding } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +48,7 @@ export default function HistoryPage() {
   const { toast } = useToast();
   
   const [searchQuery, setSearchQuery] = useState("");
-  const [kidFilter, setKidFilter] = useState<string>("all");
+  const [clientFilter, setClientFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<RouteTypeFilter>("all");
   const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
   const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
@@ -103,8 +103,8 @@ export default function HistoryPage() {
     deleteMutation.mutate(id);
   };
 
-  const { data: kids = [] } = useQuery<Kid[]>({
-    queryKey: ["/api/kids"],
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
@@ -115,31 +115,31 @@ export default function HistoryPage() {
     queryKey: ["/api/invoice-branding"],
   });
 
-  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
-    if (!kidIds || kidIds.length === 0) return ["#6B7280"];
-    return kidIds
-      .map(id => kids.find(k => k.id === id)?.color)
+  const getClientColors = (clientIds: string[] | null | undefined): string[] => {
+    if (!clientIds || clientIds.length === 0) return ["#6B7280"];
+    return clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
       .filter((color): color is string => !!color);
   };
   
   const getDisplayNames = (ride: RideHistory): string => {
-    return ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+    return ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   };
 
   const filterRides = (rides: RideHistory[]): RideHistory[] => {
     return rides.filter(ride => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
-        const kidNamesStr = ride.kidNames?.filter((n): n is string => !!n).join(" ").toLowerCase() || "";
+        const clientNamesStr = ride.clientNames?.filter((n): n is string => !!n).join(" ").toLowerCase() || "";
         const matchesSearch = 
-          kidNamesStr.includes(query) ||
+          clientNamesStr.includes(query) ||
           ride.fromAddress.toLowerCase().includes(query) ||
           ride.toAddress.toLowerCase().includes(query) ||
           (ride.driverName && ride.driverName.toLowerCase().includes(query));
         if (!matchesSearch) return false;
       }
 
-      if (kidFilter !== "all" && (!ride.kidIds || !ride.kidIds.includes(kidFilter))) {
+      if (clientFilter !== "all" && (!ride.clientIds || !ride.clientIds.includes(clientFilter))) {
         return false;
       }
 
@@ -247,7 +247,7 @@ export default function HistoryPage() {
       week.recurringRides.forEach(ride => {
         if (ride.duration && ride.price) {
           const dateStr = format(new Date(ride.completedAt), "MMM d");
-          const name = (ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 15);
+          const name = (ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 15);
           text += `│  + ${name.padEnd(15)} Extra (${dateStr})  │\n`;
           text += `│    Duration: ${ride.duration} min                  │\n`;
           text += `│                         +$${ride.price.toFixed(2).padStart(8)}  │\n`;
@@ -260,7 +260,7 @@ export default function HistoryPage() {
       week.oneTimeRides.forEach(ride => {
         const dateStr = format(new Date(ride.completedAt), "MMM d");
         const durationStr = ride.duration ? `${ride.duration} min` : "";
-        const name = (ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 20);
+        const name = (ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 20);
         text += `│  ${name.padEnd(20)} (${dateStr})     │\n`;
         if (durationStr) {
           text += `│    Duration: ${durationStr.padEnd(24)}│\n`;
@@ -306,13 +306,13 @@ export default function HistoryPage() {
 
   const clearFilters = () => {
     setSearchQuery("");
-    setKidFilter("all");
+    setClientFilter("all");
     setTypeFilter("all");
     setDateFrom(undefined);
     setDateTo(undefined);
   };
 
-  const hasActiveFilters = searchQuery || kidFilter !== "all" || typeFilter !== "all" || dateFrom || dateTo;
+  const hasActiveFilters = searchQuery || clientFilter !== "all" || typeFilter !== "all" || dateFrom || dateTo;
 
   const weeklySummaries = getWeeklySummaries();
 
@@ -361,7 +361,7 @@ export default function HistoryPage() {
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search kid, address, driver..."
+                placeholder="Search client, address, driver..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-9"
@@ -382,16 +382,16 @@ export default function HistoryPage() {
             <Card className="p-4 space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Kid</label>
-                  <Select value={kidFilter} onValueChange={setKidFilter}>
-                    <SelectTrigger data-testid="select-kid-filter">
-                      <SelectValue placeholder="All Kids" />
+                  <label className="text-xs text-muted-foreground mb-1 block">Client</label>
+                  <Select value={clientFilter} onValueChange={setClientFilter}>
+                    <SelectTrigger data-testid="select-client-filter">
+                      <SelectValue placeholder="All Clients" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">All Kids</SelectItem>
-                      {kids.map((kid) => (
-                        <SelectItem key={kid.id} value={kid.id}>
-                          {kid.name}
+                      <SelectItem value="all">All Clients</SelectItem>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -486,10 +486,10 @@ export default function HistoryPage() {
                   <X className="h-3 w-3 cursor-pointer" onClick={() => setSearchQuery("")} />
                 </Badge>
               )}
-              {kidFilter !== "all" && (
+              {clientFilter !== "all" && (
                 <Badge variant="secondary" className="gap-1">
-                  Kid: {kids.find(k => k.id === kidFilter)?.name}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setKidFilter("all")} />
+                  Client: {clients.find(c => c.id === clientFilter)?.name}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilter("all")} />
                 </Badge>
               )}
               {typeFilter !== "all" && (
@@ -634,7 +634,7 @@ export default function HistoryPage() {
                               {week.recurringRides.filter(r => r.duration && r.price).map((ride) => (
                                 <div key={ride.id} className="flex justify-between items-center pl-4 text-orange-500">
                                   <div>
-                                    <span>{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"} - Extra time</span>
+                                    <span>{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"} - Extra time</span>
                                     <p className="text-xs opacity-75">
                                       {format(new Date(ride.completedAt), "MMM d")} - {ride.duration} min
                                     </p>
@@ -660,7 +660,7 @@ export default function HistoryPage() {
                               {week.oneTimeRides.map((ride) => (
                                 <div key={ride.id} className="flex justify-between items-center pl-4">
                                   <div>
-                                    <span>{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
+                                    <span>{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
                                     <p className="text-xs text-muted-foreground">
                                       {format(new Date(ride.completedAt), "MMM d")} - 
                                       {ride.duration ? ` ${ride.duration} min` : " no timer"}
@@ -693,13 +693,13 @@ export default function HistoryPage() {
                           <div 
                             key={ride.id}
                             className="flex items-center justify-between p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate"
-                            style={{ borderLeftWidth: 3, borderLeftColor: getKidColors(ride.kidIds)[0] || "#6B7280" }}
+                            style={{ borderLeftWidth: 3, borderLeftColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
                             onClick={() => handleEditRide(ride)}
                             data-testid={`ride-item-${ride.id}`}
                           >
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="font-medium truncate">{ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
+                                <span className="font-medium truncate">{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
                                 <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
                                   {ride.isRecurring ? "Recurring" : "One-time"}
                                 </Badge>

@@ -1,9 +1,9 @@
 import { 
   type User, type InsertUser, type Route, type InsertRoute, 
-  type Kid, type InsertKid, type Driver, type InsertDriver,
+  type Client, type InsertClient, type Driver, type InsertDriver,
   type PricingSettings, type InsertPricingSettings, type RideHistory, type InsertRideHistory,
   type Address, type InsertAddress, type InvoiceBranding, type InsertInvoiceBranding,
-  users, routes, kids, drivers, pricingSettings, rideHistory, addresses, invoiceBranding
+  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -22,11 +22,11 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  getAllKids(): Promise<Kid[]>;
-  getKid(id: string): Promise<Kid | undefined>;
-  createKid(kid: InsertKid): Promise<Kid>;
-  updateKid(id: string, kid: InsertKid): Promise<Kid | undefined>;
-  deleteKid(id: string): Promise<boolean>;
+  getAllClients(): Promise<Client[]>;
+  getClient(id: string): Promise<Client | undefined>;
+  createClient(client: InsertClient): Promise<Client>;
+  updateClient(id: string, client: InsertClient): Promise<Client | undefined>;
+  deleteClient(id: string): Promise<boolean>;
   
   getAllDrivers(): Promise<Driver[]>;
   getDriver(id: string): Promise<Driver | undefined>;
@@ -109,38 +109,38 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getAllKids(): Promise<Kid[]> {
-    return db.select().from(kids).orderBy(asc(kids.name));
+  async getAllClients(): Promise<Client[]> {
+    return db.select().from(clients).orderBy(asc(clients.name));
   }
 
-  async getKid(id: string): Promise<Kid | undefined> {
-    const [kid] = await db.select().from(kids).where(eq(kids.id, id));
-    return kid || undefined;
+  async getClient(id: string): Promise<Client | undefined> {
+    const [client] = await db.select().from(clients).where(eq(clients.id, id));
+    return client || undefined;
   }
 
-  async createKid(insertKid: InsertKid): Promise<Kid> {
+  async createClient(insertClient: InsertClient): Promise<Client> {
     const id = randomUUID();
-    const [kid] = await db
-      .insert(kids)
-      .values({ ...insertKid, id })
+    const [client] = await db
+      .insert(clients)
+      .values({ ...insertClient, id })
       .returning();
-    return kid;
+    return client;
   }
 
-  async updateKid(id: string, insertKid: InsertKid): Promise<Kid | undefined> {
-    const [existingKid] = await db.select().from(kids).where(eq(kids.id, id));
-    if (!existingKid) return undefined;
+  async updateClient(id: string, insertClient: InsertClient): Promise<Client | undefined> {
+    const [existingClient] = await db.select().from(clients).where(eq(clients.id, id));
+    if (!existingClient) return undefined;
     
-    const [updatedKid] = await db
-      .update(kids)
-      .set(insertKid)
-      .where(eq(kids.id, id))
+    const [updatedClient] = await db
+      .update(clients)
+      .set(insertClient)
+      .where(eq(clients.id, id))
       .returning();
-    return updatedKid;
+    return updatedClient;
   }
 
-  async deleteKid(id: string): Promise<boolean> {
-    const result = await db.delete(kids).where(eq(kids.id, id)).returning();
+  async deleteClient(id: string): Promise<boolean> {
+    const result = await db.delete(clients).where(eq(clients.id, id)).returning();
     return result.length > 0;
   }
 
@@ -237,8 +237,8 @@ export class DatabaseStorage implements IStorage {
       await db.insert(rideHistory).values({
         id: randomUUID(),
         routeId: null,
-        kidIds: insertRoute.kidIds || null,
-        kidNames: insertRoute.kidNames || null,
+        clientIds: insertRoute.clientIds || null,
+        clientNames: insertRoute.clientNames || null,
         driverId: insertRoute.driverId || null,
         driverName: insertRoute.driverName || null,
         fromAddress: insertRoute.fromAddress,
@@ -256,8 +256,8 @@ export class DatabaseStorage implements IStorage {
         day: insertRoute.day || null,
         scheduledDate: insertRoute.scheduledDate || null,
         pickupTime: insertRoute.pickupTime,
-        kidIds: insertRoute.kidIds || null,
-        kidNames: insertRoute.kidNames || null,
+        clientIds: insertRoute.clientIds || null,
+        clientNames: insertRoute.clientNames || null,
         driverId: insertRoute.driverId || null,
         driverName: insertRoute.driverName || null,
         fromAddress: insertRoute.fromAddress,
@@ -284,8 +284,8 @@ export class DatabaseStorage implements IStorage {
         day: insertRoute.day || null,
         scheduledDate: insertRoute.scheduledDate || null,
         pickupTime: insertRoute.pickupTime,
-        kidIds: insertRoute.kidIds || null,
-        kidNames: insertRoute.kidNames || null,
+        clientIds: insertRoute.clientIds || null,
+        clientNames: insertRoute.clientNames || null,
         driverId: insertRoute.driverId || null,
         driverName: insertRoute.driverName || null,
         fromAddress: insertRoute.fromAddress,
@@ -316,8 +316,8 @@ export class DatabaseStorage implements IStorage {
         day: insertRoute.day || null,
         scheduledDate: insertRoute.scheduledDate || null,
         pickupTime: insertRoute.pickupTime,
-        kidIds: insertRoute.kidIds || null,
-        kidNames: insertRoute.kidNames || null,
+        clientIds: insertRoute.clientIds || null,
+        clientNames: insertRoute.clientNames || null,
         driverId: insertRoute.driverId || null,
         driverName: insertRoute.driverName || null,
         fromAddress: insertRoute.fromAddress,
@@ -360,8 +360,8 @@ export class DatabaseStorage implements IStorage {
       await db.insert(rideHistory).values({
         id: randomUUID(),
         routeId: route.id,
-        kidIds: route.kidIds,
-        kidNames: route.kidNames,
+        clientIds: route.clientIds,
+        clientNames: route.clientNames,
         driverId: route.driverId,
         driverName: route.driverName,
         fromAddress: route.fromAddress,
@@ -457,8 +457,8 @@ export class DatabaseStorage implements IStorage {
       .values({
         id,
         routeId: null,
-        kidIds: insertRide.kidIds || null,
-        kidNames: insertRide.kidNames || null,
+        clientIds: insertRide.clientIds || null,
+        clientNames: insertRide.clientNames || null,
         driverId: insertRide.driverId || null,
         driverName: insertRide.driverName || null,
         fromAddress: insertRide.fromAddress,
@@ -482,8 +482,8 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db
       .update(rideHistory)
       .set({
-        kidIds: insertRide.kidIds || null,
-        kidNames: insertRide.kidNames || null,
+        clientIds: insertRide.clientIds || null,
+        clientNames: insertRide.clientNames || null,
         driverId: insertRide.driverId || null,
         driverName: insertRide.driverName || null,
         fromAddress: insertRide.fromAddress,
@@ -506,7 +506,7 @@ export class DatabaseStorage implements IStorage {
   async resetAllData(): Promise<void> {
     await db.delete(rideHistory);
     await db.delete(routes);
-    await db.delete(kids);
+    await db.delete(clients);
     await db.delete(drivers);
     await db.delete(pricingSettings);
     await db.delete(addresses);
