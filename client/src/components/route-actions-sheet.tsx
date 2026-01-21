@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Route } from "@shared/schema";
 import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RouteCard } from "./route-card";
 
 interface RouteActionsSheetProps {
   route: Route | null;
@@ -22,6 +23,7 @@ interface RouteActionsSheetProps {
   onEdit: (route: Route) => void;
   onStartTimer?: (id: string) => void;
   onStopTimer?: (id: string) => void;
+  kidColors?: string[];
 }
 
 function formatDuration(startTime: Date | null, endTime: Date | null): string {
@@ -68,6 +70,7 @@ export function RouteActionsSheet({
   onEdit,
   onStartTimer,
   onStopTimer,
+  kidColors = [],
 }: RouteActionsSheetProps) {
   const [showDurationInput, setShowDurationInput] = useState(false);
   const [showEarlyPrompt, setShowEarlyPrompt] = useState(false);
@@ -161,11 +164,26 @@ export function RouteActionsSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="bottom" className="rounded-t-xl">
-        <SheetHeader className="text-left pb-4">
+      <SheetContent 
+        side="bottom" 
+        className="rounded-t-xl h-[85vh] flex flex-col"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
+        <SheetHeader className="text-left pb-2 shrink-0">
           <SheetTitle className="text-lg">{route.kidNames && route.kidNames.length > 0 ? `${route.kidNames.join(", ")}'s Route` : "Route Details"}</SheetTitle>
         </SheetHeader>
+        
+        <div className="flex-1 overflow-y-auto scrollbar-hide mb-4">
+          <RouteCard
+            route={route}
+            onToggleComplete={() => {}}
+            onOpenActions={() => {}}
+            kidColors={kidColors}
+            showDetails={true}
+          />
+        </div>
 
+        <div className="shrink-0 space-y-2 pb-4">
         {showEarlyPrompt ? (
           <div className="space-y-4">
             <div className="bg-amber-500/10 rounded-lg p-4 text-center">
@@ -389,6 +407,7 @@ export function RouteActionsSheet({
             </Button>
           </div>
         )}
+        </div>
       </SheetContent>
     </Sheet>
   );

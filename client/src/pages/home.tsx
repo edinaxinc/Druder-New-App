@@ -393,6 +393,7 @@ export default function Home() {
         onEdit={handleEdit}
         onStartTimer={(id) => startTimerMutation.mutate(id)}
         onStopTimer={(id) => stopTimerMutation.mutate(id)}
+        kidColors={selectedRoute ? getKidColors(selectedRoute.kidIds) : []}
       />
 
       <ExportSheet
