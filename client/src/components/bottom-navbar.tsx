@@ -71,8 +71,8 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                   style={{
                     left: glassStyle.left,
                     width: glassStyle.width,
-                    top: '4px',
-                    bottom: '4px',
+                    top: '2px',
+                    bottom: '2px',
                     background: "linear-gradient(180deg, hsl(var(--primary) / 0.20) 0%, hsl(var(--primary) / 0.10) 100%)",
                     boxShadow: `
                       inset 0 1px 2px rgba(255,255,255,0.5),
@@ -98,7 +98,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                         onPointerUp={() => setPressedIndex(null)}
                         onPointerLeave={() => setPressedIndex(null)}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-1 min-w-[72px] h-[52px] px-3 transition-all duration-300 ease-out z-10",
+                          "relative flex flex-col items-center justify-center gap-1 min-w-[72px] h-[64px] px-3 transition-all duration-300 ease-out z-10",
                           isActive
                             ? "text-primary"
                             : "text-muted-foreground hover:text-foreground"
