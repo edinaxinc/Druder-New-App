@@ -54,7 +54,7 @@ export default function HistoryPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRide, setSelectedRide] = useState<RideHistory | null>(null);
-  
+
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
   });
