@@ -298,27 +298,27 @@ export function RouteActionsSheet({
             {route.isOneTime && onStartTimer && onStopTimer && (
               <>
                 {isTimerRunning && (
-                  <div className="bg-primary/10 rounded-lg p-4 mb-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-primary mb-1">
-                      <Clock className="h-5 w-5 animate-pulse" />
-                      <span className="font-medium">Timer Running</span>
+                  <div className="bg-primary/10 rounded-lg p-3 mb-2 text-center">
+                    <div className="flex items-center justify-center gap-2 text-primary">
+                      <Clock className="h-4 w-4 animate-pulse" />
+                      <span className="text-sm font-medium">Timer Running</span>
                     </div>
-                    <div className="text-2xl font-bold text-primary" data-testid="text-timer-duration">
+                    <div className="text-xl font-bold text-primary" data-testid="text-timer-duration">
                       {currentDuration}
                     </div>
                   </div>
                 )}
                 
                 {hasTimerCompleted && route.price !== null && (
-                  <div className="bg-green-500/10 rounded-lg p-4 mb-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-green-600 mb-1">
-                      <Check className="h-5 w-5" />
-                      <span className="font-medium">Timer Completed</span>
+                  <div className="bg-green-500/10 rounded-lg p-3 mb-2 text-center">
+                    <div className="flex items-center justify-center gap-2 text-green-600">
+                      <Check className="h-4 w-4" />
+                      <span className="text-sm font-medium">Timer Completed</span>
                     </div>
-                    <div className="text-sm text-muted-foreground">
+                    <div className="text-xs text-muted-foreground">
                       Duration: {formatDuration(route.timerStarted, route.timerEnded)}
                     </div>
-                    <div className="text-xl font-bold text-green-600" data-testid="text-timer-price">
+                    <div className="text-lg font-bold text-green-600" data-testid="text-timer-price">
                       ${route.price.toFixed(2)}
                     </div>
                   </div>
@@ -327,7 +327,7 @@ export function RouteActionsSheet({
                 {!isTimerRunning && !route.isCompleted && !hasTimerCompleted && (
                   <Button
                     variant="default"
-                    className="w-full justify-start h-14 text-base bg-green-600 hover:bg-green-700"
+                    className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
                     onClick={() => handleAction(() => onStartTimer(route.id))}
                     data-testid="button-start-timer"
                   >
@@ -339,7 +339,7 @@ export function RouteActionsSheet({
                 {isTimerRunning && (
                   <Button
                     variant="default"
-                    className="w-full justify-start h-14 text-base bg-red-600 hover:bg-red-700"
+                    className="w-full justify-start h-12 text-base bg-red-600 hover:bg-red-700"
                     onClick={() => handleAction(() => onStopTimer(route.id))}
                     data-testid="button-stop-timer"
                   >
@@ -352,7 +352,7 @@ export function RouteActionsSheet({
 
             <Button
               variant="ghost"
-              className="w-full justify-start h-14 text-base"
+              className="w-full justify-start h-12 text-base"
               onClick={() => handleAction(() => onEdit(route))}
               data-testid="button-edit"
             >
@@ -363,7 +363,7 @@ export function RouteActionsSheet({
             <Button
               variant="ghost"
               className={cn(
-                "w-full justify-start h-14 text-base",
+                "w-full justify-start h-12 text-base",
                 route.isCompleted && "bg-muted"
               )}
               onClick={handleMarkComplete}
@@ -377,7 +377,7 @@ export function RouteActionsSheet({
             <Button
               variant="ghost"
               className={cn(
-                "w-full justify-start h-14 text-base",
+                "w-full justify-start h-12 text-base",
                 route.isDisabled && "bg-muted"
               )}
               onClick={() => handleAction(() => onDisable(route.id))}
@@ -398,7 +398,7 @@ export function RouteActionsSheet({
 
             <Button
               variant="ghost"
-              className="w-full justify-start h-14 text-base text-destructive hover:text-destructive"
+              className="w-full justify-start h-12 text-base text-destructive hover:text-destructive"
               onClick={() => handleAction(() => onDelete(route.id))}
               data-testid="button-delete"
             >
