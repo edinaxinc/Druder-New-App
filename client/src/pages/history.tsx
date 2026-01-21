@@ -454,6 +454,8 @@ export default function HistoryPage() {
   const handleBackToOverview = () => {
     setSelectedClientId(null);
     setViewMode("overview");
+    setInvoiceSelectionMode(false);
+    setSelectedRidesForInvoice(new Set());
   };
 
   const renderPeriodSelector = () => (
@@ -603,19 +605,67 @@ export default function HistoryPage() {
     </section>
   );
 
-  const renderBreakdownSelector = () => (
-    <div className="flex items-center gap-2 mb-4">
-      <span className="text-sm text-muted-foreground">View by:</span>
-      <Select value={breakdownMode} onValueChange={(v) => setBreakdownMode(v as BreakdownMode)}>
-        <SelectTrigger className="w-[120px]" data-testid="select-breakdown-mode">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="daily">Daily</SelectItem>
-          <SelectItem value="weekly">Weekly</SelectItem>
-          <SelectItem value="monthly">Monthly</SelectItem>
-        </SelectContent>
-      </Select>
+  const renderClientDetailControls = () => (
+    <div className="mb-4">
+      {!invoiceSelectionMode ? (
+        <div className="flex items-center justify-between gap-2">
+          <Select value={breakdownMode} onValueChange={(v) => setBreakdownMode(v as BreakdownMode)}>
+            <SelectTrigger className="w-[120px]" data-testid="select-breakdown-mode">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="daily">Daily</SelectItem>
+              <SelectItem value="weekly">Weekly</SelectItem>
+              <SelectItem value="monthly">Monthly</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setInvoiceSelectionMode(true)}
+            data-testid="button-create-invoice"
+          >
+            <FileText className="h-4 w-4 mr-1" />
+            Create Invoice
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              {selectedRidesForInvoice.size} trips selected
+            </span>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={selectAllVisible} data-testid="button-select-all">
+                Select All
+              </Button>
+              <Button variant="ghost" size="sm" onClick={clearSelection} data-testid="button-clear-selection">
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              onClick={generateInvoiceFromSelection}
+              disabled={selectedRidesForInvoice.size === 0}
+              data-testid="button-generate-invoice"
+            >
+              <Printer className="h-4 w-4 mr-1" />
+              Generate Invoice
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setInvoiceSelectionMode(false);
+                setSelectedRidesForInvoice(new Set());
+              }}
+              data-testid="button-cancel-invoice"
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -690,7 +740,7 @@ export default function HistoryPage() {
           </div>
         </Card>
 
-        {renderBreakdownSelector()}
+        {renderClientDetailControls()}
 
         {breakdownMode === "daily" && (
           <div className="space-y-4">
@@ -746,76 +796,6 @@ export default function HistoryPage() {
       </>
     );
   };
-
-  const renderInvoiceActions = () => (
-    <Card className="p-4 mb-4">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="font-semibold flex items-center gap-2">
-          <FileText className="h-5 w-5" />
-          Invoice Actions
-        </h3>
-      </div>
-      {!invoiceSelectionMode ? (
-        <div className="flex flex-wrap gap-2">
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={() => setInvoiceSelectionMode(true)}
-            data-testid="button-select-trips"
-          >
-            Select Trips
-          </Button>
-          <Button 
-            variant="outline" 
-            size="sm"
-            onClick={async () => {
-              selectAllVisible();
-              setTimeout(() => generateInvoiceFromSelection(), 100);
-            }}
-            data-testid="button-invoice-period"
-          >
-            <Printer className="h-4 w-4 mr-1" />
-            Invoice This Period
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
-              {selectedRidesForInvoice.size} trips selected
-            </span>
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={selectAllVisible}>
-                Select All
-              </Button>
-              <Button variant="ghost" size="sm" onClick={clearSelection}>
-                Clear
-              </Button>
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button 
-              onClick={generateInvoiceFromSelection}
-              disabled={selectedRidesForInvoice.size === 0}
-              data-testid="button-generate-invoice"
-            >
-              <Printer className="h-4 w-4 mr-1" />
-              Generate Invoice
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setInvoiceSelectionMode(false);
-                setSelectedRidesForInvoice(new Set());
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
-        </div>
-      )}
-    </Card>
-  );
 
   const renderAllRides = () => {
     const weeklySummaries = getWeeklySummaries(filteredHistory);
@@ -953,7 +933,6 @@ export default function HistoryPage() {
       ) : viewMode === "overview" ? (
         <>
           {renderSummaryCard()}
-          {renderInvoiceActions()}
           {renderClientList()}
           {renderAllRides()}
         </>
