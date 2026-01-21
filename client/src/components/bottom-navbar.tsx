@@ -63,16 +63,17 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
           >
             <div 
               ref={containerRef}
-              className="relative flex items-center justify-between h-[68px] px-2"
+              className="relative flex items-center justify-between h-[68px] pr-2"
             >
-              <div className="relative flex items-center">
+              <div className="relative flex items-center h-full">
                 <div 
-                  className="absolute rounded-[26px] pointer-events-none"
+                  className="absolute pointer-events-none"
                   style={{
                     left: glassStyle.left,
                     width: glassStyle.width,
                     top: '2px',
                     bottom: '2px',
+                    borderRadius: activeIndex === 0 ? '26px' : '26px',
                     background: "linear-gradient(180deg, hsl(var(--primary) / 0.20) 0%, hsl(var(--primary) / 0.10) 100%)",
                     boxShadow: `
                       inset 0 1px 2px rgba(255,255,255,0.5),
@@ -98,7 +99,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                         onPointerUp={() => setPressedIndex(null)}
                         onPointerLeave={() => setPressedIndex(null)}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-1 min-w-[72px] h-[64px] px-3 transition-all duration-300 ease-out z-10",
+                          "relative flex flex-col items-center justify-center gap-1 w-[76px] h-[64px] transition-all duration-300 ease-out z-10",
                           isActive
                             ? "text-primary"
                             : "text-muted-foreground hover:text-foreground"
