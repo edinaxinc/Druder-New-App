@@ -207,7 +207,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
         <div className="mt-3 space-y-2">
           {route.driverName && (
             <div className="flex items-start gap-2">
-              <User className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <User className="h-4 w-4 text-muted-foreground shrink-0 mt-[3px]" />
               <div className="min-w-0">
                 <span className="text-xs text-muted-foreground uppercase tracking-wide">Driver</span>
                 <p className={cn("text-sm font-medium", isCompleted && "line-through text-muted-foreground")}>
@@ -218,7 +218,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
           )}
           {route.note && (
             <div className="flex items-start gap-2">
-              <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+              <StickyNote className="h-4 w-4 text-muted-foreground shrink-0 mt-[3px]" />
               <div className="min-w-0">
                 <span className="text-xs text-muted-foreground uppercase tracking-wide">Note</span>
                 <p className={cn("text-sm font-medium", isCompleted && "line-through text-muted-foreground")}>
