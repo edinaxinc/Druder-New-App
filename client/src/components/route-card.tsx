@@ -1,7 +1,6 @@
 import { Route } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import { cn, formatTime } from "@/lib/utils";
 import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -77,23 +76,6 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
     >
       <MultiColorBorder colors={kidColors} />
       <div className="flex items-start gap-3">
-        <div
-          className="pt-1"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (!isDisabled) {
-              onToggleComplete(route.id);
-            }
-          }}
-        >
-          <Checkbox
-            checked={isCompleted}
-            disabled={isDisabled}
-            className="h-5 w-5"
-            data-testid={`checkbox-route-${route.id}`}
-          />
-        </div>
-
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
