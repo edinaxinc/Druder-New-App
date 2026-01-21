@@ -196,3 +196,32 @@ export const insertAddressSchema = z.object({
 });
 
 export type InsertAddress = z.infer<typeof insertAddressSchema>;
+
+export const invoiceBranding = pgTable("invoice_branding", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  companyName: text("company_name"),
+  companyAddress: text("company_address"),
+  companyLogoUrl: text("company_logo_url"),
+  primaryColor: text("primary_color"),
+  contactEmail: text("contact_email"),
+  phoneNumber: text("phone_number"),
+  taxId: text("tax_id"),
+  paymentDetails: text("payment_details"),
+  invoiceNote: text("invoice_note"),
+});
+
+export type InvoiceBranding = typeof invoiceBranding.$inferSelect;
+
+export const insertInvoiceBrandingSchema = z.object({
+  companyName: z.string().optional().nullable(),
+  companyAddress: z.string().optional().nullable(),
+  companyLogoUrl: z.string().optional().nullable(),
+  primaryColor: z.string().optional().nullable(),
+  contactEmail: z.string().email().optional().nullable().or(z.literal("")),
+  phoneNumber: z.string().optional().nullable(),
+  taxId: z.string().optional().nullable(),
+  paymentDetails: z.string().optional().nullable(),
+  invoiceNote: z.string().optional().nullable(),
+});
+
+export type InsertInvoiceBranding = z.infer<typeof insertInvoiceBrandingSchema>;
