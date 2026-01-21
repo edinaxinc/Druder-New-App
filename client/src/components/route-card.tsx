@@ -2,7 +2,7 @@ import { Route } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, User, StickyNote } from "lucide-react";
+import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, User, StickyNote, Navigation } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 function getAddressIcon(iconId: string | null | undefined) {
@@ -19,6 +19,12 @@ function getAddressIcon(iconId: string | null | undefined) {
     case "other":
     default: return <MapPin className={iconClass} />;
   }
+}
+
+function openGoogleMaps(address: string, e: { stopPropagation: () => void }) {
+  e.stopPropagation();
+  const encodedAddress = encodeURIComponent(address);
+  window.open(`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`, '_blank');
 }
 
 interface RouteCardProps {
@@ -145,6 +151,17 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
               </p>
             )}
           </div>
+          {showDetails && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="shrink-0 h-8 w-8"
+              onClick={(e) => openGoogleMaps(route.fromAddress, e)}
+              data-testid={`button-maps-from-${route.id}`}
+            >
+              <Navigation className="h-4 w-4 text-primary" />
+            </Button>
+          )}
         </div>
         
         <div className="border-t border-border/50" />
@@ -172,6 +189,17 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
               </p>
             )}
           </div>
+          {showDetails && (
+            <Button
+              size="icon"
+              variant="ghost"
+              className="shrink-0 h-8 w-8"
+              onClick={(e) => openGoogleMaps(route.toAddress, e)}
+              data-testid={`button-maps-to-${route.id}`}
+            >
+              <Navigation className="h-4 w-4 text-primary" />
+            </Button>
+          )}
         </div>
       </div>
 
