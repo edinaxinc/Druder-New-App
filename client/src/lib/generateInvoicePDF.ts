@@ -61,23 +61,59 @@ export async function generateInvoicePDF(data: InvoiceData): Promise<void> {
 
   if (branding?.companyLogoUrl) {
     try {
-      const img = new Image();
-      img.crossOrigin = "anonymous";
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject();
-        img.src = branding.companyLogoUrl!;
-      });
+      const logoUrl = branding.companyLogoUrl;
       const maxLogoHeight = 60;
       const maxLogoWidth = 150;
-      let logoWidth = img.width;
-      let logoHeight = img.height;
-      const ratio = Math.min(maxLogoWidth / logoWidth, maxLogoHeight / logoHeight);
-      logoWidth *= ratio;
-      logoHeight *= ratio;
-      doc.addImage(img, "PNG", margin, y, logoWidth, logoHeight);
-      y += logoHeight + 10;
-    } catch {
+      
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("Failed to load logo image"));
+        img.src = logoUrl;
+      });
+      
+      // Use canvas to convert any image format (including SVG) to PNG
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      
+      if (ctx) {
+        // For SVG images, use a reasonable base size then scale
+        let sourceWidth = img.naturalWidth || img.width || 200;
+        let sourceHeight = img.naturalHeight || img.height || 200;
+        
+        // If dimensions are 0 (can happen with SVG), set reasonable defaults
+        if (sourceWidth === 0 || sourceHeight === 0) {
+          sourceWidth = 200;
+          sourceHeight = 200;
+        }
+        
+        // Scale to fit within max dimensions
+        const ratio = Math.min(maxLogoWidth / sourceWidth, maxLogoHeight / sourceHeight, 1);
+        const finalWidth = sourceWidth * ratio;
+        const finalHeight = sourceHeight * ratio;
+        
+        // Set canvas size to final dimensions (scaled up for quality)
+        const scale = 2; // 2x for better quality
+        canvas.width = finalWidth * scale;
+        canvas.height = finalHeight * scale;
+        ctx.scale(scale, scale);
+        
+        // Draw image to canvas
+        ctx.drawImage(img, 0, 0, finalWidth, finalHeight);
+        
+        // Convert canvas to PNG data URL
+        const pngDataUrl = canvas.toDataURL("image/png");
+        
+        // Add to PDF
+        doc.addImage(pngDataUrl, "PNG", margin, y, finalWidth, finalHeight);
+        y += finalHeight + 10;
+      } else {
+        y += 10;
+      }
+    } catch (error) {
+      console.error("Logo loading error:", error);
       y += 10;
     }
   }
