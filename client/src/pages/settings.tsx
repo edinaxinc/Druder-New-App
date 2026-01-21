@@ -1,15 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
-import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS } from "@shared/schema";
+import { Kid, Driver, Address, InsertKid, InsertDriver, InsertAddress, KID_COLORS, ADDRESS_ICONS, InvoiceBranding } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +33,9 @@ export default function SettingsPage() {
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
+  const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
+  
+  const logoInputRef = useRef<HTMLInputElement>(null);
   
   const [kidsView, setKidsView] = useState<SheetView>("list");
   const [driversView, setDriversView] = useState<SheetView>("list");
@@ -50,6 +54,16 @@ export default function SettingsPage() {
   const [addressName, setAddressName] = useState("");
   const [addressValue, setAddressValue] = useState("");
   const [addressIcon, setAddressIcon] = useState("other");
+  
+  const [companyName, setCompanyName] = useState("");
+  const [companyAddress, setCompanyAddress] = useState("");
+  const [companyLogoUrl, setCompanyLogoUrl] = useState("");
+  const [primaryColor, setPrimaryColor] = useState("#3B82F6");
+  const [contactEmail, setContactEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [taxId, setTaxId] = useState("");
+  const [paymentDetails, setPaymentDetails] = useState("");
+  const [invoiceNote, setInvoiceNote] = useState("");
 
   const { data: kids = [] } = useQuery<Kid[]>({
     queryKey: ["/api/kids"],
@@ -67,12 +81,30 @@ export default function SettingsPage() {
     queryKey: ["/api/addresses"],
   });
 
+  const { data: branding } = useQuery<InvoiceBranding>({
+    queryKey: ["/api/invoice-branding"],
+  });
+
   useEffect(() => {
     if (pricing) {
       setWeeklyRate(pricing.weeklyRate.toString());
       setHourlyRate(pricing.hourlyRate.toString());
     }
   }, [pricing]);
+
+  useEffect(() => {
+    if (branding) {
+      setCompanyName(branding.companyName || "");
+      setCompanyAddress(branding.companyAddress || "");
+      setCompanyLogoUrl(branding.companyLogoUrl || "");
+      setPrimaryColor(branding.primaryColor || "#3B82F6");
+      setContactEmail(branding.contactEmail || "");
+      setPhoneNumber(branding.phoneNumber || "");
+      setTaxId(branding.taxId || "");
+      setPaymentDetails(branding.paymentDetails || "");
+      setInvoiceNote(branding.invoiceNote || "");
+    }
+  }, [branding]);
 
   useEffect(() => {
     if (!kidsSheetOpen) {
@@ -215,6 +247,18 @@ export default function SettingsPage() {
     },
   });
 
+  const updateBrandingMutation = useMutation({
+    mutationFn: async (data: Partial<InvoiceBranding>) => {
+      const res = await apiRequest("PUT", "/api/invoice-branding", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoice-branding"] });
+      setBrandingSheetOpen(false);
+      toast({ title: "Invoice branding updated successfully" });
+    },
+  });
+
   const resetAllMutation = useMutation({
     mutationFn: async () => {
       await apiRequest("DELETE", "/api/reset-all");
@@ -343,6 +387,42 @@ export default function SettingsPage() {
     });
   };
 
+  const handleSaveBranding = () => {
+    updateBrandingMutation.mutate({
+      companyName: companyName || null,
+      companyAddress: companyAddress || null,
+      companyLogoUrl: companyLogoUrl || null,
+      primaryColor: primaryColor || null,
+      contactEmail: contactEmail || null,
+      phoneNumber: phoneNumber || null,
+      taxId: taxId || null,
+      paymentDetails: paymentDetails || null,
+      invoiceNote: invoiceNote || null,
+    });
+  };
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        toast({ title: "Image too large", description: "Please select an image under 2MB", variant: "destructive" });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCompanyLogoUrl(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const clearLogo = () => {
+    setCompanyLogoUrl("");
+    if (logoInputRef.current) {
+      logoInputRef.current.value = "";
+    }
+  };
+
   const getThemeLabel = () => {
     if (theme === "auto") return `Auto (${resolvedTheme})`;
     return theme === "dark" ? "Dark" : "Light";
@@ -447,6 +527,25 @@ export default function SettingsPage() {
                   <p className="font-medium">Pricing</p>
                   <p className="text-sm text-muted-foreground">
                     ${pricing?.weeklyRate || 0}/week, ${pricing?.hourlyRate || 0}/hr
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+
+            <button
+              onClick={() => setBrandingSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-branding"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-indigo-500/10 flex items-center justify-center">
+                  <FileText className="h-5 w-5 text-indigo-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Invoice Branding</p>
+                  <p className="text-sm text-muted-foreground">
+                    {branding?.companyName || "Not configured"}
                   </p>
                 </div>
               </div>
@@ -1027,6 +1126,192 @@ export default function SettingsPage() {
                 data-testid="button-save-pricing"
               >
                 {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={brandingSheetOpen} onOpenChange={setBrandingSheetOpen}>
+        <SheetContent 
+          side="bottom" 
+          className="h-[85vh] rounded-t-3xl flex flex-col"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <SheetHeader className="pb-4 shrink-0">
+            <SheetTitle className="pr-8 text-left">Invoice Branding</SheetTitle>
+            <SheetDescription className="text-left">Customize your invoice appearance. All fields are optional.</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto scrollbar-hide pb-8 px-1 -mx-1">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label>Company Logo</Label>
+                <div className="flex items-start gap-4">
+                  {companyLogoUrl ? (
+                    <div className="relative">
+                      <img 
+                        src={companyLogoUrl} 
+                        alt="Company logo" 
+                        className="w-20 h-20 rounded-lg object-contain bg-muted border"
+                      />
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        className="absolute -top-2 -right-2 h-6 w-6"
+                        onClick={clearLogo}
+                        data-testid="button-clear-logo"
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => logoInputRef.current?.click()}
+                      className="w-20 h-20 rounded-lg border-2 border-dashed border-muted-foreground/30 flex flex-col items-center justify-center gap-1 hover:border-primary/50 transition-colors"
+                      data-testid="button-upload-logo"
+                    >
+                      <Upload className="h-5 w-5 text-muted-foreground" />
+                      <span className="text-xs text-muted-foreground">Upload</span>
+                    </button>
+                  )}
+                  <input
+                    ref={logoInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handleLogoUpload}
+                    data-testid="input-logo-file"
+                  />
+                  <div className="flex-1 text-sm text-muted-foreground">
+                    <p>Max 2MB. PNG or JPG recommended.</p>
+                    <p>Will appear at the top of invoices.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="companyName">Company Name</Label>
+                <Input
+                  id="companyName"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Your company or business name"
+                  className="h-12"
+                  data-testid="input-company-name"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="companyAddress">Company Address</Label>
+                <Textarea
+                  id="companyAddress"
+                  value={companyAddress}
+                  onChange={(e) => setCompanyAddress(e.target.value)}
+                  placeholder="Street address, city, state, ZIP"
+                  className="min-h-[80px] resize-none"
+                  data-testid="input-company-address"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="primaryColor">Primary Color</Label>
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <input
+                      type="color"
+                      id="primaryColor"
+                      value={primaryColor}
+                      onChange={(e) => setPrimaryColor(e.target.value)}
+                      className="absolute inset-0 w-12 h-12 opacity-0 cursor-pointer"
+                      data-testid="input-primary-color"
+                    />
+                    <div 
+                      className="w-12 h-12 rounded-lg border-2 border-border"
+                      style={{ backgroundColor: primaryColor }}
+                    />
+                  </div>
+                  <Input
+                    value={primaryColor}
+                    onChange={(e) => setPrimaryColor(e.target.value)}
+                    placeholder="#3B82F6"
+                    className="h-12 flex-1 font-mono"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Used for headers and accents on invoices</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="contactEmail">Contact Email</Label>
+                <Input
+                  id="contactEmail"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="billing@example.com"
+                  className="h-12"
+                  data-testid="input-contact-email"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phoneNumber">Phone Number</Label>
+                <Input
+                  id="phoneNumber"
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="(555) 123-4567"
+                  className="h-12"
+                  data-testid="input-phone-number"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="taxId">Tax ID / VAT Number</Label>
+                <Input
+                  id="taxId"
+                  value={taxId}
+                  onChange={(e) => setTaxId(e.target.value)}
+                  placeholder="XX-XXXXXXX"
+                  className="h-12"
+                  data-testid="input-tax-id"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="paymentDetails">Zelle / Payment Details</Label>
+                <Textarea
+                  id="paymentDetails"
+                  value={paymentDetails}
+                  onChange={(e) => setPaymentDetails(e.target.value)}
+                  placeholder="Zelle: email@example.com&#10;Bank: Account details&#10;Venmo: @username"
+                  className="min-h-[80px] resize-none"
+                  data-testid="input-payment-details"
+                />
+                <p className="text-sm text-muted-foreground">Payment instructions shown on invoice</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="invoiceNote">Default Invoice Note</Label>
+                <Textarea
+                  id="invoiceNote"
+                  value={invoiceNote}
+                  onChange={(e) => setInvoiceNote(e.target.value)}
+                  placeholder="Thank you for your business! Payment is due within 30 days."
+                  className="min-h-[80px] resize-none"
+                  data-testid="input-invoice-note"
+                />
+                <p className="text-sm text-muted-foreground">Thank you message or terms at the bottom of invoices</p>
+              </div>
+
+              <Button 
+                onClick={handleSaveBranding} 
+                className="w-full h-12"
+                disabled={updateBrandingMutation.isPending}
+                data-testid="button-save-branding"
+              >
+                {updateBrandingMutation.isPending ? "Saving..." : "Save Branding"}
               </Button>
             </div>
           </div>
