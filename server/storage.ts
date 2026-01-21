@@ -2,8 +2,8 @@ import {
   type User, type InsertUser, type Route, type InsertRoute, 
   type Kid, type InsertKid, type Driver, type InsertDriver,
   type PricingSettings, type InsertPricingSettings, type RideHistory, type InsertRideHistory,
-  type Address, type InsertAddress,
-  users, routes, kids, drivers, pricingSettings, rideHistory, addresses
+  type Address, type InsertAddress, type InvoiceBranding, type InsertInvoiceBranding,
+  users, routes, kids, drivers, pricingSettings, rideHistory, addresses, invoiceBranding
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -59,6 +59,9 @@ export interface IStorage {
   createAddress(address: InsertAddress): Promise<Address>;
   updateAddress(id: string, address: InsertAddress): Promise<Address | undefined>;
   deleteAddress(id: string): Promise<boolean>;
+  
+  getInvoiceBranding(): Promise<InvoiceBranding | undefined>;
+  updateInvoiceBranding(branding: InsertInvoiceBranding): Promise<InvoiceBranding>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -543,6 +546,31 @@ export class DatabaseStorage implements IStorage {
   async deleteAddress(id: string): Promise<boolean> {
     const result = await db.delete(addresses).where(eq(addresses.id, id)).returning();
     return result.length > 0;
+  }
+
+  async getInvoiceBranding(): Promise<InvoiceBranding | undefined> {
+    const [branding] = await db.select().from(invoiceBranding);
+    return branding || undefined;
+  }
+
+  async updateInvoiceBranding(insertBranding: InsertInvoiceBranding): Promise<InvoiceBranding> {
+    const existing = await this.getInvoiceBranding();
+    
+    if (existing) {
+      const [updated] = await db
+        .update(invoiceBranding)
+        .set(insertBranding)
+        .where(eq(invoiceBranding.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const id = randomUUID();
+      const [created] = await db
+        .insert(invoiceBranding)
+        .values({ ...insertBranding, id })
+        .returning();
+      return created;
+    }
   }
 }
 

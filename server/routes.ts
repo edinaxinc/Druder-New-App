@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema } from "@shared/schema";
+import { insertRouteSchema, insertKidSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -371,6 +371,29 @@ export async function registerRoutes(
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete address" });
+    }
+  });
+
+  // Invoice branding endpoints
+  app.get("/api/invoice-branding", async (req, res) => {
+    try {
+      const branding = await storage.getInvoiceBranding();
+      res.json(branding || {});
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch invoice branding" });
+    }
+  });
+
+  app.put("/api/invoice-branding", async (req, res) => {
+    try {
+      const parsed = insertInvoiceBrandingSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const branding = await storage.updateInvoiceBranding(parsed.data);
+      res.json(branding);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update invoice branding" });
     }
   });
 
