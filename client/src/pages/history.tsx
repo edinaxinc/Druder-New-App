@@ -608,7 +608,7 @@ export default function HistoryPage() {
   const renderClientDetailControls = () => (
     <div className="mb-4">
       {!invoiceSelectionMode ? (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <Select value={breakdownMode} onValueChange={(v) => setBreakdownMode(v as BreakdownMode)}>
             <SelectTrigger className="w-[120px]" data-testid="select-breakdown-mode">
               <SelectValue />
@@ -620,8 +620,7 @@ export default function HistoryPage() {
             </SelectContent>
           </Select>
           <Button 
-            variant="outline" 
-            size="sm"
+            variant="outline"
             onClick={() => setInvoiceSelectionMode(true)}
             data-testid="button-create-invoice"
           >
