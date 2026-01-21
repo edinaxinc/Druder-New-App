@@ -63,7 +63,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
           >
             <div 
               ref={containerRef}
-              className="relative flex items-center justify-between h-[68px] pr-2"
+              className="relative flex items-center justify-between h-[68px] pl-[1px] pr-2"
             >
               <div className="relative flex items-center h-full">
                 <div 
