@@ -459,61 +459,63 @@ export default function HistoryPage() {
   };
 
   const renderPeriodSelector = () => (
-    <div className="flex flex-wrap gap-2 mb-4">
-      <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
-        <SelectTrigger className="w-[140px]" data-testid="select-period-type">
-          <SelectValue placeholder="Period" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="today">Today</SelectItem>
-          <SelectItem value="this-week">This Week</SelectItem>
-          <SelectItem value="this-month">This Month</SelectItem>
-          <SelectItem value="custom">Custom Range</SelectItem>
-          <SelectItem value="all">All Time</SelectItem>
-        </SelectContent>
-      </Select>
+    <div className="space-y-2 mb-4">
+      <div className="flex flex-wrap gap-2">
+        <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
+          <SelectTrigger className="w-[140px]" data-testid="select-period-type">
+            <SelectValue placeholder="Period" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="today">Today</SelectItem>
+            <SelectItem value="this-week">This Week</SelectItem>
+            <SelectItem value="this-month">This Month</SelectItem>
+            <SelectItem value="custom">Custom Range</SelectItem>
+            <SelectItem value="all">All Time</SelectItem>
+          </SelectContent>
+        </Select>
 
-      {periodType === "this-month" && (
-        <div className="flex items-center gap-1">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
-            data-testid="button-prev-month"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="px-3 py-2 text-sm font-medium min-w-[120px] text-center">
-            {format(selectedMonth, "MMMM yyyy")}
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-            data-testid="button-next-month"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-          {!isSameMonth(selectedMonth, new Date()) && (
+        {periodType === "this-month" && (
+          <div className="flex items-center gap-1">
             <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSelectedMonth(new Date())}
-              data-testid="button-today-month-overview"
+              variant="outline"
+              size="icon"
+              onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
+              data-testid="button-prev-month"
             >
-              Today
+              <ChevronLeft className="h-4 w-4" />
             </Button>
-          )}
-        </div>
-      )}
+            <span className="px-3 py-2 text-sm font-medium min-w-[120px] text-center">
+              {format(selectedMonth, "MMMM yyyy")}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+              data-testid="button-next-month"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            {!isSameMonth(selectedMonth, new Date()) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSelectedMonth(new Date())}
+                data-testid="button-today-month-overview"
+              >
+                Today
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
 
       {periodType === "custom" && (
         <div className="flex gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="w-[130px]" data-testid="button-custom-from">
+              <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-from">
                 <Calendar className="mr-2 h-4 w-4" />
-                {customDateFrom ? format(customDateFrom, "MMM d") : "From"}
+                {customDateFrom ? format(customDateFrom, "MMM d, yyyy") : "From date"}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
@@ -527,9 +529,9 @@ export default function HistoryPage() {
           </Popover>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" className="w-[130px]" data-testid="button-custom-to">
+              <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-to">
                 <Calendar className="mr-2 h-4 w-4" />
-                {customDateTo ? format(customDateTo, "MMM d") : "To"}
+                {customDateTo ? format(customDateTo, "MMM d, yyyy") : "To date"}
               </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0">
@@ -744,8 +746,8 @@ export default function HistoryPage() {
             </div>
           </div>
           
-          <div className="pt-3 border-t">
-            <div className="flex flex-wrap items-center gap-2 mb-3">
+          <div className="pt-3 border-t space-y-3">
+            <div className="flex items-center justify-between">
               <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
                 <SelectTrigger className="w-[130px]" data-testid="select-period-type-client">
                   <SelectValue placeholder="Period" />
@@ -759,82 +761,82 @@ export default function HistoryPage() {
                 </SelectContent>
               </Select>
 
-              {periodType === "this-month" && (
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
-                    data-testid="button-prev-month-client"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </Button>
-                  <span className="px-2 py-1 text-sm font-medium min-w-[100px] text-center">
-                    {format(selectedMonth, "MMM yyyy")}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-                    data-testid="button-next-month-client"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </Button>
-                  {!isSameMonth(selectedMonth, new Date()) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSelectedMonth(new Date())}
-                      data-testid="button-today-month"
-                    >
-                      Today
-                    </Button>
-                  )}
-                </div>
-              )}
+              <div className="text-right">
+                <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Amount</div>
+                <div className="text-2xl font-bold text-primary">${clientTotal.toFixed(2)}</div>
+              </div>
+            </div>
 
-              {periodType === "custom" && (
-                <div className="flex gap-2">
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" data-testid="button-custom-from-client">
-                        <Calendar className="mr-1 h-3 w-3" />
-                        {customDateFrom ? format(customDateFrom, "MMM d") : "From"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <CalendarComponent
-                        mode="single"
-                        selected={customDateFrom}
-                        onSelect={setCustomDateFrom}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" data-testid="button-custom-to-client">
-                        <Calendar className="mr-1 h-3 w-3" />
-                        {customDateTo ? format(customDateTo, "MMM d") : "To"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
-                      <CalendarComponent
-                        mode="single"
-                        selected={customDateTo}
-                        onSelect={setCustomDateTo}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              )}
-            </div>
-            
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-muted-foreground uppercase tracking-wide">Total Amount</span>
-              <span className="text-2xl font-bold text-primary">${clientTotal.toFixed(2)}</span>
-            </div>
+            {periodType === "this-month" && (
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
+                  data-testid="button-prev-month-client"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="px-2 py-1 text-sm font-medium min-w-[100px] text-center">
+                  {format(selectedMonth, "MMM yyyy")}
+                </span>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+                  data-testid="button-next-month-client"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+                {!isSameMonth(selectedMonth, new Date()) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setSelectedMonth(new Date())}
+                    data-testid="button-today-month"
+                  >
+                    Today
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {periodType === "custom" && (
+              <div className="flex gap-2">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-from-client">
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {customDateFrom ? format(customDateFrom, "MMM d, yyyy") : "From date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <CalendarComponent
+                      mode="single"
+                      selected={customDateFrom}
+                      onSelect={setCustomDateFrom}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-to-client">
+                      <Calendar className="mr-2 h-4 w-4" />
+                      {customDateTo ? format(customDateTo, "MMM d, yyyy") : "To date"}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <CalendarComponent
+                      mode="single"
+                      selected={customDateTo}
+                      onSelect={setCustomDateTo}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              </div>
+            )}
           </div>
         </Card>
 
