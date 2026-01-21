@@ -75,7 +75,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
       data-testid={`card-route-${route.id}`}
     >
       <MultiColorBorder colors={kidColors} />
-      <div className="flex items-start gap-3">
+      <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
             <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
@@ -97,84 +97,19 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
 
           <h3
             className={cn(
-              "font-semibold text-base mb-2",
+              "font-semibold text-base",
               isCompleted && "line-through text-muted-foreground"
             )}
             data-testid={`text-kid-name-${route.id}`}
           >
             {displayNames}
           </h3>
-
-          <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
-                {getAddressIcon(route.fromAddressIcon)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">From</span>
-                </div>
-                {route.fromAddressName ? (
-                  <>
-                    <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
-                      {route.fromAddressName}
-                    </p>
-                    <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
-                      {route.fromAddress}
-                    </p>
-                  </>
-                ) : (
-                  <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
-                    {route.fromAddress}
-                  </p>
-                )}
-              </div>
-            </div>
-            
-            <div className="border-t border-border/50" />
-            
-            <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
-                {getAddressIcon(route.toAddressIcon)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">To</span>
-                </div>
-                {route.toAddressName ? (
-                  <>
-                    <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
-                      {route.toAddressName}
-                    </p>
-                    <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
-                      {route.toAddress}
-                    </p>
-                  </>
-                ) : (
-                  <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
-                    {route.toAddress}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {route.driverName && (
-            <p className="text-xs text-muted-foreground mt-2">
-              Driver: {route.driverName}
-            </p>
-          )}
-
-          {route.note && (
-            <p className="text-xs text-muted-foreground mt-2 italic">
-              {route.note}
-            </p>
-          )}
         </div>
 
         <Button
           size="icon"
           variant="ghost"
+          className="shrink-0 -mr-2 -mt-1"
           onClick={(e) => {
             e.stopPropagation();
             onOpenActions(route);
@@ -184,6 +119,72 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
           <MoreVertical className="h-5 w-5" />
         </Button>
       </div>
+
+      <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+            {getAddressIcon(route.fromAddressIcon)}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">From</span>
+            </div>
+            {route.fromAddressName ? (
+              <>
+                <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
+                  {route.fromAddressName}
+                </p>
+                <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
+                  {route.fromAddress}
+                </p>
+              </>
+            ) : (
+              <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
+                {route.fromAddress}
+              </p>
+            )}
+          </div>
+        </div>
+        
+        <div className="border-t border-border/50" />
+        
+        <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+            {getAddressIcon(route.toAddressIcon)}
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">To</span>
+            </div>
+            {route.toAddressName ? (
+              <>
+                <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
+                  {route.toAddressName}
+                </p>
+                <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
+                  {route.toAddress}
+                </p>
+              </>
+            ) : (
+              <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
+                {route.toAddress}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {route.driverName && (
+        <p className="text-xs text-muted-foreground mt-2">
+          Driver: {route.driverName}
+        </p>
+      )}
+
+      {route.note && (
+        <p className="text-xs text-muted-foreground mt-2 italic">
+          {route.note}
+        </p>
+      )}
     </Card>
   );
 }
