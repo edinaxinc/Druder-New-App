@@ -83,13 +83,13 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
               {formatTime(route.pickupTime)}
             </Badge>
             {isRecurring ? (
-              <Badge variant="default" className="text-xs flex items-center gap-1">
-                <Repeat className="h-3 w-3" />
+              <Badge variant="default" className="flex items-center gap-1 font-semibold px-3 py-1">
+                <Repeat className="h-3.5 w-3.5" />
                 Recurring
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-xs flex items-center gap-1">
-                <AlertCircle className="h-3 w-3" />
+              <Badge variant="outline" className="flex items-center gap-1 font-semibold px-3 py-1">
+                <AlertCircle className="h-3.5 w-3.5" />
                 One-time
               </Badge>
             )}
