@@ -51,7 +51,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
     return (
       <div
         className="fixed bottom-0 left-0 right-0 z-50"
-        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
+        style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 4px)" }}
       >
         <div className="flex justify-center px-4">
           <nav
@@ -156,7 +156,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background border-border"
-      style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 8px)" }}
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2px)" }}
       data-testid="bottom-navbar"
     >
       <div className="flex items-center justify-around h-14">
