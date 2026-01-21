@@ -63,7 +63,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
           >
             <div 
               ref={containerRef}
-              className="relative flex items-center justify-between h-[68px] pl-[1px] pr-2"
+              className="relative flex items-center justify-between h-[68px] pl-[1px]"
             >
               <div className="relative flex items-center h-full">
                 <div 
@@ -125,15 +125,15 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
               </div>
               
               {onAddRoute && (
-                <div className="flex items-center">
-                  <div className="w-px h-8 bg-border/40 mx-2" />
+                <div className="flex items-center h-full pr-[1px]">
+                  <div className="w-px h-10 bg-border/40 mx-2" />
                   <button
                     onClick={onAddRoute}
                     onPointerDown={() => setPressedIndex(99)}
                     onPointerUp={() => setPressedIndex(null)}
                     onPointerLeave={() => setPressedIndex(null)}
                     className={cn(
-                      "relative flex items-center justify-center w-11 h-11 rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200",
+                      "relative flex items-center justify-center w-[64px] h-[64px] rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200",
                       pressedIndex === 99 ? "scale-95" : "scale-100"
                     )}
                     style={{
@@ -145,7 +145,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                     data-testid="button-add-route"
                     aria-label="Add new route"
                   >
-                    <Plus className="h-5 w-5 stroke-[2.5px]" />
+                    <Plus className="h-6 w-6 stroke-[2.5px]" />
                   </button>
                 </div>
               )}
