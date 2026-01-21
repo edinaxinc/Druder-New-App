@@ -247,18 +247,18 @@ export async function generateInvoicePDF(data: InvoiceData): Promise<void> {
     week.recurringRides.forEach((ride) => {
       if (ride.duration && ride.price) {
         const dateStr = format(new Date(ride.completedAt), "MMM d, h:mm a");
-        const kidNames = ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
-        addRow(`Extra time - ${kidNames}`, `${dateStr} (${ride.duration} min)`, `+$${ride.price.toFixed(2)}`, true);
+        const clientNames = ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+        addRow(`Extra time - ${clientNames}`, `${dateStr} (${ride.duration} min)`, `+$${ride.price.toFixed(2)}`, true);
       }
     });
   }
 
   week.oneTimeRides.forEach((ride) => {
     const dateStr = format(new Date(ride.completedAt), "MMM d, h:mm a");
-    const kidNames = ride.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+    const clientNames = ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
     const fromShort = shortenAddress(ride.fromAddress);
     const toShort = shortenAddress(ride.toAddress);
-    const description = `${kidNames}: ${fromShort} → ${toShort}`;
+    const description = `${clientNames}: ${fromShort} → ${toShort}`;
     const durationStr = ride.duration ? `${ride.duration} min` : "-";
     addRow(description, `${dateStr} (${durationStr})`, `$${(ride.price || 0).toFixed(2)}`);
   });

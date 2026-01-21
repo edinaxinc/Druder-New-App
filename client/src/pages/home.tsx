@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Kid } from "@shared/schema";
+import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
@@ -33,8 +33,8 @@ export default function Home() {
     queryKey: ["/api/routes"],
   });
 
-  const { data: kids = [] } = useQuery<Kid[]>({
-    queryKey: ["/api/kids"],
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const updateMutation = useMutation({
@@ -120,10 +120,10 @@ export default function Home() {
     },
   });
 
-  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
-    if (!kidIds || kidIds.length === 0) return [];
-    return kidIds
-      .map(id => kids.find(k => k.id === id)?.color)
+  const getClientColors = (clientIds: string[] | null | undefined): string[] => {
+    if (!clientIds || clientIds.length === 0) return [];
+    return clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
       .filter((color): color is string => !!color);
   };
 
@@ -324,7 +324,7 @@ export default function Home() {
                 if (route) handleToggleComplete(route);
               }}
               onOpenActions={handleOpenActions}
-              getKidColors={getKidColors}
+              getClientColors={getClientColors}
             />
           )}
 
@@ -364,7 +364,7 @@ export default function Home() {
                         if (route) handleToggleComplete(route);
                       }}
                       onOpenActions={handleOpenActions}
-                      getKidColors={getKidColors}
+                      getClientColors={getClientColors}
                     />
                   </div>
                 );
@@ -393,14 +393,14 @@ export default function Home() {
         onEdit={handleEdit}
         onStartTimer={(id) => startTimerMutation.mutate(id)}
         onStopTimer={(id) => stopTimerMutation.mutate(id)}
-        kidColors={selectedRoute ? getKidColors(selectedRoute.kidIds) : []}
+        clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
       />
 
       <ExportSheet
         open={exportSheetOpen}
         onOpenChange={setExportSheetOpen}
         routes={routes}
-        kids={kids}
+        clients={clients}
       />
     </div>
   );

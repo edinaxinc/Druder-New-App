@@ -31,7 +31,7 @@ interface RouteCardProps {
   route: Route;
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
-  kidColors?: string[];
+  clientColors?: string[];
   showDetails?: boolean;
 }
 
@@ -63,12 +63,12 @@ function MultiColorBorder({ colors }: { colors: string[] }) {
   );
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = [], showDetails = true }: RouteCardProps) {
+export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors = [], showDetails = true }: RouteCardProps) {
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
   
-  const displayNames = route.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+  const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
 
   return (
     <Card
@@ -77,11 +77,11 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
         isDisabled && "opacity-50",
         isCompleted && "bg-muted/50"
       )}
-      style={kidColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
+      style={clientColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
       onClick={() => onOpenActions(route)}
       data-testid={`card-route-${route.id}`}
     >
-      <MultiColorBorder colors={kidColors} />
+      <MultiColorBorder colors={clientColors} />
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -107,7 +107,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
               "font-semibold text-base",
               isCompleted && "line-through text-muted-foreground"
             )}
-            data-testid={`text-kid-name-${route.id}`}
+            data-testid={`text-client-name-${route.id}`}
           >
             {displayNames}
           </h3>

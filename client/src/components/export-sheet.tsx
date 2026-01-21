@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Route, DayOfWeek, DAY_LABELS, Kid } from "@shared/schema";
+import { Route, DayOfWeek, DAY_LABELS, Client } from "@shared/schema";
 import { Download, Calendar, CalendarDays, Clock, MapPin, Repeat, AlertCircle, ArrowRight, Car } from "lucide-react";
 import { formatTime, getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
 import { format } from "date-fns";
@@ -21,18 +21,18 @@ interface ExportSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   routes: Route[];
-  kids: Kid[];
+  clients: Client[];
 }
 
-function CompactRouteRow({ route, kidColors }: { route: Route; kidColors: string[] }) {
-  const displayNames = route.kidNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+function CompactRouteRow({ route, clientColors }: { route: Route; clientColors: string[] }) {
+  const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   const isRecurring = !route.isOneTime;
 
   return (
     <div className="flex items-center gap-2 py-1.5 border-b border-border/30 last:border-0">
-      {kidColors.length > 0 && (
+      {clientColors.length > 0 && (
         <div className="flex h-6 w-1 rounded overflow-hidden shrink-0">
-          {kidColors.map((color, i) => (
+          {clientColors.map((color, i) => (
             <div
               key={i}
               className="flex-1"
@@ -65,17 +65,17 @@ function CompactDaySection({
   dayName, 
   dateString, 
   routes, 
-  kids 
+  clients 
 }: { 
   dayName: string; 
   dateString: string; 
   routes: Route[]; 
-  kids: Kid[];
+  clients: Client[];
 }) {
-  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
-    if (!kidIds || kidIds.length === 0) return [];
-    return kidIds
-      .map(id => kids.find(k => k.id === id)?.color)
+  const getClientColors = (clientIds: string[] | null | undefined): string[] => {
+    if (!clientIds || clientIds.length === 0) return [];
+    return clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
       .filter((color): color is string => !!color);
   };
 
@@ -100,7 +100,7 @@ function CompactDaySection({
           <CompactRouteRow
             key={route.id}
             route={route}
-            kidColors={getKidColors(route.kidIds)}
+            clientColors={getClientColors(route.clientIds)}
           />
         ))}
       </div>
@@ -108,7 +108,7 @@ function CompactDaySection({
   );
 }
 
-export function ExportSheet({ open, onOpenChange, routes, kids }: ExportSheetProps) {
+export function ExportSheet({ open, onOpenChange, routes, clients }: ExportSheetProps) {
   const [exportType, setExportType] = useState<"daily" | "weekly">("daily");
   const [isExporting, setIsExporting] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -165,10 +165,10 @@ export function ExportSheet({ open, onOpenChange, routes, kids }: ExportSheetPro
     return acc;
   }, {} as Record<DayOfWeek, Route[]>);
 
-  const getKidColors = (kidIds: string[] | null | undefined): string[] => {
-    if (!kidIds || kidIds.length === 0) return [];
-    return kidIds
-      .map(id => kids.find(k => k.id === id)?.color)
+  const getClientColors = (clientIds: string[] | null | undefined): string[] => {
+    if (!clientIds || clientIds.length === 0) return [];
+    return clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
       .filter((color): color is string => !!color);
   };
 
@@ -258,7 +258,7 @@ export function ExportSheet({ open, onOpenChange, routes, kids }: ExportSheetPro
                       <CompactRouteRow
                         key={route.id}
                         route={route}
-                        kidColors={getKidColors(route.kidIds)}
+                        clientColors={getClientColors(route.clientIds)}
                       />
                     ))}
                   </div>
@@ -272,7 +272,7 @@ export function ExportSheet({ open, onOpenChange, routes, kids }: ExportSheetPro
                     dayName={DAY_LABELS[day]}
                     dateString={dayDates[day]}
                     routes={routesByDay[day]}
-                    kids={kids}
+                    clients={clients}
                   />
                 ))}
                 {orderedDays.every(day => routesByDay[day].length === 0) && (

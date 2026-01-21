@@ -24,7 +24,7 @@ interface RouteActionsSheetProps {
   onEdit: (route: Route) => void;
   onStartTimer?: (id: string) => void;
   onStopTimer?: (id: string) => void;
-  kidColors?: string[];
+  clientColors?: string[];
 }
 
 function formatDuration(startTime: Date | null, endTime: Date | null): string {
@@ -71,7 +71,7 @@ export function RouteActionsSheet({
   onEdit,
   onStartTimer,
   onStopTimer,
-  kidColors = [],
+  clientColors = [],
 }: RouteActionsSheetProps) {
   const [showDurationInput, setShowDurationInput] = useState(false);
   const [showEarlyPrompt, setShowEarlyPrompt] = useState(false);
@@ -408,7 +408,7 @@ export function RouteActionsSheet({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">{route.kidNames && route.kidNames.length > 0 ? `${route.kidNames.join(", ")}'s Route` : "Route Details"}</SheetTitle>
+          <SheetTitle className="text-lg">{route.clientNames && route.clientNames.length > 0 ? `${route.clientNames.join(", ")}'s Route` : "Route Details"}</SheetTitle>
         </SheetHeader>
         
         {isTimerRunning ? (
@@ -417,7 +417,7 @@ export function RouteActionsSheet({
               route={route}
               onToggleComplete={() => {}}
               onOpenActions={() => {}}
-              kidColors={kidColors}
+              clientColors={clientColors}
               showDetails={true}
             />
             
@@ -432,7 +432,7 @@ export function RouteActionsSheet({
                 route={route}
                 onToggleComplete={() => {}}
                 onOpenActions={() => {}}
-                kidColors={kidColors}
+                clientColors={clientColors}
                 showDetails={true}
               />
             </div>

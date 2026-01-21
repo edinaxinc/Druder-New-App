@@ -16,20 +16,20 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
-export const kids = pgTable("kids", {
+export const clients = pgTable("clients", {
   id: varchar("id", { length: 36 }).primaryKey(),
   name: text("name").notNull(),
   color: text("color").notNull(),
 });
 
-export type Kid = typeof kids.$inferSelect;
+export type Client = typeof clients.$inferSelect;
 
-export const insertKidSchema = z.object({
+export const insertClientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   color: z.string().min(1, "Color is required"),
 });
 
-export type InsertKid = z.infer<typeof insertKidSchema>;
+export type InsertClient = z.infer<typeof insertClientSchema>;
 
 export const drivers = pgTable("drivers", {
   id: varchar("id", { length: 36 }).primaryKey(),
@@ -74,7 +74,7 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
   friday: "Friday",
 };
 
-export const KID_COLORS = [
+export const CLIENT_COLORS = [
   "#3B82F6", // blue
   "#10B981", // green
   "#F59E0B", // amber
@@ -90,8 +90,8 @@ export const routes = pgTable("routes", {
   day: text("day"),
   scheduledDate: text("scheduled_date"),
   pickupTime: text("pickup_time").notNull(),
-  kidIds: text("kid_ids").array(),
-  kidNames: text("kid_names").array(),
+  clientIds: text("client_ids").array(),
+  clientNames: text("client_names").array(),
   driverId: varchar("driver_id", { length: 36 }),
   driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
@@ -116,8 +116,8 @@ export const insertRouteSchema = z.object({
   day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]).optional().nullable(),
   scheduledDate: z.string().optional().nullable(),
   pickupTime: z.string().min(1, "Pickup time is required"),
-  kidIds: z.array(z.string()).optional().nullable(),
-  kidNames: z.array(z.string()).optional().nullable(),
+  clientIds: z.array(z.string()).optional().nullable(),
+  clientNames: z.array(z.string()).optional().nullable(),
   driverId: z.string().optional().nullable(),
   driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "Pickup address is required"),
@@ -137,8 +137,8 @@ export type InsertRoute = z.infer<typeof insertRouteSchema>;
 export const rideHistory = pgTable("ride_history", {
   id: varchar("id", { length: 36 }).primaryKey(),
   routeId: varchar("route_id", { length: 36 }),
-  kidIds: text("kid_ids").array(),
-  kidNames: text("kid_names").array(),
+  clientIds: text("client_ids").array(),
+  clientNames: text("client_names").array(),
   driverId: varchar("driver_id", { length: 36 }),
   driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
@@ -152,8 +152,8 @@ export const rideHistory = pgTable("ride_history", {
 export type RideHistory = typeof rideHistory.$inferSelect;
 
 export const insertRideHistorySchema = z.object({
-  kidIds: z.array(z.string()).optional().nullable(),
-  kidNames: z.array(z.string()).optional().nullable(),
+  clientIds: z.array(z.string()).optional().nullable(),
+  clientNames: z.array(z.string()).optional().nullable(),
   driverId: z.string().optional().nullable(),
   driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "From address is required"),

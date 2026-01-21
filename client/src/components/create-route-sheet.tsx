@@ -29,9 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Kid, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
+import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
 import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
-import { KidMultiSelect } from "@/components/kid-multi-select";
+import { ClientMultiSelect } from "@/components/client-multi-select";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -67,8 +67,8 @@ export function CreateRouteSheet({
   const [day, setDay] = useState<string>("sunday");
   const [scheduledDate, setScheduledDate] = useState("");
   const [pickupTime, setPickupTime] = useState("");
-  const [selectedKidIds, setSelectedKidIds] = useState<string[]>([]);
-  const [manualKidName, setManualKidName] = useState("");
+  const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
+  const [manualClientName, setManualClientName] = useState("");
   const [driverId, setDriverId] = useState<string>("");
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
@@ -169,8 +169,8 @@ export function CreateRouteSheet({
     }
   }, [open]);
 
-  const { data: kids = [] } = useQuery<Kid[]>({
-    queryKey: ["/api/kids"],
+  const { data: clients = [] } = useQuery<Client[]>({
+    queryKey: ["/api/clients"],
   });
 
   const { data: drivers = [] } = useQuery<Driver[]>({
@@ -192,13 +192,13 @@ export function CreateRouteSheet({
       setDay(editingRoute.day || "sunday");
       setScheduledDate(editingRoute.scheduledDate || "");
       setPickupTime(editingRoute.pickupTime);
-      // Handle both old single kid and new multi-kid format
-      if (editingRoute.kidIds && editingRoute.kidIds.length > 0) {
-        setSelectedKidIds(editingRoute.kidIds.filter((id): id is string => id !== null));
+      // Handle both old single client and new multi-client format
+      if (editingRoute.clientIds && editingRoute.clientIds.length > 0) {
+        setSelectedClientIds(editingRoute.clientIds.filter((id): id is string => id !== null));
       } else {
-        setSelectedKidIds([]);
+        setSelectedClientIds([]);
       }
-      setManualKidName("");
+      setManualClientName("");
       setDriverId(editingRoute.driverId || "");
       setFromAddress(editingRoute.fromAddress);
       setFromAddressName(editingRoute.fromAddressName || null);
@@ -238,13 +238,13 @@ export function CreateRouteSheet({
       
       setScheduledDate(`${year}-${month}-${day}`);
       setPickupTime(`${hours}:${minutes}`);
-      // Handle both old single kid and new multi-kid format
-      if (editingRide.kidIds && editingRide.kidIds.length > 0) {
-        setSelectedKidIds(editingRide.kidIds.filter((id): id is string => id !== null));
+      // Handle both old single client and new multi-client format
+      if (editingRide.clientIds && editingRide.clientIds.length > 0) {
+        setSelectedClientIds(editingRide.clientIds.filter((id): id is string => id !== null));
       } else {
-        setSelectedKidIds([]);
+        setSelectedClientIds([]);
       }
-      setManualKidName("");
+      setManualClientName("");
       setDriverId(editingRide.driverId || "none");
       setFromAddress(editingRide.fromAddress);
       setToAddress(editingRide.toAddress);
@@ -277,8 +277,8 @@ export function CreateRouteSheet({
     setDay("sunday");
     setScheduledDate("");
     setPickupTime("");
-    setSelectedKidIds([]);
-    setManualKidName("");
+    setSelectedClientIds([]);
+    setManualClientName("");
     setDriverId("");
     setFromAddressId("");
     setFromAddress("");
@@ -318,10 +318,10 @@ export function CreateRouteSheet({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Get selected kids' IDs and names
-    const selectedKids = kids.filter(k => selectedKidIds.includes(k.id));
-    const kidIds = selectedKids.length > 0 ? selectedKids.map(k => k.id) : (manualKidName ? [manualKidName] : undefined);
-    const kidNames = selectedKids.length > 0 ? selectedKids.map(k => k.name) : (manualKidName ? [manualKidName] : undefined);
+    // Get selected clients' IDs and names
+    const selectedClients = clients.filter(c => selectedClientIds.includes(c.id));
+    const clientIds = selectedClients.length > 0 ? selectedClients.map(c => c.id) : (manualClientName ? [manualClientName] : undefined);
+    const clientNames = selectedClients.length > 0 ? selectedClients.map(c => c.name) : (manualClientName ? [manualClientName] : undefined);
     
     const actualDriverId = driverId === "none" ? undefined : driverId;
     const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
@@ -336,8 +336,8 @@ export function CreateRouteSheet({
       const completedAtISO = localDate.toISOString();
       
       const rideData: InsertRideHistory = {
-        kidIds: kidIds,
-        kidNames: kidNames,
+        clientIds: clientIds,
+        clientNames: clientNames,
         driverId: actualDriverId || undefined,
         driverName: selectedDriver?.name || undefined,
         fromAddress,
@@ -356,8 +356,8 @@ export function CreateRouteSheet({
       day: routeType === "recurring" ? day as any : undefined,
       scheduledDate: routeType === "one-time" ? scheduledDate : undefined,
       pickupTime,
-      kidIds: kidIds,
-      kidNames: kidNames,
+      clientIds: clientIds,
+      clientNames: clientNames,
       driverId: actualDriverId || undefined,
       driverName: selectedDriver?.name || undefined,
       fromAddress,
@@ -455,7 +455,7 @@ export function CreateRouteSheet({
     setShowDeleteConfirm(false);
   };
 
-  const isValid = pickupTime && (selectedKidIds.length > 0 || manualKidName) && fromAddress && toAddress && 
+  const isValid = pickupTime && (selectedClientIds.length > 0 || manualClientName) && fromAddress && toAddress && 
     (isEditingHistory ? scheduledDate : (routeType === "recurring" ? day : scheduledDate));
 
   const sheetTitle = isEditingHistory ? "Edit Past Ride" : (isEditingRoute ? "Edit Route" : "Create New Route");
@@ -565,22 +565,22 @@ export function CreateRouteSheet({
             </div>
           </div>
 
-          {/* Kids Section */}
+          {/* Clients Section */}
           <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Kids</h3>
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Clients</h3>
             <div className="space-y-2">
               <Label className="flex items-center gap-2">
                 <User className="h-4 w-4 text-muted-foreground" />
-                Select Kids {selectedKidIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedKidIds.length} selected)</span>}
+                Select Clients {selectedClientIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedClientIds.length} selected)</span>}
               </Label>
-              <KidMultiSelect
-                kids={kids}
-                selectedKidIds={selectedKidIds}
-                onSelectionChange={setSelectedKidIds}
-                manualKidName={manualKidName}
-                onManualKidNameChange={setManualKidName}
+              <ClientMultiSelect
+                clients={clients}
+                selectedClientIds={selectedClientIds}
+                onSelectionChange={setSelectedClientIds}
+                manualClientName={manualClientName}
+                onManualClientNameChange={setManualClientName}
                 showManualInput={true}
-                data-testid="select-kids"
+                data-testid="select-clients"
               />
             </div>
           </div>
