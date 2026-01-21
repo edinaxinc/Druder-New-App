@@ -62,6 +62,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getKidCo
               onToggleComplete={onToggleComplete}
               onOpenActions={onOpenActions}
               kidColors={getKidColors?.(route.kidIds) || []}
+              showDetails={false}
             />
           ))}
         </div>

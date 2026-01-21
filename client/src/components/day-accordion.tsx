@@ -59,6 +59,7 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
                 onToggleComplete={onToggleComplete}
                 onOpenActions={onOpenActions}
                 kidColors={getKidColors?.(route.kidIds) || []}
+                showDetails={false}
               />
             ))}
           </div>

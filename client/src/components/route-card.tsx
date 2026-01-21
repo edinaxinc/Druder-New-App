@@ -26,6 +26,7 @@ interface RouteCardProps {
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   kidColors?: string[];
+  showDetails?: boolean;
 }
 
 function MultiColorBorder({ colors }: { colors: string[] }) {
@@ -56,7 +57,7 @@ function MultiColorBorder({ colors }: { colors: string[] }) {
   );
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = [] }: RouteCardProps) {
+export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = [], showDetails = true }: RouteCardProps) {
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
@@ -174,7 +175,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, kidColors = 
         </div>
       </div>
 
-      {(route.driverName || route.note) && (
+      {showDetails && (route.driverName || route.note) && (
         <div className="mt-3 space-y-2">
           {route.driverName && (
             <div className="flex items-start gap-2">
