@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { RideHistory, Client, InsertRideHistory, InvoiceBranding } from "@shared/schema";
 import { Card } from "@/components/ui/card";
@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -21,9 +22,17 @@ import {
 } from "@/components/ui/accordion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, AlertCircle, Copy, Printer, Search, X, Filter, Pencil } from "lucide-react";
+import { 
+  ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, 
+  AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
+  ChevronRight, ChevronLeft, Users
+} from "lucide-react";
 import { Link } from "wouter";
-import { format, startOfWeek, endOfWeek, getWeek, getYear } from "date-fns";
+import { 
+  format, startOfWeek, endOfWeek, getWeek, getYear, 
+  startOfMonth, endOfMonth, startOfDay, endOfDay,
+  subMonths, addMonths, isSameDay, isWithinInterval
+} from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
@@ -42,19 +51,52 @@ interface WeeklySummary {
   grandTotal: number;
 }
 
-type RouteTypeFilter = "all" | "recurring" | "onetime";
+interface DailySummary {
+  dateKey: string;
+  dateLabel: string;
+  date: Date;
+  rides: RideHistory[];
+  total: number;
+}
+
+interface MonthlySummary {
+  monthKey: string;
+  monthLabel: string;
+  startDate: Date;
+  endDate: Date;
+  rides: RideHistory[];
+  total: number;
+}
+
+interface ClientSummary {
+  clientId: string;
+  clientName: string;
+  clientColor: string;
+  rides: RideHistory[];
+  totalAmount: number;
+  tripCount: number;
+}
+
+type ViewMode = "overview" | "client-detail";
+type BreakdownMode = "weekly" | "daily" | "monthly";
+type PeriodType = "today" | "this-week" | "this-month" | "custom" | "all";
 
 export default function HistoryPage() {
   const { toast } = useToast();
   
+  const [viewMode, setViewMode] = useState<ViewMode>("overview");
+  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [breakdownMode, setBreakdownMode] = useState<BreakdownMode>("weekly");
+  const [periodType, setPeriodType] = useState<PeriodType>("this-month");
+  const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
+  const [customDateFrom, setCustomDateFrom] = useState<Date | undefined>(undefined);
+  const [customDateTo, setCustomDateTo] = useState<Date | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState("");
-  const [clientFilter, setClientFilter] = useState<string>("all");
-  const [typeFilter, setTypeFilter] = useState<RouteTypeFilter>("all");
-  const [dateFrom, setDateFrom] = useState<Date | undefined>(undefined);
-  const [dateTo, setDateTo] = useState<Date | undefined>(undefined);
   const [showFilters, setShowFilters] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRide, setSelectedRide] = useState<RideHistory | null>(null);
+  const [selectedRidesForInvoice, setSelectedRidesForInvoice] = useState<Set<string>>(new Set());
+  const [invoiceSelectionMode, setInvoiceSelectionMode] = useState(false);
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -89,8 +131,12 @@ export default function HistoryPage() {
   });
 
   const handleEditRide = (ride: RideHistory) => {
-    setSelectedRide(ride);
-    setEditSheetOpen(true);
+    if (invoiceSelectionMode) {
+      toggleRideSelection(ride.id);
+    } else {
+      setSelectedRide(ride);
+      setEditSheetOpen(true);
+    }
   };
 
   const handleSubmitRide = (ride: InsertRideHistory) => {
@@ -121,70 +167,69 @@ export default function HistoryPage() {
       .map(id => clients.find(c => c.id === id)?.color)
       .filter((color): color is string => !!color);
   };
-  
-  const getDisplayNames = (ride: RideHistory): string => {
-    return ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
-  };
 
-  const filterRides = (rides: RideHistory[]): RideHistory[] => {
-    return rides.filter(ride => {
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
+  const getDateRange = useMemo(() => {
+    const now = new Date();
+    switch (periodType) {
+      case "today":
+        return { from: startOfDay(now), to: endOfDay(now) };
+      case "this-week":
+        return { from: startOfWeek(now, { weekStartsOn: 0 }), to: endOfWeek(now, { weekStartsOn: 0 }) };
+      case "this-month":
+        return { from: startOfMonth(selectedMonth), to: endOfMonth(selectedMonth) };
+      case "custom":
+        return { from: customDateFrom, to: customDateTo };
+      case "all":
+      default:
+        return { from: undefined, to: undefined };
+    }
+  }, [periodType, selectedMonth, customDateFrom, customDateTo]);
+
+  const filteredHistory = useMemo(() => {
+    let filtered = history;
+
+    const { from, to } = getDateRange;
+    if (from || to) {
+      filtered = filtered.filter(ride => {
+        const rideDate = new Date(ride.completedAt);
+        if (from && to) {
+          return isWithinInterval(rideDate, { start: from, end: to });
+        }
+        if (from) return rideDate >= from;
+        if (to) return rideDate <= to;
+        return true;
+      });
+    }
+
+    if (selectedClientId) {
+      filtered = filtered.filter(ride => 
+        ride.clientIds?.includes(selectedClientId)
+      );
+    }
+
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      filtered = filtered.filter(ride => {
         const clientNamesStr = ride.clientNames?.filter((n): n is string => !!n).join(" ").toLowerCase() || "";
-        const matchesSearch = 
+        return (
           clientNamesStr.includes(query) ||
           ride.fromAddress.toLowerCase().includes(query) ||
           ride.toAddress.toLowerCase().includes(query) ||
-          (ride.driverName && ride.driverName.toLowerCase().includes(query));
-        if (!matchesSearch) return false;
-      }
-
-      if (clientFilter !== "all" && (!ride.clientIds || !ride.clientIds.includes(clientFilter))) {
-        return false;
-      }
-
-      if (typeFilter === "recurring" && !ride.isRecurring) {
-        return false;
-      }
-      if (typeFilter === "onetime" && ride.isRecurring) {
-        return false;
-      }
-
-      return true;
-    });
-  };
-
-  const weekOverlapsDateRange = (weekStart: Date, weekEnd: Date): boolean => {
-    if (!dateFrom && !dateTo) return true;
-    
-    if (dateFrom && dateTo) {
-      return !(weekEnd < dateFrom || weekStart > dateTo);
+          (ride.driverName && ride.driverName.toLowerCase().includes(query))
+        );
+      });
     }
-    
-    if (dateFrom) {
-      return weekEnd >= dateFrom;
-    }
-    
-    if (dateTo) {
-      return weekStart <= dateTo;
-    }
-    
-    return true;
-  };
 
-  const getWeeklySummaries = (): WeeklySummary[] => {
-    const filteredHistory = filterRides(history);
+    return filtered;
+  }, [history, getDateRange, selectedClientId, searchQuery]);
+
+  const getWeeklySummaries = (rides: RideHistory[]): WeeklySummary[] => {
     const weekMap = new Map<string, WeeklySummary>();
 
-    filteredHistory.forEach(ride => {
+    rides.forEach(ride => {
       const completedDate = new Date(ride.completedAt);
       const weekStart = startOfWeek(completedDate, { weekStartsOn: 0 });
       const weekEnd = endOfWeek(completedDate, { weekStartsOn: 0 });
-      
-      if (!weekOverlapsDateRange(weekStart, weekEnd)) {
-        return;
-      }
-      
       const weekNum = getWeek(completedDate, { weekStartsOn: 0 });
       const year = getYear(completedDate);
       const weekKey = `${year}-W${weekNum}`;
@@ -212,10 +257,8 @@ export default function HistoryPage() {
     });
 
     weekMap.forEach(summary => {
-      // Weekly base rate + any extra charges from recurring rides with duration entered
       const weeklyBase = summary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
       const recurringExtras = summary.recurringRides.reduce((sum, ride) => {
-        // If a recurring ride has duration entered, add its calculated price as extra
         return sum + (ride.duration && ride.price ? ride.price : 0);
       }, 0);
       summary.recurringTotal = weeklyBase + recurringExtras;
@@ -228,97 +271,599 @@ export default function HistoryPage() {
     return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
   };
 
-  const generateInvoiceText = (week: WeeklySummary): string => {
-    let text = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
-    text += `           ROUTE PLANNER INVOICE\n`;
-    text += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
-    text += `Period: ${week.weekLabel}\n\n`;
-    text += `┌────────────────────────────────────────┐\n`;
-    text += `│  SERVICES                              │\n`;
-    text += `├────────────────────────────────────────┤\n`;
-    
-    if (week.recurringRides.length > 0) {
-      const weeklyBase = pricing?.weeklyRate || 0;
-      text += `│  Weekly Recurring Service              │\n`;
-      text += `│    ${week.recurringRides.length} rides completed                    │\n`;
-      text += `│                          $${weeklyBase.toFixed(2).padStart(8)}  │\n`;
-      
-      // Add extra charges for recurring rides with duration
-      week.recurringRides.forEach(ride => {
-        if (ride.duration && ride.price) {
-          const dateStr = format(new Date(ride.completedAt), "MMM d");
-          const name = (ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 15);
-          text += `│  + ${name.padEnd(15)} Extra (${dateStr})  │\n`;
-          text += `│    Duration: ${ride.duration} min                  │\n`;
-          text += `│                         +$${ride.price.toFixed(2).padStart(8)}  │\n`;
-        }
-      });
-      text += `├────────────────────────────────────────┤\n`;
-    }
-    
-    if (week.oneTimeRides.length > 0) {
-      week.oneTimeRides.forEach(ride => {
-        const dateStr = format(new Date(ride.completedAt), "MMM d");
-        const durationStr = ride.duration ? `${ride.duration} min` : "";
-        const name = (ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown").substring(0, 20);
-        text += `│  ${name.padEnd(20)} (${dateStr})     │\n`;
-        if (durationStr) {
-          text += `│    Duration: ${durationStr.padEnd(24)}│\n`;
-        }
-        text += `│                          $${(ride.price || 0).toFixed(2).padStart(8)}  │\n`;
-      });
-      text += `├────────────────────────────────────────┤\n`;
-    }
-    
-    text += `└────────────────────────────────────────┘\n\n`;
-    text += `╔════════════════════════════════════════╗\n`;
-    text += `║  TOTAL DUE              $${week.grandTotal.toFixed(2).padStart(12)}  ║\n`;
-    text += `╚════════════════════════════════════════╝\n\n`;
-    text += `Generated: ${format(new Date(), "MMMM d, yyyy")}\n`;
-    text += `Thank you for your business!\n`;
-    
-    return text;
+  const getDailySummaries = (rides: RideHistory[]): DailySummary[] => {
+    const dayMap = new Map<string, DailySummary>();
+
+    rides.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const dateKey = format(completedDate, "yyyy-MM-dd");
+
+      if (!dayMap.has(dateKey)) {
+        dayMap.set(dateKey, {
+          dateKey,
+          dateLabel: format(completedDate, "EEEE, MMM d, yyyy"),
+          date: startOfDay(completedDate),
+          rides: [],
+          total: 0,
+        });
+      }
+
+      const summary = dayMap.get(dateKey)!;
+      summary.rides.push(ride);
+      if (!ride.isRecurring) {
+        summary.total += ride.price || 0;
+      } else if (ride.duration && ride.price) {
+        summary.total += ride.price;
+      }
+    });
+
+    return Array.from(dayMap.values()).sort((a, b) => b.date.getTime() - a.date.getTime());
   };
 
-  const handleCopyInvoice = async (week: WeeklySummary) => {
-    const text = generateInvoiceText(week);
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({ title: "Invoice copied to clipboard" });
-    } catch {
-      toast({ title: "Failed to copy", variant: "destructive" });
-    }
+  const getMonthlySummaries = (rides: RideHistory[]): MonthlySummary[] => {
+    const monthMap = new Map<string, MonthlySummary>();
+
+    rides.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const monthKey = format(completedDate, "yyyy-MM");
+
+      if (!monthMap.has(monthKey)) {
+        const monthStart = startOfMonth(completedDate);
+        monthMap.set(monthKey, {
+          monthKey,
+          monthLabel: format(completedDate, "MMMM yyyy"),
+          startDate: monthStart,
+          endDate: endOfMonth(completedDate),
+          rides: [],
+          total: 0,
+        });
+      }
+
+      const summary = monthMap.get(monthKey)!;
+      summary.rides.push(ride);
+    });
+
+    monthMap.forEach(summary => {
+      const weeklySummaries = getWeeklySummaries(summary.rides);
+      summary.total = weeklySummaries.reduce((sum, week) => sum + week.grandTotal, 0);
+    });
+
+    return Array.from(monthMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
   };
 
-  const handlePrintInvoice = async (week: WeeklySummary) => {
+  const clientSummaries = useMemo((): ClientSummary[] => {
+    const clientMap = new Map<string, ClientSummary>();
+    
+    filteredHistory.forEach(ride => {
+      (ride.clientIds || []).forEach((clientId, index) => {
+        if (!clientMap.has(clientId)) {
+          const client = clients.find(c => c.id === clientId);
+          clientMap.set(clientId, {
+            clientId,
+            clientName: ride.clientNames?.[index] || client?.name || "Unknown",
+            clientColor: client?.color || "#6B7280",
+            rides: [],
+            totalAmount: 0,
+            tripCount: 0,
+          });
+        }
+        const summary = clientMap.get(clientId)!;
+        if (!summary.rides.some(r => r.id === ride.id)) {
+          summary.rides.push(ride);
+          summary.tripCount++;
+        }
+      });
+    });
+
+    clientMap.forEach(summary => {
+      const clientWeeklySummaries = getWeeklySummaries(summary.rides);
+      summary.totalAmount = clientWeeklySummaries.reduce((sum, week) => sum + week.grandTotal, 0);
+    });
+
+    return Array.from(clientMap.values()).sort((a, b) => b.totalAmount - a.totalAmount);
+  }, [filteredHistory, clients, pricing]);
+
+  const periodTotal = useMemo(() => {
+    const weeklySummaries = getWeeklySummaries(filteredHistory);
+    return weeklySummaries.reduce((sum, week) => sum + week.grandTotal, 0);
+  }, [filteredHistory, pricing]);
+
+  const toggleRideSelection = (rideId: string) => {
+    const newSelection = new Set(selectedRidesForInvoice);
+    if (newSelection.has(rideId)) {
+      newSelection.delete(rideId);
+    } else {
+      newSelection.add(rideId);
+    }
+    setSelectedRidesForInvoice(newSelection);
+  };
+
+  const selectAllVisible = () => {
+    const newSelection = new Set(selectedRidesForInvoice);
+    filteredHistory.forEach(ride => newSelection.add(ride.id));
+    setSelectedRidesForInvoice(newSelection);
+  };
+
+  const clearSelection = () => {
+    setSelectedRidesForInvoice(new Set());
+  };
+
+  const generateInvoiceFromSelection = async () => {
+    const selectedRides = filteredHistory.filter(r => selectedRidesForInvoice.has(r.id));
+    if (selectedRides.length === 0) {
+      toast({ title: "No rides selected", variant: "destructive" });
+      return;
+    }
+
+    const weeklySummary: WeeklySummary = {
+      weekKey: "custom",
+      weekLabel: periodType === "custom" && customDateFrom && customDateTo
+        ? `${format(customDateFrom, "MMM d")} - ${format(customDateTo, "MMM d, yyyy")}`
+        : periodType === "today"
+        ? format(new Date(), "MMMM d, yyyy")
+        : periodType === "this-week"
+        ? `Week of ${format(startOfWeek(new Date(), { weekStartsOn: 0 }), "MMM d")} - ${format(endOfWeek(new Date(), { weekStartsOn: 0 }), "MMM d, yyyy")}`
+        : periodType === "this-month"
+        ? format(selectedMonth, "MMMM yyyy")
+        : "Selected Trips",
+      startDate: selectedRides.reduce((min, r) => {
+        const d = new Date(r.completedAt);
+        return d < min ? d : min;
+      }, new Date()),
+      endDate: selectedRides.reduce((max, r) => {
+        const d = new Date(r.completedAt);
+        return d > max ? d : max;
+      }, new Date(0)),
+      recurringRides: selectedRides.filter(r => r.isRecurring),
+      oneTimeRides: selectedRides.filter(r => !r.isRecurring),
+      recurringTotal: 0,
+      oneTimeTotal: 0,
+      grandTotal: 0,
+    };
+
+    const weeklyBase = weeklySummary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
+    const recurringExtras = weeklySummary.recurringRides.reduce((sum, ride) => {
+      return sum + (ride.duration && ride.price ? ride.price : 0);
+    }, 0);
+    weeklySummary.recurringTotal = weeklyBase + recurringExtras;
+    weeklySummary.oneTimeTotal = weeklySummary.oneTimeRides.reduce((sum, ride) => {
+      return sum + (ride.price || 0);
+    }, 0);
+    weeklySummary.grandTotal = weeklySummary.recurringTotal + weeklySummary.oneTimeTotal;
+
     try {
       await generateInvoicePDF({
-        week,
+        week: weeklySummary,
         branding: branding || null,
         weeklyRate: pricing?.weeklyRate || 0,
       });
       toast({ title: "Invoice generated", description: "PDF download started" });
+      setInvoiceSelectionMode(false);
+      setSelectedRidesForInvoice(new Set());
     } catch (error) {
       console.error("Failed to generate PDF:", error);
       toast({ title: "Failed to generate invoice", variant: "destructive" });
     }
   };
 
-  const clearFilters = () => {
-    setSearchQuery("");
-    setClientFilter("all");
-    setTypeFilter("all");
-    setDateFrom(undefined);
-    setDateTo(undefined);
+  const handleClientClick = (clientId: string) => {
+    setSelectedClientId(clientId);
+    setViewMode("client-detail");
   };
 
-  const hasActiveFilters = searchQuery || clientFilter !== "all" || typeFilter !== "all" || dateFrom || dateTo;
+  const handleBackToOverview = () => {
+    setSelectedClientId(null);
+    setViewMode("overview");
+  };
 
-  const weeklySummaries = getWeeklySummaries();
+  const renderPeriodSelector = () => (
+    <div className="flex flex-wrap gap-2 mb-4">
+      <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
+        <SelectTrigger className="w-[140px]" data-testid="select-period-type">
+          <SelectValue placeholder="Period" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="today">Today</SelectItem>
+          <SelectItem value="this-week">This Week</SelectItem>
+          <SelectItem value="this-month">This Month</SelectItem>
+          <SelectItem value="custom">Custom Range</SelectItem>
+          <SelectItem value="all">All Time</SelectItem>
+        </SelectContent>
+      </Select>
 
-  const filteredAllTimeRecurring = weeklySummaries.reduce((sum, w) => sum + w.recurringTotal, 0);
-  const filteredAllTimeOneTime = weeklySummaries.reduce((sum, w) => sum + w.oneTimeTotal, 0);
-  const filteredAllTimeTotal = filteredAllTimeRecurring + filteredAllTimeOneTime;
+      {periodType === "this-month" && (
+        <div className="flex items-center gap-1">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
+            data-testid="button-prev-month"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+          <span className="px-3 py-2 text-sm font-medium min-w-[120px] text-center">
+            {format(selectedMonth, "MMMM yyyy")}
+          </span>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+            data-testid="button-next-month"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {periodType === "custom" && (
+        <div className="flex gap-2">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-[130px]" data-testid="button-custom-from">
+                <Calendar className="mr-2 h-4 w-4" />
+                {customDateFrom ? format(customDateFrom, "MMM d") : "From"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+              <CalendarComponent
+                mode="single"
+                selected={customDateFrom}
+                onSelect={setCustomDateFrom}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="w-[130px]" data-testid="button-custom-to">
+                <Calendar className="mr-2 h-4 w-4" />
+                {customDateTo ? format(customDateTo, "MMM d") : "To"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0">
+              <CalendarComponent
+                mode="single"
+                selected={customDateTo}
+                onSelect={setCustomDateTo}
+                initialFocus
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderSummaryCard = () => (
+    <Card className="p-4 mb-4">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <FileText className="h-5 w-5 text-primary" />
+          <h2 className="text-lg font-semibold">
+            {periodType === "today" ? "Today's" : 
+             periodType === "this-week" ? "This Week's" :
+             periodType === "this-month" ? format(selectedMonth, "MMMM") + "'s" :
+             periodType === "custom" ? "Custom Range" : "All-Time"} Summary
+          </h2>
+        </div>
+        <Badge variant="secondary">{filteredHistory.length} trips</Badge>
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground">Total Amount</span>
+        <span className="text-2xl font-bold text-primary">${periodTotal.toFixed(2)}</span>
+      </div>
+    </Card>
+  );
+
+  const renderClientList = () => (
+    <section className="mb-4">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-lg font-semibold flex items-center gap-2">
+          <Users className="h-5 w-5" />
+          Clients
+        </h3>
+      </div>
+      {clientSummaries.length === 0 ? (
+        <Card className="p-6 text-center">
+          <Users className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+          <p className="text-muted-foreground">No client data for this period</p>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {clientSummaries.map((summary) => (
+            <Card 
+              key={summary.clientId}
+              className="p-4 cursor-pointer hover-elevate"
+              style={{ borderLeftWidth: 4, borderLeftColor: summary.clientColor }}
+              onClick={() => handleClientClick(summary.clientId)}
+              data-testid={`client-card-${summary.clientId}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
+                    style={{ backgroundColor: summary.clientColor }}
+                  >
+                    {summary.clientName.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <p className="font-medium">{summary.clientName}</p>
+                    <p className="text-sm text-muted-foreground">{summary.tripCount} trips</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-primary">${summary.totalAmount.toFixed(2)}</span>
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+
+  const renderBreakdownSelector = () => (
+    <div className="flex items-center gap-2 mb-4">
+      <span className="text-sm text-muted-foreground">View by:</span>
+      <Select value={breakdownMode} onValueChange={(v) => setBreakdownMode(v as BreakdownMode)}>
+        <SelectTrigger className="w-[120px]" data-testid="select-breakdown-mode">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="daily">Daily</SelectItem>
+          <SelectItem value="weekly">Weekly</SelectItem>
+          <SelectItem value="monthly">Monthly</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  );
+
+  const renderRideItem = (ride: RideHistory) => (
+    <div 
+      key={ride.id}
+      className={`flex items-center gap-3 p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate ${
+        invoiceSelectionMode && selectedRidesForInvoice.has(ride.id) ? 'ring-2 ring-primary' : ''
+      }`}
+      style={{ borderLeftWidth: 3, borderLeftColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
+      onClick={() => handleEditRide(ride)}
+      data-testid={`ride-item-${ride.id}`}
+    >
+      {invoiceSelectionMode && (
+        <Checkbox 
+          checked={selectedRidesForInvoice.has(ride.id)}
+          onCheckedChange={() => toggleRideSelection(ride.id)}
+          onClick={(e) => e.stopPropagation()}
+          data-testid={`checkbox-ride-${ride.id}`}
+        />
+      )}
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <span className="font-medium truncate">
+            {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
+          </span>
+          <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
+            {ride.isRecurring ? "Recurring" : "One-time"}
+          </Badge>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+          <Clock className="h-3 w-3" />
+          <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
+          {ride.duration && <span>({ride.duration} min)</span>}
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        {ride.price !== null && (
+          <span className={`font-medium ${ride.isRecurring && ride.duration ? 'text-orange-500' : 'text-primary'}`}>
+            {ride.isRecurring && ride.duration ? '+' : ''}${ride.price.toFixed(2)}
+          </span>
+        )}
+        {!invoiceSelectionMode && <Pencil className="h-4 w-4 text-muted-foreground" />}
+      </div>
+    </div>
+  );
+
+  const renderClientDetail = () => {
+    const clientRides = filteredHistory;
+    const client = clients.find(c => c.id === selectedClientId);
+    const clientWeeklyData = getWeeklySummaries(clientRides);
+    const clientTotal = clientWeeklyData.reduce((sum, week) => sum + week.grandTotal, 0);
+
+    return (
+      <>
+        <Card className="p-4 mb-4">
+          <div className="flex items-center gap-3 mb-3">
+            <div 
+              className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl"
+              style={{ backgroundColor: client?.color || "#6B7280" }}
+            >
+              {client?.name.charAt(0).toUpperCase() || "?"}
+            </div>
+            <div>
+              <h2 className="text-xl font-bold">{client?.name || "Unknown"}</h2>
+              <p className="text-sm text-muted-foreground">{clientRides.length} trips</p>
+            </div>
+          </div>
+          <div className="flex items-center justify-between pt-3 border-t">
+            <span className="text-muted-foreground">Total Amount</span>
+            <span className="text-2xl font-bold text-primary">${clientTotal.toFixed(2)}</span>
+          </div>
+        </Card>
+
+        {renderBreakdownSelector()}
+
+        {breakdownMode === "daily" && (
+          <div className="space-y-4">
+            {getDailySummaries(clientRides).map((day) => (
+              <Card key={day.dateKey} className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium">{day.dateLabel}</h4>
+                  <span className="font-bold text-primary">${day.total.toFixed(2)}</span>
+                </div>
+                <div className="space-y-2">
+                  {day.rides.map(renderRideItem)}
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {breakdownMode === "weekly" && (
+          <div className="space-y-4">
+            {getWeeklySummaries(clientRides).map((week) => (
+              <Card key={week.weekKey} className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium">{week.weekLabel}</h4>
+                  <span className="font-bold text-primary">${week.grandTotal.toFixed(2)}</span>
+                </div>
+                <div className="space-y-2">
+                  {[...week.recurringRides, ...week.oneTimeRides]
+                    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                    .map(renderRideItem)}
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        {breakdownMode === "monthly" && (
+          <div className="space-y-4">
+            {getMonthlySummaries(clientRides).map((month) => (
+              <Card key={month.monthKey} className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium">{month.monthLabel}</h4>
+                  <span className="font-bold text-primary">${month.total.toFixed(2)}</span>
+                </div>
+                <div className="space-y-2">
+                  {month.rides
+                    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                    .map(renderRideItem)}
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const renderInvoiceActions = () => (
+    <Card className="p-4 mb-4">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-semibold flex items-center gap-2">
+          <FileText className="h-5 w-5" />
+          Invoice Actions
+        </h3>
+      </div>
+      {!invoiceSelectionMode ? (
+        <div className="flex flex-wrap gap-2">
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={() => setInvoiceSelectionMode(true)}
+            data-testid="button-select-trips"
+          >
+            Select Trips
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm"
+            onClick={async () => {
+              selectAllVisible();
+              setTimeout(() => generateInvoiceFromSelection(), 100);
+            }}
+            data-testid="button-invoice-period"
+          >
+            <Printer className="h-4 w-4 mr-1" />
+            Invoice This Period
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">
+              {selectedRidesForInvoice.size} trips selected
+            </span>
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={selectAllVisible}>
+                Select All
+              </Button>
+              <Button variant="ghost" size="sm" onClick={clearSelection}>
+                Clear
+              </Button>
+            </div>
+          </div>
+          <div className="flex gap-2">
+            <Button 
+              onClick={generateInvoiceFromSelection}
+              disabled={selectedRidesForInvoice.size === 0}
+              data-testid="button-generate-invoice"
+            >
+              <Printer className="h-4 w-4 mr-1" />
+              Generate Invoice
+            </Button>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setInvoiceSelectionMode(false);
+                setSelectedRidesForInvoice(new Set());
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+
+  const renderAllRides = () => {
+    const weeklySummaries = getWeeklySummaries(filteredHistory);
+    
+    return (
+      <section>
+        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+          <Calendar className="h-5 w-5" />
+          All Trips
+          <Badge variant="outline">{filteredHistory.length}</Badge>
+        </h3>
+        
+        <div className="space-y-4">
+          {weeklySummaries.map((week) => (
+            <Accordion key={week.weekKey} type="single" collapsible className="w-full">
+              <AccordionItem value={week.weekKey} className="border rounded-lg bg-card">
+                <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
+                  <div className="flex flex-col items-start text-left w-full pr-2">
+                    <span className="font-semibold">{week.weekLabel}</span>
+                    <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
+                      <span className="flex items-center gap-1">
+                        <Repeat className="h-3 w-3" />
+                        {week.recurringRides.length} recurring
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <AlertCircle className="h-3 w-3" />
+                        {week.oneTimeRides.length} one-time
+                      </span>
+                    </div>
+                    <div className="text-lg font-bold text-primary mt-1">
+                      ${week.grandTotal.toFixed(2)}
+                    </div>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-4 pb-4">
+                  <div className="space-y-2">
+                    {[...week.recurringRides, ...week.oneTimeRides]
+                      .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                      .map(renderRideItem)}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          ))}
+        </div>
+      </section>
+    );
+  };
 
   if (isLoading) {
     return (
@@ -331,7 +876,7 @@ export default function HistoryPage() {
               </Button>
             </Link>
             <History className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold">Ride History</h1>
+            <h1 className="text-2xl font-bold">Trip History</h1>
           </div>
         </header>
         <Skeleton className="h-40 w-full rounded-lg mb-4" />
@@ -345,18 +890,34 @@ export default function HistoryPage() {
     <div className="min-h-screen bg-background p-4 pb-24">
       <header className="mb-4">
         <div className="flex items-center gap-3 mb-2">
-          <Link href="/">
-            <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-back">
+          {viewMode === "client-detail" ? (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-12 w-12" 
+              onClick={handleBackToOverview}
+              data-testid="button-back-to-overview"
+            >
               <ArrowLeft className="h-6 w-6" />
             </Button>
-          </Link>
+          ) : (
+            <Link href="/">
+              <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-back">
+                <ArrowLeft className="h-6 w-6" />
+              </Button>
+            </Link>
+          )}
           <History className="h-6 w-6 text-primary" />
-          <h1 className="text-2xl font-bold" data-testid="text-history-title">Ride History</h1>
+          <h1 className="text-2xl font-bold" data-testid="text-history-title">
+            {viewMode === "client-detail" ? "Client Details" : "Trip History"}
+          </h1>
         </div>
       </header>
 
+      {renderPeriodSelector()}
+
       {history.length > 0 && (
-        <section className="mb-4 space-y-3">
+        <div className="mb-4">
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -368,373 +929,36 @@ export default function HistoryPage() {
                 data-testid="input-search"
               />
             </div>
-            <Button
-              variant={showFilters ? "default" : "outline"}
-              size="icon"
-              onClick={() => setShowFilters(!showFilters)}
-              data-testid="button-toggle-filters"
-            >
-              <Filter className="h-4 w-4" />
-            </Button>
+            {searchQuery && (
+              <Button variant="ghost" size="icon" onClick={() => setSearchQuery("")}>
+                <X className="h-4 w-4" />
+              </Button>
+            )}
           </div>
-
-          {showFilters && (
-            <Card className="p-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Client</label>
-                  <Select value={clientFilter} onValueChange={setClientFilter}>
-                    <SelectTrigger data-testid="select-client-filter">
-                      <SelectValue placeholder="All Clients" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Clients</SelectItem>
-                      {clients.map((client) => (
-                        <SelectItem key={client.id} value={client.id}>
-                          {client.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">Type</label>
-                  <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v as RouteTypeFilter)}>
-                    <SelectTrigger data-testid="select-type-filter">
-                      <SelectValue placeholder="All Types" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Types</SelectItem>
-                      <SelectItem value="recurring">Recurring</SelectItem>
-                      <SelectItem value="onetime">One-time</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">From Date</label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal"
-                        data-testid="button-date-from"
-                      >
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {dateFrom ? format(dateFrom, "MMM d, yyyy") : "Pick date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent
-                        mode="single"
-                        selected={dateFrom}
-                        onSelect={setDateFrom}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-
-                <div>
-                  <label className="text-xs text-muted-foreground mb-1 block">To Date</label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-left font-normal"
-                        data-testid="button-date-to"
-                      >
-                        <Calendar className="mr-2 h-4 w-4" />
-                        {dateTo ? format(dateTo, "MMM d, yyyy") : "Pick date"}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent
-                        mode="single"
-                        selected={dateTo}
-                        onSelect={setDateTo}
-                        initialFocus
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-              </div>
-
-              {hasActiveFilters && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                  className="w-full"
-                  data-testid="button-clear-filters"
-                >
-                  <X className="h-4 w-4 mr-1" />
-                  Clear All Filters
-                </Button>
-              )}
-            </Card>
-          )}
-
-          {hasActiveFilters && (
-            <div className="flex flex-wrap gap-2">
-              {searchQuery && (
-                <Badge variant="secondary" className="gap-1">
-                  Search: {searchQuery}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setSearchQuery("")} />
-                </Badge>
-              )}
-              {clientFilter !== "all" && (
-                <Badge variant="secondary" className="gap-1">
-                  Client: {clients.find(c => c.id === clientFilter)?.name}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setClientFilter("all")} />
-                </Badge>
-              )}
-              {typeFilter !== "all" && (
-                <Badge variant="secondary" className="gap-1">
-                  Type: {typeFilter === "recurring" ? "Recurring" : "One-time"}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setTypeFilter("all")} />
-                </Badge>
-              )}
-              {dateFrom && (
-                <Badge variant="secondary" className="gap-1">
-                  From: {format(dateFrom, "MMM d")}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setDateFrom(undefined)} />
-                </Badge>
-              )}
-              {dateTo && (
-                <Badge variant="secondary" className="gap-1">
-                  To: {format(dateTo, "MMM d")}
-                  <X className="h-3 w-3 cursor-pointer" onClick={() => setDateTo(undefined)} />
-                </Badge>
-              )}
-            </div>
-          )}
-        </section>
+        </div>
       )}
 
       {history.length === 0 ? (
         <Card className="p-8 text-center">
           <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">No ride history yet</p>
-          <p className="text-sm text-muted-foreground/70">Completed rides will appear here</p>
+          <p className="text-muted-foreground">No trip history yet</p>
+          <p className="text-sm text-muted-foreground/70">Completed trips will appear here</p>
         </Card>
-      ) : weeklySummaries.length === 0 ? (
+      ) : filteredHistory.length === 0 ? (
         <Card className="p-8 text-center">
           <Search className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
           <p className="text-muted-foreground">No results found</p>
-          <p className="text-sm text-muted-foreground/70">Try adjusting your filters</p>
-          <Button variant="outline" onClick={clearFilters} className="mt-4">
-            Clear Filters
-          </Button>
+          <p className="text-sm text-muted-foreground/70">Try adjusting your filters or period</p>
         </Card>
-      ) : (
+      ) : viewMode === "overview" ? (
         <>
-          <section className="mb-6">
-            <Card className="p-4">
-              <div className="flex items-center gap-2 mb-4">
-                <FileText className="h-5 w-5 text-primary" />
-                <h2 className="text-lg font-semibold">
-                  {hasActiveFilters ? "Filtered Summary" : "All-Time Summary"}
-                </h2>
-              </div>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Recurring (weekly rates)</span>
-                  <span className="font-medium">${filteredAllTimeRecurring.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">One-time (hourly)</span>
-                  <span className="font-medium">${filteredAllTimeOneTime.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between pt-2 border-t text-base font-bold">
-                  <span>Total</span>
-                  <span className="text-primary">${filteredAllTimeTotal.toFixed(2)}</span>
-                </div>
-              </div>
-            </Card>
-          </section>
-
-          <section>
-            <h2 className="text-lg font-semibold mb-4 text-muted-foreground flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
-              Weekly Breakdown
-              {hasActiveFilters && (
-                <Badge variant="outline" className="ml-2">
-                  {weeklySummaries.length} week{weeklySummaries.length !== 1 ? "s" : ""}
-                </Badge>
-              )}
-            </h2>
-
-            <div className="space-y-4">
-              {weeklySummaries.map((week) => (
-                <Accordion key={week.weekKey} type="single" collapsible className="w-full">
-                  <AccordionItem value={week.weekKey} className="border rounded-lg bg-card">
-                    <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
-                      <div className="flex flex-col items-start text-left w-full pr-2">
-                        <span className="font-semibold">{week.weekLabel}</span>
-                        <div className="flex items-center gap-3 text-sm text-muted-foreground mt-1">
-                          <span className="flex items-center gap-1">
-                            <Repeat className="h-3 w-3" />
-                            {week.recurringRides.length} recurring
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <AlertCircle className="h-3 w-3" />
-                            {week.oneTimeRides.length} one-time
-                          </span>
-                        </div>
-                        <div className="text-lg font-bold text-primary mt-1">
-                          ${week.grandTotal.toFixed(2)}
-                        </div>
-                      </div>
-                    </AccordionTrigger>
-                    <AccordionContent className="px-4 pb-4">
-                      <Card className="p-4 mb-4 bg-muted/30">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-medium flex items-center gap-2">
-                            <DollarSign className="h-4 w-4" />
-                            Invoice Summary
-                          </h4>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handleCopyInvoice(week)}
-                              data-testid={`button-copy-${week.weekKey}`}
-                            >
-                              <Copy className="h-4 w-4 mr-1" />
-                              Copy
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => handlePrintInvoice(week)}
-                              data-testid={`button-print-${week.weekKey}`}
-                            >
-                              <Printer className="h-4 w-4 mr-1" />
-                              Print
-                            </Button>
-                          </div>
-                        </div>
-                        <div className="space-y-2 text-sm">
-                          {week.recurringRides.length > 0 && (
-                            <>
-                              <div className="flex justify-between items-center">
-                                <div>
-                                  <span className="font-medium">Weekly Recurring Rate</span>
-                                  <p className="text-xs text-muted-foreground">
-                                    {week.recurringRides.length} rides completed
-                                  </p>
-                                </div>
-                                <span className="font-medium">${(pricing?.weeklyRate || 0).toFixed(2)}</span>
-                              </div>
-                              
-                              {week.recurringRides.filter(r => r.duration && r.price).map((ride) => (
-                                <div key={ride.id} className="flex justify-between items-center pl-4 text-orange-500">
-                                  <div>
-                                    <span>{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"} - Extra time</span>
-                                    <p className="text-xs opacity-75">
-                                      {format(new Date(ride.completedAt), "MMM d")} - {ride.duration} min
-                                    </p>
-                                  </div>
-                                  <span className="font-medium">+${ride.price?.toFixed(2)}</span>
-                                </div>
-                              ))}
-                              
-                              {week.recurringRides.some(r => r.duration && r.price) && (
-                                <div className="flex justify-between pt-2 border-t">
-                                  <span className="text-muted-foreground">Recurring Subtotal</span>
-                                  <span className="font-medium">${week.recurringTotal.toFixed(2)}</span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                          
-                          {week.oneTimeRides.length > 0 && (
-                            <>
-                              <div className="border-t pt-2 mt-2">
-                                <span className="font-medium text-muted-foreground">One-Time Rides:</span>
-                              </div>
-                              {week.oneTimeRides.map((ride) => (
-                                <div key={ride.id} className="flex justify-between items-center pl-4">
-                                  <div>
-                                    <span>{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
-                                    <p className="text-xs text-muted-foreground">
-                                      {format(new Date(ride.completedAt), "MMM d")} - 
-                                      {ride.duration ? ` ${ride.duration} min` : " no timer"}
-                                    </p>
-                                  </div>
-                                  <span className="font-medium">
-                                    ${(ride.price || 0).toFixed(2)}
-                                  </span>
-                                </div>
-                              ))}
-                              <div className="flex justify-between pt-2 border-t">
-                                <span className="text-muted-foreground">One-Time Subtotal</span>
-                                <span className="font-medium">${week.oneTimeTotal.toFixed(2)}</span>
-                              </div>
-                            </>
-                          )}
-                          
-                          <div className="flex justify-between pt-3 border-t text-base font-bold">
-                            <span>Week Total</span>
-                            <span className="text-primary">${week.grandTotal.toFixed(2)}</span>
-                          </div>
-                        </div>
-                      </Card>
-
-                      <div className="space-y-2">
-                        <h4 className="font-medium text-sm text-muted-foreground">All Completed Rides</h4>
-                        {[...week.recurringRides, ...week.oneTimeRides]
-                          .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
-                          .map((ride) => (
-                          <div 
-                            key={ride.id}
-                            className="flex items-center justify-between p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate"
-                            style={{ borderLeftWidth: 3, borderLeftColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
-                            onClick={() => handleEditRide(ride)}
-                            data-testid={`ride-item-${ride.id}`}
-                          >
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <span className="font-medium truncate">{ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}</span>
-                                <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
-                                  {ride.isRecurring ? "Recurring" : "One-time"}
-                                </Badge>
-                              </div>
-                              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-                                <Clock className="h-3 w-3" />
-                                <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
-                                {ride.duration && (
-                                  <span className="ml-2">({ride.duration} min)</span>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {!ride.isRecurring && ride.price !== null && (
-                                <span className="font-medium text-primary">
-                                  ${ride.price.toFixed(2)}
-                                </span>
-                              )}
-                              {ride.isRecurring && ride.duration && ride.price !== null && (
-                                <span className="font-medium text-orange-500" title="Extra charge for extended duration">
-                                  +${ride.price.toFixed(2)}
-                                </span>
-                              )}
-                              <Pencil className="h-4 w-4 text-muted-foreground" />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              ))}
-            </div>
-          </section>
+          {renderSummaryCard()}
+          {renderInvoiceActions()}
+          {renderClientList()}
+          {renderAllRides()}
         </>
+      ) : (
+        renderClientDetail()
       )}
 
       <CreateRouteSheet
