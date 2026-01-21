@@ -31,7 +31,7 @@ import { Link } from "wouter";
 import { 
   format, startOfWeek, endOfWeek, getWeek, getYear, 
   startOfMonth, endOfMonth, startOfDay, endOfDay,
-  subMonths, addMonths, isSameDay, isWithinInterval
+  subMonths, addMonths, isSameDay, isSameMonth, isWithinInterval
 } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -494,6 +494,16 @@ export default function HistoryPage() {
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
+          {!isSameMonth(selectedMonth, new Date()) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedMonth(new Date())}
+              data-testid="button-today-month-overview"
+            >
+              Today
+            </Button>
+          )}
         </div>
       )}
 
@@ -733,9 +743,98 @@ export default function HistoryPage() {
               <p className="text-sm text-muted-foreground">{clientRides.length} trips</p>
             </div>
           </div>
-          <div className="flex items-center justify-between pt-3 border-t">
-            <span className="text-muted-foreground">Total Amount</span>
-            <span className="text-2xl font-bold text-primary">${clientTotal.toFixed(2)}</span>
+          
+          <div className="pt-3 border-t">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
+                <SelectTrigger className="w-[130px]" data-testid="select-period-type-client">
+                  <SelectValue placeholder="Period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="today">Today</SelectItem>
+                  <SelectItem value="this-week">This Week</SelectItem>
+                  <SelectItem value="this-month">This Month</SelectItem>
+                  <SelectItem value="custom">Custom Range</SelectItem>
+                  <SelectItem value="all">All Time</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {periodType === "this-month" && (
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
+                    data-testid="button-prev-month-client"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </Button>
+                  <span className="px-2 py-1 text-sm font-medium min-w-[100px] text-center">
+                    {format(selectedMonth, "MMM yyyy")}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
+                    data-testid="button-next-month-client"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                  {!isSameMonth(selectedMonth, new Date()) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSelectedMonth(new Date())}
+                      data-testid="button-today-month"
+                    >
+                      Today
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {periodType === "custom" && (
+                <div className="flex gap-2">
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" data-testid="button-custom-from-client">
+                        <Calendar className="mr-1 h-3 w-3" />
+                        {customDateFrom ? format(customDateFrom, "MMM d") : "From"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <CalendarComponent
+                        mode="single"
+                        selected={customDateFrom}
+                        onSelect={setCustomDateFrom}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" data-testid="button-custom-to-client">
+                        <Calendar className="mr-1 h-3 w-3" />
+                        {customDateTo ? format(customDateTo, "MMM d") : "To"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <CalendarComponent
+                        mode="single"
+                        selected={customDateTo}
+                        onSelect={setCustomDateTo}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              )}
+            </div>
+            
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground uppercase tracking-wide">Total Amount</span>
+              <span className="text-2xl font-bold text-primary">${clientTotal.toFixed(2)}</span>
+            </div>
           </div>
         </Card>
 
@@ -893,28 +992,32 @@ export default function HistoryPage() {
         </div>
       </header>
 
-      {renderPeriodSelector()}
+      {viewMode === "overview" && (
+        <>
+          {renderPeriodSelector()}
 
-      {history.length > 0 && (
-        <div className="mb-4">
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search client, address, driver..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
-                data-testid="input-search"
-              />
+          {history.length > 0 && (
+            <div className="mb-4">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search client, address, driver..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-9"
+                    data-testid="input-search"
+                  />
+                </div>
+                {searchQuery && (
+                  <Button variant="ghost" size="icon" onClick={() => setSearchQuery("")}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             </div>
-            {searchQuery && (
-              <Button variant="ghost" size="icon" onClick={() => setSearchQuery("")}>
-                <X className="h-4 w-4" />
-              </Button>
-            )}
-          </div>
-        </div>
+          )}
+        </>
       )}
 
       {history.length === 0 ? (
