@@ -1,9 +1,11 @@
-import { Route } from "@shared/schema";
+import { Route, Client } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, User, StickyNote, Navigation } from "lucide-react";
+import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Phone, StickyNote, Navigation, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 function getAddressIcon(iconId: string | null | undefined) {
   const iconClass = "h-5 w-5 text-primary shrink-0";
@@ -27,12 +29,18 @@ function openGoogleMaps(address: string, e: { stopPropagation: () => void }) {
   window.open(`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`, '_blank');
 }
 
+interface ContactInfo {
+  name: string;
+  phone: string;
+}
+
 interface RouteCardProps {
   route: Route;
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   clientColors?: string[];
   showDetails?: boolean;
+  contactInfo?: ContactInfo | null;
 }
 
 function MultiColorBorder({ colors }: { colors: string[] }) {
@@ -63,12 +71,22 @@ function MultiColorBorder({ colors }: { colors: string[] }) {
   );
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors = [], showDetails = true }: RouteCardProps) {
+export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors = [], showDetails = true, contactInfo }: RouteCardProps) {
+  const { toast } = useToast();
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
   
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+
+  const handleCopyPhone = (phone: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(phone);
+    setCopiedPhone(true);
+    toast({ title: "Phone number copied" });
+    setTimeout(() => setCopiedPhone(false), 2000);
+  };
 
   return (
     <Card
@@ -203,16 +221,30 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
         </div>
       </div>
 
-      {showDetails && (route.driverName || route.note) && (
+      {showDetails && (contactInfo?.phone || route.note) && (
         <div className="mt-3 space-y-2">
-          {route.driverName && (
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-muted-foreground shrink-0" />
-              <div className="min-w-0">
-                <span className="text-xs text-muted-foreground uppercase tracking-wide">Driver</span>
+          {contactInfo?.phone && (
+            <div 
+              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover-elevate"
+              onClick={(e) => handleCopyPhone(contactInfo.phone, e)}
+              data-testid={`contact-card-${route.id}`}
+            >
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <Phone className="h-4 w-4 text-primary" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-xs text-muted-foreground uppercase tracking-wide">Contact</span>
                 <p className={cn("text-sm font-medium", isCompleted && "line-through text-muted-foreground")}>
-                  {route.driverName}
+                  {contactInfo.name}
                 </p>
+                <p className="text-sm text-muted-foreground">{contactInfo.phone}</p>
+              </div>
+              <div className="shrink-0">
+                {copiedPhone ? (
+                  <Check className="h-4 w-4 text-green-500" />
+                ) : (
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                )}
               </div>
             </div>
           )}

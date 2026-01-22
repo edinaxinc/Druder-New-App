@@ -48,6 +48,7 @@ export default function SettingsPage() {
   
   const [clientName, setClientName] = useState("");
   const [clientColor, setClientColor] = useState(CLIENT_COLORS[0]);
+  const [clientPhone, setClientPhone] = useState("");
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
   const [weeklyRate, setWeeklyRate] = useState("0");
@@ -313,6 +314,7 @@ export default function SettingsPage() {
   const resetClientForm = () => {
     setClientName("");
     setClientColor(CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
+    setClientPhone("");
     setEditingClient(null);
   };
 
@@ -339,6 +341,7 @@ export default function SettingsPage() {
     setEditingClient(client);
     setClientName(client.name);
     setClientColor(client.color);
+    setClientPhone(client.phone || "");
     setClientsView("form");
   };
 
@@ -369,7 +372,7 @@ export default function SettingsPage() {
 
   const handleSaveClient = () => {
     if (!clientName.trim()) return;
-    const clientData = { name: clientName.trim(), color: clientColor };
+    const clientData = { name: clientName.trim(), color: clientColor, phone: clientPhone.trim() };
     if (editingClient) {
       updateClientMutation.mutate({ id: editingClient.id, client: clientData });
     } else {
@@ -748,15 +751,20 @@ export default function SettingsPage() {
                   </div>
                 ) : (
                   clients.map((client) => (
-                    <Card key={client.id} className="p-4 flex items-center justify-between" data-testid={`card-client-${client.id}`}>
-                      <div className="flex items-center gap-3">
+                    <Card key={client.id} className="p-4 flex items-center justify-between gap-3" data-testid={`card-client-${client.id}`}>
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
                         <div 
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold"
+                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold shrink-0"
                           style={{ backgroundColor: client.color }}
                         >
                           {client.name.charAt(0).toUpperCase()}
                         </div>
-                        <span className="font-medium">{client.name}</span>
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{client.name}</p>
+                          {client.phone && (
+                            <p className="text-sm text-muted-foreground truncate">{client.phone}</p>
+                          )}
+                        </div>
                       </div>
                       <div className="flex gap-1">
                         <Button variant="ghost" size="icon" onClick={() => openEditClient(client)} data-testid={`button-edit-client-${client.id}`}>
@@ -803,6 +811,18 @@ export default function SettingsPage() {
                       placeholder="Enter client's name"
                       className="h-12"
                       data-testid="input-client-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="clientPhone">Phone (optional)</Label>
+                    <Input
+                      id="clientPhone"
+                      type="tel"
+                      value={clientPhone}
+                      onChange={(e) => setClientPhone(e.target.value)}
+                      placeholder="Enter phone number"
+                      className="h-12"
+                      data-testid="input-client-phone"
                     />
                   </div>
                   <div className="space-y-2">
