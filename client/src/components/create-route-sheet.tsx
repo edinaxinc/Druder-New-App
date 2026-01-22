@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
@@ -70,6 +71,7 @@ export function CreateRouteSheet({
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [manualClientName, setManualClientName] = useState("");
   const [driverId, setDriverId] = useState<string>("");
+  const [shareClientInfo, setShareClientInfo] = useState(false);
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
   const [fromAddressName, setFromAddressName] = useState<string | null>(null);
@@ -200,6 +202,7 @@ export function CreateRouteSheet({
       }
       setManualClientName("");
       setDriverId(editingRoute.driverId || "");
+      setShareClientInfo(editingRoute.shareClientInfo || false);
       setFromAddress(editingRoute.fromAddress);
       setFromAddressName(editingRoute.fromAddressName || null);
       setFromAddressIcon(editingRoute.fromAddressIcon || "other");
@@ -280,6 +283,7 @@ export function CreateRouteSheet({
     setSelectedClientIds([]);
     setManualClientName("");
     setDriverId("");
+    setShareClientInfo(false);
     setFromAddressId("");
     setFromAddress("");
     setFromAddressName(null);
@@ -368,6 +372,7 @@ export function CreateRouteSheet({
       toAddressIcon,
       note,
       isOneTime: routeType === "one-time",
+      shareClientInfo: actualDriverId ? shareClientInfo : false,
       addToHistoryDirectly: false,
     };
     
@@ -607,6 +612,20 @@ export function CreateRouteSheet({
                     ))}
                   </SelectContent>
                 </Select>
+                
+                {driverId && driverId !== "none" && (
+                  <div className="flex items-center gap-3 pt-2">
+                    <Checkbox
+                      id="share-client-info"
+                      checked={shareClientInfo}
+                      onCheckedChange={(checked) => setShareClientInfo(checked === true)}
+                      data-testid="checkbox-share-client-info"
+                    />
+                    <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
+                      Share client contact info with driver
+                    </Label>
+                  </div>
+                )}
               </div>
             </div>
           )}
