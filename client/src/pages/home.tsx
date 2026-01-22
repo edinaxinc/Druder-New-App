@@ -418,7 +418,9 @@ export default function Home() {
             onClick={() => setMainTab("my-routes")}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
-              mainTab === "my-routes" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
+              mainTab === "my-routes" 
+                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-my-routes"
           >
@@ -433,7 +435,9 @@ export default function Home() {
             onClick={() => setMainTab("assigned")}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
-              mainTab === "assigned" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
+              mainTab === "assigned" 
+                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-assigned"
           >
@@ -448,7 +452,9 @@ export default function Home() {
             onClick={() => setMainTab("incoming")}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
-              mainTab === "incoming" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
+              mainTab === "incoming" 
+                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-incoming"
           >
@@ -469,7 +475,9 @@ export default function Home() {
             onClick={() => setViewMode("weekly")}
             className={cn(
               "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
-              viewMode === "weekly" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              viewMode === "weekly" 
+                ? "bg-primary/10 border border-primary/30 text-primary" 
+                : "text-muted-foreground hover:text-foreground"
             )}
             data-testid="toggle-weekly"
           >
@@ -480,7 +488,9 @@ export default function Home() {
             onClick={() => setViewMode("calendar")}
             className={cn(
               "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
-              viewMode === "calendar" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              viewMode === "calendar" 
+                ? "bg-primary/10 border border-primary/30 text-primary" 
+                : "text-muted-foreground hover:text-foreground"
             )}
             data-testid="toggle-calendar"
           >
