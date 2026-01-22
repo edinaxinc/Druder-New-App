@@ -9,6 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { RouteCard } from "./route-card";
 import { format } from "date-fns";
 
+interface ContactInfo {
+  name: string;
+  phone: string;
+}
+
 interface DayAccordionProps {
   day: DayOfWeek;
   routes: Route[];
@@ -16,10 +21,12 @@ interface DayAccordionProps {
   onOpenActions: (route: Route) => void;
   getClientColors?: (clientIds: string[] | null | undefined) => string[];
   getRouteColors?: (route: Route) => string[];
+  getRouteContactInfo?: (route: Route) => ContactInfo | null;
+  getSecondaryContactInfo?: (route: Route) => ContactInfo | null;
   dateString?: string;
 }
 
-export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, dateString }: DayAccordionProps) {
+export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, getRouteContactInfo, getSecondaryContactInfo, dateString }: DayAccordionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
 
@@ -60,6 +67,8 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
                 onToggleComplete={onToggleComplete}
                 onOpenActions={onOpenActions}
                 clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
+                contactInfo={getRouteContactInfo?.(route)}
+                secondaryContactInfo={getSecondaryContactInfo?.(route)}
                 showDetails={false}
               />
             ))}
