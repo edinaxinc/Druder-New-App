@@ -134,6 +134,8 @@ export function CreateRouteSheet({
   // Populate form when editing an existing route
   useEffect(() => {
     if (editingRoute && open) {
+      // Reset step to 1 to ensure edit mode shows all fields at once
+      setStep(1);
       setRouteType(editingRoute.isOneTime ? "one-time" : "recurring");
       setDay(editingRoute.day || "sunday");
       setScheduledDate(editingRoute.scheduledDate || "");
@@ -179,6 +181,8 @@ export function CreateRouteSheet({
   // Populate form when editing a ride history entry
   useEffect(() => {
     if (editingRide && open) {
+      // Reset step to 1 for history editing
+      setStep(1);
       const dateObj = new Date(editingRide.completedAt);
       const year = dateObj.getFullYear();
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
