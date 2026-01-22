@@ -417,38 +417,47 @@ export default function Home() {
           <button
             onClick={() => setMainTab("my-routes")}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
-              mainTab === "my-routes" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              mainTab === "my-routes" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-my-routes"
           >
-            <Car className="h-4 w-4" />
-            {mainTab === "my-routes" && <span>My routes</span>}
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{myRoutesCount}</Badge>
+            <Car className="h-4 w-4 shrink-0" />
+            <span className={cn(
+              "whitespace-nowrap overflow-hidden",
+              mainTab === "my-routes" ? "w-auto opacity-100" : "w-0 opacity-0"
+            )}>My routes</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{myRoutesCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("assigned")}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
-              mainTab === "assigned" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              mainTab === "assigned" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-assigned"
           >
-            <Users className="h-4 w-4" />
-            {mainTab === "assigned" && <span>Assigned</span>}
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{assignedCount}</Badge>
+            <Users className="h-4 w-4 shrink-0" />
+            <span className={cn(
+              "whitespace-nowrap overflow-hidden",
+              mainTab === "assigned" ? "w-auto opacity-100" : "w-0 opacity-0"
+            )}>Assigned</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{assignedCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("incoming")}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
-              mainTab === "incoming" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              mainTab === "incoming" ? "flex-[2] bg-background shadow-sm" : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-incoming"
           >
-            <Inbox className="h-4 w-4" />
-            {mainTab === "incoming" && <span>Incoming</span>}
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{incomingCount}</Badge>
+            <Inbox className="h-4 w-4 shrink-0" />
+            <span className={cn(
+              "whitespace-nowrap overflow-hidden",
+              mainTab === "incoming" ? "w-auto opacity-100" : "w-0 opacity-0"
+            )}>Incoming</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{incomingCount}</Badge>
           </button>
         </div>
       </Card>
