@@ -3,7 +3,8 @@ import {
   type Client, type InsertClient, type Driver, type InsertDriver,
   type PricingSettings, type InsertPricingSettings, type RideHistory, type InsertRideHistory,
   type Address, type InsertAddress, type InvoiceBranding, type InsertInvoiceBranding,
-  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding
+  type UserProfile, type InsertUserProfile,
+  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -63,6 +64,9 @@ export interface IStorage {
   
   getInvoiceBranding(): Promise<InvoiceBranding | undefined>;
   updateInvoiceBranding(branding: InsertInvoiceBranding): Promise<InvoiceBranding>;
+  
+  getUserProfile(): Promise<UserProfile | undefined>;
+  updateUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -593,6 +597,31 @@ export class DatabaseStorage implements IStorage {
       const [created] = await db
         .insert(invoiceBranding)
         .values({ ...insertBranding, id })
+        .returning();
+      return created;
+    }
+  }
+
+  async getUserProfile(): Promise<UserProfile | undefined> {
+    const [profile] = await db.select().from(userProfile);
+    return profile || undefined;
+  }
+
+  async updateUserProfile(insertProfile: InsertUserProfile): Promise<UserProfile> {
+    const existing = await this.getUserProfile();
+    
+    if (existing) {
+      const [updated] = await db
+        .update(userProfile)
+        .set(insertProfile)
+        .where(eq(userProfile.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const id = randomUUID();
+      const [created] = await db
+        .insert(userProfile)
+        .values({ ...insertProfile, id })
         .returning();
       return created;
     }

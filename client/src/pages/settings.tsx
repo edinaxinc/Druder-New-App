@@ -3,14 +3,14 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
-import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding } from "@shared/schema";
+import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,6 +34,7 @@ export default function SettingsPage() {
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
+  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
@@ -64,6 +65,11 @@ export default function SettingsPage() {
   const [taxId, setTaxId] = useState("");
   const [paymentDetails, setPaymentDetails] = useState("");
   const [invoiceNote, setInvoiceNote] = useState("");
+  
+  const [profileFirstName, setProfileFirstName] = useState("");
+  const [profileLastName, setProfileLastName] = useState("");
+  const [profileEmail, setProfileEmail] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -83,6 +89,10 @@ export default function SettingsPage() {
 
   const { data: branding } = useQuery<InvoiceBranding>({
     queryKey: ["/api/invoice-branding"],
+  });
+
+  const { data: profile } = useQuery<UserProfile>({
+    queryKey: ["/api/profile"],
   });
 
   useEffect(() => {
@@ -105,6 +115,15 @@ export default function SettingsPage() {
       setInvoiceNote(branding.invoiceNote || "");
     }
   }, [branding]);
+
+  useEffect(() => {
+    if (profile) {
+      setProfileFirstName(profile.firstName || "");
+      setProfileLastName(profile.lastName || "");
+      setProfileEmail(profile.email || "");
+      setProfilePhone(profile.phone || "");
+    }
+  }, [profile]);
 
   useEffect(() => {
     if (!clientsSheetOpen) {
@@ -256,6 +275,18 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/invoice-branding"] });
       setBrandingSheetOpen(false);
       toast({ title: "Invoice branding updated successfully" });
+    },
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: InsertUserProfile) => {
+      const res = await apiRequest("PUT", "/api/profile", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      setProfileSheetOpen(false);
+      toast({ title: "Profile updated successfully" });
     },
   });
 
@@ -452,6 +483,34 @@ export default function SettingsPage() {
       </header>
 
       <div className="p-4 space-y-6">
+        <section>
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
+            Profile
+          </h2>
+          <Card className="divide-y divide-border">
+            <button
+              onClick={() => setProfileSheetOpen(true)}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
+              data-testid="setting-profile"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center">
+                  <User className="h-5 w-5 text-purple-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">My Profile</p>
+                  <p className="text-sm text-muted-foreground">
+                    {profile?.firstName && profile?.lastName 
+                      ? `${profile.firstName} ${profile.lastName}`
+                      : "Set up your profile"}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+            </button>
+          </Card>
+        </section>
+
         <section>
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
             Manage
@@ -1312,6 +1371,83 @@ export default function SettingsPage() {
                 data-testid="button-save-branding"
               >
                 {updateBrandingMutation.isPending ? "Saving..." : "Save Branding"}
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={profileSheetOpen} onOpenChange={setProfileSheetOpen}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-[20px] overflow-y-auto">
+          <SheetHeader className="text-left pb-4 border-b mb-4">
+            <SheetTitle className="text-xl font-bold">My Profile</SheetTitle>
+            <SheetDescription>
+              Your contact information for route assignments
+            </SheetDescription>
+          </SheetHeader>
+          <div className="pb-safe">
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="profileFirstName">First Name</Label>
+                  <Input
+                    id="profileFirstName"
+                    value={profileFirstName}
+                    onChange={(e) => setProfileFirstName(e.target.value)}
+                    placeholder="John"
+                    data-testid="input-profile-first-name"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="profileLastName">Last Name</Label>
+                  <Input
+                    id="profileLastName"
+                    value={profileLastName}
+                    onChange={(e) => setProfileLastName(e.target.value)}
+                    placeholder="Doe"
+                    data-testid="input-profile-last-name"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="profileEmail">Email Address</Label>
+                <Input
+                  id="profileEmail"
+                  type="email"
+                  value={profileEmail}
+                  onChange={(e) => setProfileEmail(e.target.value)}
+                  placeholder="john@example.com"
+                  data-testid="input-profile-email"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="profilePhone">Phone Number</Label>
+                <Input
+                  id="profilePhone"
+                  type="tel"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  placeholder="(555) 123-4567"
+                  data-testid="input-profile-phone"
+                />
+              </div>
+
+              <Button 
+                onClick={() => {
+                  updateProfileMutation.mutate({
+                    firstName: profileFirstName,
+                    lastName: profileLastName,
+                    email: profileEmail,
+                    phone: profilePhone,
+                  });
+                }} 
+                className="w-full h-12"
+                disabled={updateProfileMutation.isPending || !profileFirstName || !profileLastName || !profileEmail}
+                data-testid="button-save-profile"
+              >
+                {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
               </Button>
             </div>
           </div>
