@@ -870,20 +870,30 @@ export function CreateRouteSheet({
                         }`}
                       >
                         <div className="flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={fromAddressName || fromAddress}
-                            onChange={(e) => {
-                              setFromAddress(e.target.value);
-                              setFromAddressId("manual");
-                              setFromAddressName(null);
-                              setFromAddressIcon("other");
-                            }}
-                            onFocus={() => setFocusedAddressField("from")}
-                            placeholder="Pickup location"
-                            className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                            data-testid="input-from-address"
-                          />
+                          {fromAddressName && focusedAddressField !== "from" ? (
+                            <div 
+                              onClick={() => setFocusedAddressField("from")}
+                              className="cursor-pointer"
+                            >
+                              <p className="text-base font-semibold truncate">{fromAddressName}</p>
+                              <p className="text-xs text-muted-foreground truncate">{fromAddress}</p>
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              value={fromAddressName || fromAddress}
+                              onChange={(e) => {
+                                setFromAddress(e.target.value);
+                                setFromAddressId("manual");
+                                setFromAddressName(null);
+                                setFromAddressIcon("other");
+                              }}
+                              onFocus={() => setFocusedAddressField("from")}
+                              placeholder="Pickup location"
+                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              data-testid="input-from-address"
+                            />
+                          )}
                         </div>
                       </div>
 
@@ -916,20 +926,30 @@ export function CreateRouteSheet({
                         }`}
                       >
                         <div className="flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={toAddressName || toAddress}
-                            onChange={(e) => {
-                              setToAddress(e.target.value);
-                              setToAddressId("manual");
-                              setToAddressName(null);
-                              setToAddressIcon("other");
-                            }}
-                            onFocus={() => setFocusedAddressField("to")}
-                            placeholder="Drop-off location"
-                            className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                            data-testid="input-to-address"
-                          />
+                          {toAddressName && focusedAddressField !== "to" ? (
+                            <div 
+                              onClick={() => setFocusedAddressField("to")}
+                              className="cursor-pointer"
+                            >
+                              <p className="text-base font-semibold truncate">{toAddressName}</p>
+                              <p className="text-xs text-muted-foreground truncate">{toAddress}</p>
+                            </div>
+                          ) : (
+                            <input
+                              type="text"
+                              value={toAddressName || toAddress}
+                              onChange={(e) => {
+                                setToAddress(e.target.value);
+                                setToAddressId("manual");
+                                setToAddressName(null);
+                                setToAddressIcon("other");
+                              }}
+                              onFocus={() => setFocusedAddressField("to")}
+                              placeholder="Drop-off location"
+                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              data-testid="input-to-address"
+                            />
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1238,20 +1258,30 @@ export function CreateRouteSheet({
                           }`}
                         >
                           <div className="flex-1 min-w-0">
-                            <input
-                              type="text"
-                              value={fromAddressName || fromAddress}
-                              onChange={(e) => {
-                                setFromAddress(e.target.value);
-                                setFromAddressId("manual");
-                                setFromAddressName(null);
-                                setFromAddressIcon("other");
-                              }}
-                              onFocus={() => setFocusedAddressField("from")}
-                              placeholder="Pickup location"
-                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                              data-testid="input-from-address"
-                            />
+                            {fromAddressName && focusedAddressField !== "from" ? (
+                              <div 
+                                onClick={() => setFocusedAddressField("from")}
+                                className="cursor-pointer"
+                              >
+                                <p className="text-base font-semibold truncate">{fromAddressName}</p>
+                                <p className="text-xs text-muted-foreground truncate">{fromAddress}</p>
+                              </div>
+                            ) : (
+                              <input
+                                type="text"
+                                value={fromAddressName || fromAddress}
+                                onChange={(e) => {
+                                  setFromAddress(e.target.value);
+                                  setFromAddressId("manual");
+                                  setFromAddressName(null);
+                                  setFromAddressIcon("other");
+                                }}
+                                onFocus={() => setFocusedAddressField("from")}
+                                placeholder="Pickup location"
+                                className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                                data-testid="input-from-address"
+                              />
+                            )}
                           </div>
                         </div>
 
@@ -1284,20 +1314,30 @@ export function CreateRouteSheet({
                           }`}
                         >
                           <div className="flex-1 min-w-0">
-                            <input
-                              type="text"
-                              value={toAddressName || toAddress}
-                              onChange={(e) => {
-                                setToAddress(e.target.value);
-                                setToAddressId("manual");
-                                setToAddressName(null);
-                                setToAddressIcon("other");
-                              }}
-                              onFocus={() => setFocusedAddressField("to")}
-                              placeholder="Drop-off location"
-                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                              data-testid="input-to-address"
-                            />
+                            {toAddressName && focusedAddressField !== "to" ? (
+                              <div 
+                                onClick={() => setFocusedAddressField("to")}
+                                className="cursor-pointer"
+                              >
+                                <p className="text-base font-semibold truncate">{toAddressName}</p>
+                                <p className="text-xs text-muted-foreground truncate">{toAddress}</p>
+                              </div>
+                            ) : (
+                              <input
+                                type="text"
+                                value={toAddressName || toAddress}
+                                onChange={(e) => {
+                                  setToAddress(e.target.value);
+                                  setToAddressId("manual");
+                                  setToAddressName(null);
+                                  setToAddressIcon("other");
+                                }}
+                                onFocus={() => setFocusedAddressField("to")}
+                                placeholder="Drop-off location"
+                                className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                                data-testid="input-to-address"
+                              />
+                            )}
                           </div>
                         </div>
                       </div>
