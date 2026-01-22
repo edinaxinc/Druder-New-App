@@ -1443,7 +1443,8 @@ export default function SettingsPage() {
                     phone: profilePhone,
                   });
                 }} 
-                className="w-full h-12"
+                className="w-full"
+                size="lg"
                 disabled={updateProfileMutation.isPending || !profileFirstName || !profileLastName || !profileEmail}
                 data-testid="button-save-profile"
               >
