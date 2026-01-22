@@ -133,6 +133,9 @@ export const routes = pgTable("routes", {
   timerEnded: timestamp("timer_ended"),
   assignmentStatus: text("assignment_status").$type<AssignmentStatus>(),
   shareClientInfo: boolean("share_client_info").notNull().default(false),
+  assignerName: text("assigner_name"),
+  assignerPhone: text("assigner_phone"),
+  assignerClientId: varchar("assigner_client_id", { length: 36 }),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -157,6 +160,9 @@ export const insertRouteSchema = z.object({
   addToHistoryDirectly: z.boolean().optional().default(false),
   assignmentStatus: z.enum(["pending", "accepted", "rejected"]).optional().nullable(),
   shareClientInfo: z.boolean().optional().default(false),
+  assignerName: z.string().optional().nullable(),
+  assignerPhone: z.string().optional().nullable(),
+  assignerClientId: z.string().optional().nullable(),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;

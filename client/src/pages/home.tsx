@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver } from "@shared/schema";
+import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver, UserProfile } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
@@ -49,6 +49,10 @@ export default function Home() {
 
   const { data: drivers = [] } = useQuery<Driver[]>({
     queryKey: ["/api/drivers"],
+  });
+
+  const { data: profile } = useQuery<UserProfile>({
+    queryKey: ["/api/profile"],
   });
 
   const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
@@ -964,6 +968,7 @@ export default function Home() {
         isPending={updateMutation.isPending}
         editingRoute={selectedRoute}
         onUpdateRoute={(id, route) => updateMutation.mutate({ id, route })}
+        userProfile={profile}
       />
 
       <RouteActionsSheet
