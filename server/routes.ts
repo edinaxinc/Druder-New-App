@@ -256,12 +256,54 @@ export async function registerRoutes(
       if (!status || !["accepted", "rejected"].includes(status)) {
         return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
       }
+      
+      // Get the route first to access assigner info
+      const existingRoute = await storage.getRoute(req.params.id);
+      if (!existingRoute) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      
+      let assignerClientId = existingRoute.assignerClientId;
+      
+      // If accepting route and there's assigner info, auto-create client for the assigner
+      if (status === "accepted" && existingRoute.assignerName && !existingRoute.assignerClientId) {
+        // Check if a client with this name already exists
+        const existingClients = await storage.getAllClients();
+        const existingClient = existingClients.find((c: { name: string }) => c.name === existingRoute.assignerName);
+        
+        if (existingClient) {
+          assignerClientId = existingClient.id;
+        } else {
+          // Create new client for the assigner with a unique color
+          const usedColors = new Set(existingClients.map((c: { color: string }) => c.color));
+          const CLIENT_COLORS = [
+            "#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6",
+            "#EC4899", "#06B6D4", "#F97316", "#14B8A6", "#6366F1"
+          ];
+          const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
+          
+          const newClient = await storage.createClient({
+            name: existingRoute.assignerName,
+            color: availableColor,
+            phone: existingRoute.assignerPhone || "",
+          });
+          assignerClientId = newClient.id;
+        }
+        
+        // Update the route with the assigner client ID
+        await storage.updateRoute(req.params.id, {
+          ...existingRoute,
+          assignerClientId,
+        } as any);
+      }
+      
       const route = await storage.updateRouteAssignmentStatus(req.params.id, status);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
       res.json(route);
     } catch (error) {
+      console.error("Failed to update assignment status:", error);
       res.status(500).json({ error: "Failed to update assignment status" });
     }
   });

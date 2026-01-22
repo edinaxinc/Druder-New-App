@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory } from "@shared/schema";
+import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
 import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
 import { ClientMultiSelect } from "@/components/client-multi-select";
 
@@ -47,6 +47,8 @@ interface CreateRouteSheetProps {
   onUpdateRide?: (ride: InsertRideHistory) => void;
   onDeleteRide?: (id: string) => void;
   isDeleting?: boolean;
+  // User profile for assigner info
+  userProfile?: UserProfile | null;
 }
 
 export function CreateRouteSheet({ 
@@ -59,7 +61,8 @@ export function CreateRouteSheet({
   editingRide,
   onUpdateRide,
   onDeleteRide,
-  isDeleting
+  isDeleting,
+  userProfile
 }: CreateRouteSheetProps) {
   const isEditingHistory = !!editingRide;
   const isEditingRoute = !!editingRoute;
@@ -356,6 +359,10 @@ export function CreateRouteSheet({
       return;
     }
     
+    // Construct assigner name from profile
+    const assignerName = userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : undefined;
+    const assignerPhone = userProfile?.phone || undefined;
+    
     const routeData: InsertRoute = {
       day: routeType === "recurring" ? day as any : undefined,
       scheduledDate: routeType === "one-time" ? scheduledDate : undefined,
@@ -373,6 +380,8 @@ export function CreateRouteSheet({
       note,
       isOneTime: routeType === "one-time",
       shareClientInfo: actualDriverId ? shareClientInfo : false,
+      assignerName: actualDriverId ? assignerName : undefined,
+      assignerPhone: actualDriverId ? assignerPhone : undefined,
       addToHistoryDirectly: false,
     };
     

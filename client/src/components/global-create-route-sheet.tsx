@@ -1,5 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
-import { InsertRoute } from "@shared/schema";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { InsertRoute, UserProfile } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
@@ -8,6 +8,10 @@ import { CreateRouteSheet } from "@/components/create-route-sheet";
 export function GlobalCreateRouteSheet() {
   const { isOpen, closeCreateSheet } = useCreateRoute();
   const { toast } = useToast();
+  
+  const { data: profile } = useQuery<UserProfile>({
+    queryKey: ["/api/profile"],
+  });
 
   const createMutation = useMutation({
     mutationFn: async (route: InsertRoute) => {
@@ -32,6 +36,7 @@ export function GlobalCreateRouteSheet() {
       }}
       onSubmit={(route) => createMutation.mutate(route)}
       isPending={createMutation.isPending}
+      userProfile={profile}
     />
   );
 }
