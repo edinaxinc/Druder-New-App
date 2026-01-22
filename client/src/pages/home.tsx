@@ -417,37 +417,37 @@ export default function Home() {
           <button
             onClick={() => setMainTab("my-routes")}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
-              mainTab === "my-routes" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
+              mainTab === "my-routes" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-my-routes"
           >
             <Car className="h-4 w-4" />
-            <span>My routes</span>
+            {mainTab === "my-routes" && <span>My routes</span>}
             <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{myRoutesCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("assigned")}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
-              mainTab === "assigned" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
+              mainTab === "assigned" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-assigned"
           >
             <Users className="h-4 w-4" />
-            <span>Assigned</span>
+            {mainTab === "assigned" && <span>Assigned</span>}
             <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{assignedCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("incoming")}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
-              mainTab === "incoming" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-all",
+              mainTab === "incoming" ? "flex-1 bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-incoming"
           >
             <Inbox className="h-4 w-4" />
-            <span>Incoming</span>
+            {mainTab === "incoming" && <span>Incoming</span>}
             <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{incomingCount}</Badge>
           </button>
         </div>
