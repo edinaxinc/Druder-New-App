@@ -20,6 +20,7 @@ export const clients = pgTable("clients", {
   id: varchar("id", { length: 36 }).primaryKey(),
   name: text("name").notNull(),
   color: text("color").notNull(),
+  phone: text("phone").notNull().default(""),
 });
 
 export type Client = typeof clients.$inferSelect;
@@ -27,6 +28,7 @@ export type Client = typeof clients.$inferSelect;
 export const insertClientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   color: z.string().min(1, "Color is required"),
+  phone: z.string().optional().default(""),
 });
 
 export type InsertClient = z.infer<typeof insertClientSchema>;
@@ -130,6 +132,7 @@ export const routes = pgTable("routes", {
   timerStarted: timestamp("timer_started"),
   timerEnded: timestamp("timer_ended"),
   assignmentStatus: text("assignment_status").$type<AssignmentStatus>(),
+  shareClientInfo: boolean("share_client_info").notNull().default(false),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -153,6 +156,7 @@ export const insertRouteSchema = z.object({
   price: z.number().optional().nullable(),
   addToHistoryDirectly: z.boolean().optional().default(false),
   assignmentStatus: z.enum(["pending", "accepted", "rejected"]).optional().nullable(),
+  shareClientInfo: z.boolean().optional().default(false),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;

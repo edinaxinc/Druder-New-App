@@ -160,6 +160,18 @@ export default function Home() {
       .filter((color): color is string => !!color);
   };
 
+  // Get contact info for the first client with a phone number
+  const getContactInfo = (clientIds: string[] | null | undefined): { name: string; phone: string } | null => {
+    if (!clientIds || clientIds.length === 0) return null;
+    for (const id of clientIds) {
+      const client = clients.find(c => c.id === id);
+      if (client?.phone) {
+        return { name: client.name, phone: client.phone };
+      }
+    }
+    return null;
+  };
+
   const getTodayDateString = () => {
     const now = new Date();
     const year = now.getFullYear();
@@ -299,6 +311,7 @@ export default function Home() {
         driverId: null,
         driverName: null,
         assignmentStatus: null,
+        shareClientInfo: route.shareClientInfo || false,
       }
     });
     toast({ title: "Driver unassigned from route" });
@@ -328,6 +341,7 @@ export default function Home() {
         driverId: newDriverId,
         driverName: newDriverName,
         assignmentStatus: "pending",
+        shareClientInfo: route.shareClientInfo || false,
       }
     });
     toast({ title: `Route reassigned to ${newDriverName}` });
@@ -731,6 +745,7 @@ export default function Home() {
                 onToggleComplete={() => handleToggleComplete(route)}
                 onOpenActions={() => handleOpenActions(route)}
                 clientColors={getClientColors(route.clientIds)}
+                contactInfo={getContactInfo(route.clientIds)}
               />
             ))
           )}
