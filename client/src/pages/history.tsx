@@ -27,7 +27,6 @@ import {
   AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
   ChevronRight, ChevronLeft, Users, Check
 } from "lucide-react";
-import { Link } from "wouter";
 import { 
   format, startOfWeek, endOfWeek, getWeek, getYear, 
   startOfMonth, endOfMonth, startOfDay, endOfDay,
@@ -977,52 +976,42 @@ export default function HistoryPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background p-4 pb-24">
-        <header className="mb-6">
-          <div className="flex items-center gap-3 mb-2">
-            <Link href="/">
-              <Button variant="ghost" size="icon" className="h-12 w-12">
-                <ArrowLeft className="h-6 w-6" />
-              </Button>
-            </Link>
-            <History className="h-6 w-6 text-primary" />
+      <div className="min-h-screen bg-background pb-24">
+        <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4">
+          <div className="px-4 py-4">
             <h1 className="text-2xl font-bold">Trip History</h1>
           </div>
         </header>
-        <Skeleton className="h-40 w-full rounded-lg mb-4" />
-        <Skeleton className="h-24 w-full rounded-lg mb-4" />
-        <Skeleton className="h-24 w-full rounded-lg" />
+        <div className="px-4">
+          <Skeleton className="h-40 w-full rounded-lg mb-4" />
+          <Skeleton className="h-24 w-full rounded-lg mb-4" />
+          <Skeleton className="h-24 w-full rounded-lg" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background p-4 pb-24">
-      <header className="mb-4">
-        <div className="flex items-center gap-3 mb-2">
-          {viewMode === "client-detail" ? (
+    <div className="min-h-screen bg-background pb-24">
+      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4">
+        <div className="px-4 py-4 flex items-center gap-3">
+          {viewMode === "client-detail" && (
             <Button 
               variant="ghost" 
               size="icon" 
-              className="h-12 w-12" 
+              className="h-10 w-10 -ml-2" 
               onClick={handleBackToOverview}
               data-testid="button-back-to-overview"
             >
-              <ArrowLeft className="h-6 w-6" />
+              <ArrowLeft className="h-5 w-5" />
             </Button>
-          ) : (
-            <Link href="/">
-              <Button variant="ghost" size="icon" className="h-12 w-12" data-testid="button-back">
-                <ArrowLeft className="h-6 w-6" />
-              </Button>
-            </Link>
           )}
-          <History className="h-6 w-6 text-primary" />
           <h1 className="text-2xl font-bold" data-testid="text-history-title">
             {viewMode === "client-detail" ? "Client Details" : "Trip History"}
           </h1>
         </div>
       </header>
+      <div className="px-4">
 
       {viewMode === "overview" && (
         <>
@@ -1084,6 +1073,7 @@ export default function HistoryPage() {
         onDeleteRide={handleDeleteRide}
         isDeleting={deleteMutation.isPending}
       />
+      </div>
     </div>
   );
 }
