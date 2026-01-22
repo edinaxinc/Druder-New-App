@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client } from "@shared/schema";
+import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver } from "@shared/schema";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users } from "lucide-react";
+import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
@@ -45,6 +45,13 @@ export default function Home() {
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
   });
+
+  const { data: drivers = [] } = useQuery<Driver[]>({
+    queryKey: ["/api/drivers"],
+  });
+
+  const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
+  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, route }: { id: string; route: InsertRoute }) => {
@@ -126,6 +133,20 @@ export default function Home() {
     },
     onError: () => {
       toast({ title: "Failed to stop timer", variant: "destructive" });
+    },
+  });
+
+  const updateAssignmentStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: "accepted" | "rejected" }) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/assignment-status`, { status });
+      return res.json();
+    },
+    onSuccess: (_, { status }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: status === "accepted" ? "Route accepted" : "Route rejected" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update route status", variant: "destructive" });
     },
   });
 
@@ -280,10 +301,44 @@ export default function Home() {
   // Get routes for the selected calendar date
   const selectedDateRoutes = selectedDate ? getRoutesForDate(selectedDate) : [];
 
-  // Counts for tabs (placeholder - these could be connected to actual assignment logic)
-  const myRoutesCount = routes.length;
-  const assignedCount = 0; // Would be filtered by driver assignment
-  const incomingCount = 0; // Would be pending requests
+  // Filter routes by assignment status
+  // My routes: routes without any assignment (regular routes)
+  const myRoutes = routes.filter(r => !r.assignedToDriverId && !r.assignedByUserId);
+  
+  // Assigned routes: routes that the current user assigned to drivers (has assignedToDriverId)
+  // These show the routes the user sent to drivers
+  const assignedRoutes = routes.filter(r => r.assignedToDriverId);
+  
+  // Incoming routes: routes assigned to the current user (has assignedByUserId, waiting to be accepted)
+  // For demo purposes, we show routes that have assignmentStatus = 'pending'
+  const incomingRoutes = routes.filter(r => r.assignedByUserId && r.assignmentStatus === "pending");
+  
+  // Group assigned routes by driver
+  const routesByDriver = assignedRoutes.reduce((acc, route) => {
+    const driverId = route.assignedToDriverId || "unknown";
+    const driverName = route.driverName || "Unknown Driver";
+    if (!acc[driverId]) {
+      acc[driverId] = { name: driverName, routes: [] };
+    }
+    acc[driverId].routes.push(route);
+    return acc;
+  }, {} as Record<string, { name: string; routes: Route[] }>);
+  
+  // Group incoming routes by user who sent them
+  const routesByUser = incomingRoutes.reduce((acc, route) => {
+    const userId = route.assignedByUserId || "unknown";
+    const userName = route.assignedByUserName || "Unknown User";
+    if (!acc[userId]) {
+      acc[userId] = { name: userName, routes: [] };
+    }
+    acc[userId].routes.push(route);
+    return acc;
+  }, {} as Record<string, { name: string; routes: Route[] }>);
+  
+  // Counts for tabs
+  const myRoutesCount = myRoutes.length;
+  const assignedCount = assignedRoutes.length;
+  const incomingCount = incomingRoutes.length;
 
   if (isLoading) {
     return (
@@ -305,6 +360,184 @@ export default function Home() {
       </div>
     );
   }
+
+  // Assigned tab - shows driver cards with routes you sent them
+  const renderAssignedTab = () => (
+    <div className="space-y-3">
+      {Object.keys(routesByDriver).length === 0 ? (
+        <Card className="p-6 text-center">
+          <Users className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+          <p className="text-muted-foreground">No routes assigned to drivers</p>
+          <p className="text-sm text-muted-foreground/70 mt-1">
+            Assign routes to drivers and they'll appear here
+          </p>
+        </Card>
+      ) : (
+        Object.entries(routesByDriver).map(([driverId, { name, routes: driverRoutes }]) => {
+          const isExpanded = expandedDriverId === driverId;
+          const pendingCount = driverRoutes.filter(r => r.assignmentStatus === "pending").length;
+          const acceptedCount = driverRoutes.filter(r => r.assignmentStatus === "accepted").length;
+          
+          return (
+            <Card key={driverId} className="overflow-hidden">
+              <button
+                onClick={() => setExpandedDriverId(isExpanded ? null : driverId)}
+                className="w-full p-4 flex items-center justify-between hover-elevate"
+                data-testid={`card-driver-${driverId}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium">{name}</p>
+                    <p className="text-sm text-muted-foreground">{driverRoutes.length} routes</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {pendingCount > 0 && (
+                    <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30">
+                      {pendingCount} Pending
+                    </Badge>
+                  )}
+                  {acceptedCount > 0 && (
+                    <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+                      {acceptedCount} Accepted
+                    </Badge>
+                  )}
+                  <ChevronDown className={cn(
+                    "h-5 w-5 text-muted-foreground transition-transform",
+                    isExpanded && "rotate-180"
+                  )} />
+                </div>
+              </button>
+              
+              {isExpanded && (
+                <div className="px-4 pb-4 space-y-2 border-t pt-3">
+                  {driverRoutes.map((route) => (
+                    <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium text-sm">{route.pickupTime}</span>
+                        {route.assignmentStatus === "pending" ? (
+                          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30 text-xs">
+                            Pending
+                          </Badge>
+                        ) : route.assignmentStatus === "accepted" ? (
+                          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30 text-xs">
+                            Accepted
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-sm text-muted-foreground truncate">{route.fromAddressName || route.fromAddress}</p>
+                      <p className="text-sm text-muted-foreground truncate">→ {route.toAddressName || route.toAddress}</p>
+                      {route.clientNames && route.clientNames.length > 0 && (
+                        <p className="text-xs text-muted-foreground/70 mt-1">
+                          {route.clientNames.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          );
+        })
+      )}
+    </div>
+  );
+
+  // Incoming tab - shows user cards with routes they sent you
+  const renderIncomingTab = () => (
+    <div className="space-y-3">
+      {Object.keys(routesByUser).length === 0 ? (
+        <Card className="p-6 text-center">
+          <Inbox className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+          <p className="text-muted-foreground">No incoming route requests</p>
+          <p className="text-sm text-muted-foreground/70 mt-1">
+            Routes assigned to you by others will appear here
+          </p>
+        </Card>
+      ) : (
+        Object.entries(routesByUser).map(([userId, { name, routes: userRoutes }]) => {
+          const isExpanded = expandedUserId === userId;
+          
+          return (
+            <Card key={userId} className="overflow-hidden">
+              <button
+                onClick={() => setExpandedUserId(isExpanded ? null : userId)}
+                className="w-full p-4 flex items-center justify-between hover-elevate"
+                data-testid={`card-user-${userId}`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div className="text-left">
+                    <p className="font-medium">{name}</p>
+                    <p className="text-sm text-muted-foreground">{userRoutes.length} route requests</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{userRoutes.length}</Badge>
+                  <ChevronDown className={cn(
+                    "h-5 w-5 text-muted-foreground transition-transform",
+                    isExpanded && "rotate-180"
+                  )} />
+                </div>
+              </button>
+              
+              {isExpanded && (
+                <div className="px-4 pb-4 space-y-2 border-t pt-3">
+                  {userRoutes.map((route) => (
+                    <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="font-medium text-sm">{route.pickupTime}</span>
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 bg-green-500/10 text-green-600 border-green-500/30 hover:bg-green-500/20"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateAssignmentStatusMutation.mutate({ id: route.id, status: "accepted" });
+                            }}
+                            disabled={updateAssignmentStatusMutation.isPending}
+                            data-testid={`button-accept-route-${route.id}`}
+                          >
+                            <Check className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 bg-red-500/10 text-red-600 border-red-500/30 hover:bg-red-500/20"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateAssignmentStatusMutation.mutate({ id: route.id, status: "rejected" });
+                            }}
+                            disabled={updateAssignmentStatusMutation.isPending}
+                            data-testid={`button-reject-route-${route.id}`}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-sm text-muted-foreground truncate">{route.fromAddressName || route.fromAddress}</p>
+                      <p className="text-sm text-muted-foreground truncate">→ {route.toAddressName || route.toAddress}</p>
+                      {route.clientNames && route.clientNames.length > 0 && (
+                        <p className="text-xs text-muted-foreground/70 mt-1">
+                          {route.clientNames.join(", ")}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Card>
+          );
+        })
+      )}
+    </div>
+  );
 
   // Calendar view component
   const renderCalendarView = () => (
@@ -468,54 +701,63 @@ export default function Home() {
         </div>
       </Card>
 
-      {/* View Mode Toggle */}
-      <Card className="p-1 mb-4">
-        <div className="flex">
-          <button
-            onClick={() => setViewMode("weekly")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
-              viewMode === "weekly" 
-                ? "bg-primary/10 border border-primary/30 text-primary" 
-                : "text-muted-foreground hover:text-foreground"
-            )}
-            data-testid="toggle-weekly"
+      {/* View Mode Toggle - only for My Routes tab */}
+      {mainTab === "my-routes" && (
+        <Card className="p-1 mb-4">
+          <div className="flex">
+            <button
+              onClick={() => setViewMode("weekly")}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+                viewMode === "weekly" 
+                  ? "bg-primary/10 border border-primary/30 text-primary" 
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              data-testid="toggle-weekly"
+            >
+              <LayoutList className="h-4 w-4" />
+              <span>Weekly</span>
+            </button>
+            <button
+              onClick={() => setViewMode("calendar")}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+                viewMode === "calendar" 
+                  ? "bg-primary/10 border border-primary/30 text-primary" 
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+              data-testid="toggle-calendar"
+            >
+              <CalendarDays className="h-4 w-4" />
+              <span>Calendar</span>
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {/* Export button in header area - only for My Routes tab */}
+      {mainTab === "my-routes" && (
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-muted-foreground" data-testid="text-current-day">
+            {isSaturday ? "Saturday (Day Off)" : DAY_LABELS[today]}
+          </p>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setExportSheetOpen(true)}
+            data-testid="button-export"
           >
-            <LayoutList className="h-4 w-4" />
-            <span>Weekly</span>
-          </button>
-          <button
-            onClick={() => setViewMode("calendar")}
-            className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
-              viewMode === "calendar" 
-                ? "bg-primary/10 border border-primary/30 text-primary" 
-                : "text-muted-foreground hover:text-foreground"
-            )}
-            data-testid="toggle-calendar"
-          >
-            <CalendarDays className="h-4 w-4" />
-            <span>Calendar</span>
-          </button>
+            <Download className="h-5 w-5" />
+          </Button>
         </div>
-      </Card>
+      )}
 
-      {/* Export button in header area */}
-      <div className="flex items-center justify-between mb-4">
-        <p className="text-muted-foreground" data-testid="text-current-day">
-          {isSaturday ? "Saturday (Day Off)" : DAY_LABELS[today]}
-        </p>
-        <Button 
-          variant="ghost" 
-          size="icon" 
-          onClick={() => setExportSheetOpen(true)}
-          data-testid="button-export"
-        >
-          <Download className="h-5 w-5" />
-        </Button>
-      </div>
-
-      {viewMode === "calendar" ? (
+      {/* Main Content based on tab */}
+      {mainTab === "assigned" ? (
+        renderAssignedTab()
+      ) : mainTab === "incoming" ? (
+        renderIncomingTab()
+      ) : viewMode === "calendar" ? (
         renderCalendarView()
       ) : (
         <>

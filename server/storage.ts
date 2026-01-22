@@ -275,6 +275,10 @@ export class DatabaseStorage implements IStorage {
         price: insertRoute.price || null,
         timerStarted: null,
         timerEnded: null,
+        assignedToDriverId: null,
+        assignedByUserId: null,
+        assignedByUserName: null,
+        assignmentStatus: null,
       };
     }
     
