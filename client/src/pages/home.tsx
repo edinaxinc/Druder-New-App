@@ -301,21 +301,19 @@ export default function Home() {
   // Get routes for the selected calendar date
   const selectedDateRoutes = selectedDate ? getRoutesForDate(selectedDate) : [];
 
-  // Filter routes by assignment status
-  // My routes: routes without any assignment (regular routes)
-  const myRoutes = routes.filter(r => !r.assignedToDriverId && !r.assignedByUserId);
+  // Filter routes by driver assignment
+  // My routes: routes without a driver assigned
+  const myRoutes = routes.filter(r => !r.driverId || r.driverId === "none");
   
-  // Assigned routes: routes that the current user assigned to drivers (has assignedToDriverId)
-  // These show the routes the user sent to drivers
-  const assignedRoutes = routes.filter(r => r.assignedToDriverId);
+  // Assigned routes: routes with a driver assigned (not pending)
+  const assignedRoutes = routes.filter(r => r.driverId && r.driverId !== "none" && r.assignmentStatus !== "pending");
   
-  // Incoming routes: routes assigned to the current user (has assignedByUserId, waiting to be accepted)
-  // For demo purposes, we show routes that have assignmentStatus = 'pending'
-  const incomingRoutes = routes.filter(r => r.assignedByUserId && r.assignmentStatus === "pending");
+  // Incoming routes: routes with a driver that need acceptance (pending status)
+  const incomingRoutes = routes.filter(r => r.driverId && r.driverId !== "none" && r.assignmentStatus === "pending");
   
   // Group assigned routes by driver
   const routesByDriver = assignedRoutes.reduce((acc, route) => {
-    const driverId = route.assignedToDriverId || "unknown";
+    const driverId = route.driverId || "unknown";
     const driverName = route.driverName || "Unknown Driver";
     if (!acc[driverId]) {
       acc[driverId] = { name: driverName, routes: [] };
@@ -324,14 +322,14 @@ export default function Home() {
     return acc;
   }, {} as Record<string, { name: string; routes: Route[] }>);
   
-  // Group incoming routes by user who sent them
+  // Group incoming routes by driver
   const routesByUser = incomingRoutes.reduce((acc, route) => {
-    const userId = route.assignedByUserId || "unknown";
-    const userName = route.assignedByUserName || "Unknown User";
-    if (!acc[userId]) {
-      acc[userId] = { name: userName, routes: [] };
+    const driverId = route.driverId || "unknown";
+    const driverName = route.driverName || "Unknown Driver";
+    if (!acc[driverId]) {
+      acc[driverId] = { name: driverName, routes: [] };
     }
-    acc[userId].routes.push(route);
+    acc[driverId].routes.push(route);
     return acc;
   }, {} as Record<string, { name: string; routes: Route[] }>);
   
