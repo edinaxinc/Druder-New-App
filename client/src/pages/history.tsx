@@ -25,7 +25,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
   ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, 
   AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
-  ChevronRight, ChevronLeft, Users
+  ChevronRight, ChevronLeft, Users, Check
 } from "lucide-react";
 import { Link } from "wouter";
 import { 
@@ -97,6 +97,8 @@ export default function HistoryPage() {
   const [selectedRide, setSelectedRide] = useState<RideHistory | null>(null);
   const [selectedRidesForInvoice, setSelectedRidesForInvoice] = useState<Set<string>>(new Set());
   const [invoiceSelectionMode, setInvoiceSelectionMode] = useState(false);
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const [tempSelectedMonth, setTempSelectedMonth] = useState<Date>(new Date());
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -475,36 +477,80 @@ export default function HistoryPage() {
         </Select>
 
         {periodType === "this-month" && (
-          <div className="flex items-center gap-1">
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
-              data-testid="button-prev-month"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="px-3 py-2 text-sm font-medium min-w-[120px] text-center">
-              {format(selectedMonth, "MMMM yyyy")}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-              data-testid="button-next-month"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-            {!isSameMonth(selectedMonth, new Date()) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSelectedMonth(new Date())}
-                data-testid="button-today-month-overview"
-              >
-                Today
-              </Button>
-            )}
+          <div className="flex items-center gap-2">
+            <Popover open={monthPickerOpen} onOpenChange={(open) => {
+              setMonthPickerOpen(open);
+              if (open) setTempSelectedMonth(selectedMonth);
+            }}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="gap-2" data-testid="button-month-picker">
+                  <Calendar className="h-4 w-4" />
+                  {format(selectedMonth, "MMM yyyy")}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-3" align="start">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setTempSelectedMonth(subMonths(tempSelectedMonth, 12))}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="font-semibold">{format(tempSelectedMonth, "yyyy")}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setTempSelectedMonth(addMonths(tempSelectedMonth, 12))}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {Array.from({ length: 12 }, (_, i) => {
+                      const monthDate = new Date(tempSelectedMonth.getFullYear(), i, 1);
+                      const isSelected = isSameMonth(monthDate, tempSelectedMonth);
+                      return (
+                        <Button
+                          key={i}
+                          variant={isSelected ? "default" : "ghost"}
+                          size="sm"
+                          onClick={() => setTempSelectedMonth(monthDate)}
+                          className="text-sm"
+                        >
+                          {format(monthDate, "MMM")}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                  <div className="flex justify-between pt-2 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setTempSelectedMonth(new Date());
+                        setSelectedMonth(new Date());
+                        setMonthPickerOpen(false);
+                      }}
+                    >
+                      Today
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        setSelectedMonth(tempSelectedMonth);
+                        setMonthPickerOpen(false);
+                      }}
+                      data-testid="button-confirm-month"
+                    >
+                      <Check className="h-4 w-4 mr-1" />
+                      Confirm
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
         )}
       </div>
@@ -620,26 +666,14 @@ export default function HistoryPage() {
   const renderClientDetailControls = () => (
     <div className="mb-4">
       {!invoiceSelectionMode ? (
-        <div className="flex items-center gap-2">
-          <Select value={breakdownMode} onValueChange={(v) => setBreakdownMode(v as BreakdownMode)}>
-            <SelectTrigger className="w-[120px]" data-testid="select-breakdown-mode">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="daily">Daily</SelectItem>
-              <SelectItem value="weekly">Weekly</SelectItem>
-              <SelectItem value="monthly">Monthly</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button 
-            variant="outline"
-            onClick={() => setInvoiceSelectionMode(true)}
-            data-testid="button-create-invoice"
-          >
-            <FileText className="h-4 w-4 mr-1" />
-            Create Invoice
-          </Button>
-        </div>
+        <Button 
+          variant="outline"
+          onClick={() => setInvoiceSelectionMode(true)}
+          data-testid="button-create-invoice"
+        >
+          <FileText className="h-4 w-4 mr-1" />
+          Create Invoice
+        </Button>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -768,37 +802,79 @@ export default function HistoryPage() {
             </div>
 
             {periodType === "this-month" && (
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
-                  data-testid="button-prev-month-client"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="px-2 py-1 text-sm font-medium min-w-[100px] text-center">
-                  {format(selectedMonth, "MMM yyyy")}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-                  data-testid="button-next-month-client"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-                {!isSameMonth(selectedMonth, new Date()) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedMonth(new Date())}
-                    data-testid="button-today-month"
-                  >
-                    Today
+              <Popover open={monthPickerOpen} onOpenChange={(open) => {
+                setMonthPickerOpen(open);
+                if (open) setTempSelectedMonth(selectedMonth);
+              }}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-2" data-testid="button-month-picker-client">
+                    <Calendar className="h-4 w-4" />
+                    {format(selectedMonth, "MMM yyyy")}
                   </Button>
-                )}
-              </div>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-3" align="start">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTempSelectedMonth(subMonths(tempSelectedMonth, 12))}
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </Button>
+                      <span className="font-semibold">{format(tempSelectedMonth, "yyyy")}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTempSelectedMonth(addMonths(tempSelectedMonth, 12))}
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {Array.from({ length: 12 }, (_, i) => {
+                        const monthDate = new Date(tempSelectedMonth.getFullYear(), i, 1);
+                        const isSelected = isSameMonth(monthDate, tempSelectedMonth);
+                        return (
+                          <Button
+                            key={i}
+                            variant={isSelected ? "default" : "ghost"}
+                            size="sm"
+                            onClick={() => setTempSelectedMonth(monthDate)}
+                            className="text-sm"
+                          >
+                            {format(monthDate, "MMM")}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    <div className="flex justify-between pt-2 border-t">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setTempSelectedMonth(new Date());
+                          setSelectedMonth(new Date());
+                          setMonthPickerOpen(false);
+                        }}
+                      >
+                        Today
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => {
+                          setSelectedMonth(tempSelectedMonth);
+                          setMonthPickerOpen(false);
+                        }}
+                        data-testid="button-confirm-month-client"
+                      >
+                        <Check className="h-4 w-4 mr-1" />
+                        Confirm
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             )}
 
             {periodType === "custom" && (
@@ -842,57 +918,11 @@ export default function HistoryPage() {
 
         {renderClientDetailControls()}
 
-        {breakdownMode === "daily" && (
-          <div className="space-y-4">
-            {getDailySummaries(clientRides).map((day) => (
-              <Card key={day.dateKey} className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-medium">{day.dateLabel}</h4>
-                  <span className="font-bold text-primary">${day.total.toFixed(2)}</span>
-                </div>
-                <div className="space-y-2">
-                  {day.rides.map(renderRideItem)}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {breakdownMode === "weekly" && (
-          <div className="space-y-4">
-            {getWeeklySummaries(clientRides).map((week) => (
-              <Card key={week.weekKey} className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-medium">{week.weekLabel}</h4>
-                  <span className="font-bold text-primary">${week.grandTotal.toFixed(2)}</span>
-                </div>
-                <div className="space-y-2">
-                  {[...week.recurringRides, ...week.oneTimeRides]
-                    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
-                    .map(renderRideItem)}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
-
-        {breakdownMode === "monthly" && (
-          <div className="space-y-4">
-            {getMonthlySummaries(clientRides).map((month) => (
-              <Card key={month.monthKey} className="p-4">
-                <div className="flex items-center justify-between mb-3">
-                  <h4 className="font-medium">{month.monthLabel}</h4>
-                  <span className="font-bold text-primary">${month.total.toFixed(2)}</span>
-                </div>
-                <div className="space-y-2">
-                  {month.rides
-                    .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
-                    .map(renderRideItem)}
-                </div>
-              </Card>
-            ))}
-          </div>
-        )}
+        <div className="space-y-2">
+          {clientRides
+            .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+            .map(renderRideItem)}
+        </div>
       </>
     );
   };
