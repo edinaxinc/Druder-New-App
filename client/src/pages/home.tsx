@@ -793,9 +793,10 @@ export default function Home() {
   );
 
   return (
-    <div className="min-h-screen bg-background p-4 pb-24">
-      {/* Top Tab Navigation */}
-      <Card className="p-1 mb-4">
+    <div className="min-h-screen bg-background pb-24">
+      {/* Top Tab Navigation - Sticky */}
+      <div className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b px-4 pt-4 pb-4">
+        <Card className="p-1">
         <div className="flex gap-1">
           <button
             onClick={() => setMainTab("my-routes")}
@@ -849,7 +850,11 @@ export default function Home() {
             <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{incomingCount}</Badge>
           </button>
         </div>
-      </Card>
+        </Card>
+      </div>
+
+      {/* Main Content */}
+      <div className="px-4 pt-4">
 
       {/* View Mode Toggle - only for My Routes tab */}
       {mainTab === "my-routes" && (
@@ -998,6 +1003,7 @@ export default function Home() {
           )}
         </>
       )}
+      </div>
 
       <CreateRouteSheet
         open={editSheetOpen}
