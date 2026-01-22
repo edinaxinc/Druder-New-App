@@ -101,7 +101,8 @@ export function CreateRouteSheet({
   
   // Stops management sheet
   const [stopsSheetOpen, setStopsSheetOpen] = useState(false);
-  const [tempStops, setTempStops] = useState<string[]>([]);
+  // TempStops stores {name, address} for UI display - name is null for manually typed addresses
+  const [tempStops, setTempStops] = useState<{name: string | null; address: string}[]>([]);
   const [focusedStopIndex, setFocusedStopIndex] = useState<number | null>(null);
   
   // Address focus state for inline suggestions
@@ -416,13 +417,15 @@ export function CreateRouteSheet({
 
   // Open stops sheet
   const handleOpenStopsSheet = () => {
-    setTempStops([...stops]);
+    // Convert stops (string[]) to temp format with name/address
+    setTempStops(stops.map(s => ({ name: null, address: s })));
     setStopsSheetOpen(true);
   };
 
   // Save stops and close
   const handleSaveStops = () => {
-    setStops(tempStops.filter(s => s.trim()));
+    // Extract just addresses for storage
+    setStops(tempStops.filter(s => s.address.trim()).map(s => s.address));
     setStopsSheetOpen(false);
     setFocusedStopIndex(null);
   };
@@ -431,7 +434,7 @@ export function CreateRouteSheet({
   const handleSelectStopAddress = (addr: typeof savedAddresses[0]) => {
     if (focusedStopIndex !== null) {
       const newStops = [...tempStops];
-      newStops[focusedStopIndex] = addr.name || addr.address;
+      newStops[focusedStopIndex] = { name: addr.name, address: addr.address };
       setTempStops(newStops);
       setFocusedStopIndex(null);
     }
@@ -439,7 +442,7 @@ export function CreateRouteSheet({
 
   // Handle confirming a manually entered stop
   const handleConfirmStop = () => {
-    if (focusedStopIndex !== null && tempStops[focusedStopIndex]?.trim()) {
+    if (focusedStopIndex !== null && tempStops[focusedStopIndex]?.address?.trim()) {
       setFocusedStopIndex(null);
     }
   };
@@ -448,15 +451,15 @@ export function CreateRouteSheet({
   const handleAddStop = () => {
     if (tempStops.length < 5) {
       const newIndex = tempStops.length;
-      setTempStops([...tempStops, ""]);
+      setTempStops([...tempStops, { name: null, address: "" }]);
       setFocusedStopIndex(newIndex);
     }
   };
 
-  // Update stop value
+  // Update stop value (manual typing clears name)
   const handleStopChange = (index: number, value: string) => {
     const newStops = [...tempStops];
-    newStops[index] = value;
+    newStops[index] = { name: null, address: value };
     setTempStops(newStops);
   };
 
@@ -486,10 +489,10 @@ export function CreateRouteSheet({
       // Square for drop-off
       return <div className={`${sizeClasses} border-2 border-foreground shrink-0`} />;
     } else {
-      // Octagon for stops
+      // Octagon for stops - proper regular octagon
       return (
         <svg viewBox="0 0 24 24" className={`${sizeClasses} shrink-0`} fill="none" stroke="currentColor" strokeWidth="2.5">
-          <polygon points="7.86,2 16.14,2 22,7.86 22,16.14 16.14,22 7.86,22 2,7.86 2,16.14" />
+          <polygon points="7,2 17,2 22,7 22,17 17,22 7,22 2,17 2,7" />
         </svg>
       );
     }
@@ -1391,7 +1394,9 @@ export function CreateRouteSheet({
       }}>
         <SheetContent 
           side="bottom" 
-          className="rounded-t-xl overflow-hidden flex flex-col h-[70vh]"
+          className={`rounded-t-xl overflow-hidden flex flex-col transition-all duration-200 ${
+            focusedStopIndex !== null ? "h-[85vh]" : "h-[70vh]"
+          }`}
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           <SheetHeader className="text-left flex-shrink-0 pb-4">
@@ -1402,7 +1407,7 @@ export function CreateRouteSheet({
                 onClick={() => {
                   if (focusedStopIndex !== null) {
                     // If focused on a stop, go back to normal view
-                    if (!tempStops[focusedStopIndex]?.trim()) {
+                    if (!tempStops[focusedStopIndex]?.address?.trim()) {
                       // Remove empty stop
                       const newStops = tempStops.filter((_, i) => i !== focusedStopIndex);
                       setTempStops(newStops);
@@ -1430,13 +1435,13 @@ export function CreateRouteSheet({
                 <div className="relative">
                   <Input
                     autoFocus
-                    value={tempStops[focusedStopIndex] || ""}
+                    value={tempStops[focusedStopIndex]?.address || ""}
                     onChange={(e) => handleStopChange(focusedStopIndex, e.target.value)}
                     placeholder="Enter stop address"
                     className="h-14 pl-12 text-lg"
                     data-testid={`input-stop-${focusedStopIndex}`}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' && tempStops[focusedStopIndex]?.trim()) {
+                      if (e.key === 'Enter' && tempStops[focusedStopIndex]?.address?.trim()) {
                         handleConfirmStop();
                       }
                     }}
@@ -1447,7 +1452,7 @@ export function CreateRouteSheet({
                 </div>
 
                 {/* Confirm button */}
-                {tempStops[focusedStopIndex]?.trim() && (
+                {tempStops[focusedStopIndex]?.address?.trim() && (
                   <Button
                     type="button"
                     className="w-full h-12"
@@ -1507,7 +1512,14 @@ export function CreateRouteSheet({
                         className="flex-1 min-w-0 cursor-pointer"
                         onClick={() => setFocusedStopIndex(idx)}
                       >
-                        <p className="text-sm truncate">{stop || `Stop ${idx + 1}`}</p>
+                        {stop.name ? (
+                          <>
+                            <p className="text-sm font-semibold truncate">{stop.name}</p>
+                            <p className="text-xs text-muted-foreground truncate">{stop.address}</p>
+                          </>
+                        ) : (
+                          <p className="text-sm truncate">{stop.address || `Stop ${idx + 1}`}</p>
+                        )}
                       </div>
                       <Button
                         type="button"
