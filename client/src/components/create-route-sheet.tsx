@@ -5,7 +5,6 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  SheetFooter,
 } from "@/components/ui/sheet";
 import {
   AlertDialog,
@@ -17,6 +16,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -31,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Circle } from "lucide-react";
 import { ClientMultiSelect } from "@/components/client-multi-select";
 
 interface CreateRouteSheetProps {
@@ -39,17 +43,16 @@ interface CreateRouteSheetProps {
   onOpenChange: (open: boolean) => void;
   onSubmit: (route: InsertRoute) => void;
   isPending: boolean;
-  // For editing existing routes
   editingRoute?: Route | null;
   onUpdateRoute?: (id: string, route: InsertRoute) => void;
-  // For editing ride history
   editingRide?: RideHistory | null;
   onUpdateRide?: (ride: InsertRideHistory) => void;
   onDeleteRide?: (id: string) => void;
   isDeleting?: boolean;
-  // User profile for assigner info
   userProfile?: UserProfile | null;
 }
+
+type WizardStep = 1 | 2 | 3;
 
 export function CreateRouteSheet({ 
   open, 
@@ -67,14 +70,25 @@ export function CreateRouteSheet({
   const isEditingHistory = !!editingRide;
   const isEditingRoute = !!editingRoute;
   
+  // Wizard step state
+  const [step, setStep] = useState<WizardStep>(1);
+  
+  // Schedule state
+  const [scheduleExpanded, setScheduleExpanded] = useState(false);
   const [routeType, setRouteType] = useState<"recurring" | "one-time">("one-time");
   const [day, setDay] = useState<string>("sunday");
   const [scheduledDate, setScheduledDate] = useState("");
   const [pickupTime, setPickupTime] = useState("");
+  
+  // Client state
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [manualClientName, setManualClientName] = useState("");
+  
+  // Driver state
   const [driverId, setDriverId] = useState<string>("");
   const [shareClientInfo, setShareClientInfo] = useState(false);
+  
+  // Address state
   const [fromAddressId, setFromAddressId] = useState<string>("");
   const [fromAddress, setFromAddress] = useState("");
   const [fromAddressName, setFromAddressName] = useState<string | null>(null);
@@ -83,7 +97,16 @@ export function CreateRouteSheet({
   const [toAddress, setToAddress] = useState("");
   const [toAddressName, setToAddressName] = useState<string | null>(null);
   const [toAddressIcon, setToAddressIcon] = useState("other");
+  const [stops, setStops] = useState<string[]>([]);
+  
+  // Stops management sheet
+  const [stopsSheetOpen, setStopsSheetOpen] = useState(false);
+  const [tempStops, setTempStops] = useState<string[]>([]);
+  
+  // Note state
   const [note, setNote] = useState("");
+  
+  // Dialog states
   const [showPastDateConfirm, setShowPastDateConfirm] = useState(false);
   const [pendingRouteData, setPendingRouteData] = useState<InsertRoute | null>(null);
   
@@ -91,88 +114,6 @@ export function CreateRouteSheet({
   const [duration, setDuration] = useState<string>("");
   const [price, setPrice] = useState<string>("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  
-  // Dynamic sheet height - two-phase expansion
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const touchStartY = useRef<number>(0);
-  
-  // Handle touch start to track gesture beginning
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartY.current = e.touches[0].clientY;
-  };
-  
-  // Handle touch move - expand sheet first, then allow scroll
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (isAnimating) {
-      e.preventDefault();
-      return;
-    }
-    
-    const currentY = e.touches[0].clientY;
-    const deltaY = touchStartY.current - currentY; // positive = scrolling up/swiping up
-    const scrollTop = scrollContainerRef.current?.scrollTop || 0;
-    
-    // Phase 1: If not expanded and user swipes up, expand the sheet (prevent content scroll)
-    if (!isExpanded && deltaY > 20) {
-      e.preventDefault();
-      setIsAnimating(true);
-      setIsExpanded(true);
-      // Allow scrolling after animation completes
-      setTimeout(() => {
-        setIsAnimating(false);
-      }, 300);
-    }
-    
-    // Phase 2: If expanded and at top of content, user swipes down -> collapse sheet
-    if (isExpanded && scrollTop <= 0 && deltaY < -30) {
-      e.preventDefault();
-      setIsAnimating(true);
-      setIsExpanded(false);
-      setTimeout(() => {
-        setIsAnimating(false);
-      }, 300);
-    }
-  };
-  
-  // Prevent wheel scroll from scrolling content when not expanded
-  const handleWheel = (e: React.WheelEvent) => {
-    if (isAnimating) {
-      e.preventDefault();
-      return;
-    }
-    
-    const scrollTop = scrollContainerRef.current?.scrollTop || 0;
-    
-    // Phase 1: If not expanded and scrolling down (deltaY > 0), expand first
-    if (!isExpanded && e.deltaY > 0) {
-      e.preventDefault();
-      setIsAnimating(true);
-      setIsExpanded(true);
-      setTimeout(() => {
-        setIsAnimating(false);
-      }, 300);
-    }
-    
-    // Phase 2: If expanded and at top, scrolling up -> collapse
-    if (isExpanded && scrollTop <= 0 && e.deltaY < 0) {
-      e.preventDefault();
-      setIsAnimating(true);
-      setIsExpanded(false);
-      setTimeout(() => {
-        setIsAnimating(false);
-      }, 300);
-    }
-  };
-  
-  // Reset expanded state when sheet opens/closes
-  useEffect(() => {
-    if (!open) {
-      setIsExpanded(false);
-      setIsAnimating(false);
-    }
-  }, [open]);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -197,7 +138,6 @@ export function CreateRouteSheet({
       setDay(editingRoute.day || "sunday");
       setScheduledDate(editingRoute.scheduledDate || "");
       setPickupTime(editingRoute.pickupTime);
-      // Handle both old single client and new multi-client format
       if (editingRoute.clientIds && editingRoute.clientIds.length > 0) {
         setSelectedClientIds(editingRoute.clientIds.filter((id): id is string => id !== null));
       } else {
@@ -212,9 +152,9 @@ export function CreateRouteSheet({
       setToAddress(editingRoute.toAddress);
       setToAddressName(editingRoute.toAddressName || null);
       setToAddressIcon(editingRoute.toAddressIcon || "other");
+      setStops(editingRoute.stops?.filter((s): s is string => s !== null) || []);
       setNote(editingRoute.note || "");
       
-      // Try to match saved addresses
       const matchedFrom = savedAddresses.find(a => a.address === editingRoute.fromAddress);
       const matchedTo = savedAddresses.find(a => a.address === editingRoute.toAddress);
       setFromAddressId(matchedFrom?.id || "manual");
@@ -228,6 +168,11 @@ export function CreateRouteSheet({
         setToAddressName(matchedTo.name);
         setToAddressIcon(matchedTo.icon);
       }
+      
+      // Expand schedule if time/date is set
+      if (editingRoute.pickupTime || editingRoute.scheduledDate || editingRoute.day) {
+        setScheduleExpanded(true);
+      }
     }
   }, [editingRoute, open, savedAddresses]);
 
@@ -235,7 +180,6 @@ export function CreateRouteSheet({
   useEffect(() => {
     if (editingRide && open) {
       const dateObj = new Date(editingRide.completedAt);
-      // Use local date methods to avoid timezone conversion issues
       const year = dateObj.getFullYear();
       const month = String(dateObj.getMonth() + 1).padStart(2, '0');
       const day = String(dateObj.getDate()).padStart(2, '0');
@@ -244,7 +188,6 @@ export function CreateRouteSheet({
       
       setScheduledDate(`${year}-${month}-${day}`);
       setPickupTime(`${hours}:${minutes}`);
-      // Handle both old single client and new multi-client format
       if (editingRide.clientIds && editingRide.clientIds.length > 0) {
         setSelectedClientIds(editingRide.clientIds.filter((id): id is string => id !== null));
       } else {
@@ -257,9 +200,9 @@ export function CreateRouteSheet({
       setRouteType(editingRide.isRecurring ? "recurring" : "one-time");
       setDuration(editingRide.duration?.toString() || "");
       setPrice(editingRide.price?.toString() || "");
-      // Set address IDs for manual entry since we don't have saved address reference
       setFromAddressId("manual");
       setToAddressId("manual");
+      setScheduleExpanded(true);
     }
   }, [editingRide, open]);
 
@@ -279,6 +222,8 @@ export function CreateRouteSheet({
   };
 
   const resetForm = () => {
+    setStep(1);
+    setScheduleExpanded(false);
     setRouteType("one-time");
     setDay("sunday");
     setScheduledDate("");
@@ -295,6 +240,7 @@ export function CreateRouteSheet({
     setToAddress("");
     setToAddressName(null);
     setToAddressIcon("other");
+    setStops([]);
     setNote("");
     setDuration("");
     setPrice("");
@@ -302,7 +248,6 @@ export function CreateRouteSheet({
 
   const isPastDate = (dateStr: string): boolean => {
     if (!dateStr) return false;
-    // Parse the date string as local date (YYYY-MM-DD format)
     const [year, month, day] = dateStr.split('-').map(Number);
     const selected = new Date(year, month - 1, day, 0, 0, 0, 0);
     const today = new Date();
@@ -310,7 +255,6 @@ export function CreateRouteSheet({
     return selected < today;
   };
 
-  // Auto-calculate price when duration changes (for one-time routes / ride history)
   const handleDurationChange = (newDuration: string) => {
     setDuration(newDuration);
     if (newDuration && pricing?.hourlyRate) {
@@ -322,10 +266,31 @@ export function CreateRouteSheet({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Get selected clients' IDs and names
+  // Get current time formatted for display
+  const getCurrentTimeDisplay = () => {
+    const now = new Date();
+    return now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  };
+
+  const getCurrentDateDisplay = () => {
+    const now = new Date();
+    return now.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  // For immediate departures
+  const getEffectivePickupTime = () => {
+    if (pickupTime) return pickupTime;
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  };
+
+  const getEffectiveScheduledDate = () => {
+    if (scheduledDate) return scheduledDate;
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  };
+
+  const handleSubmit = () => {
     const selectedClients = clients.filter(c => selectedClientIds.includes(c.id));
     const clientIds = selectedClients.length > 0 ? selectedClients.map(c => c.id) : (manualClientName ? [manualClientName] : undefined);
     const clientNames = selectedClients.length > 0 ? selectedClients.map(c => c.name) : (manualClientName ? [manualClientName] : undefined);
@@ -333,10 +298,7 @@ export function CreateRouteSheet({
     const actualDriverId = driverId === "none" ? undefined : driverId;
     const selectedDriver = actualDriverId ? drivers.find(d => d.id === actualDriverId) : undefined;
     
-    // If editing ride history, update the ride
     if (isEditingHistory && onUpdateRide) {
-      // Create a proper Date object from local time and convert to ISO string
-      // This ensures the timezone is correctly handled
       const [year, month, day] = scheduledDate.split('-').map(Number);
       const [hours, minutes] = pickupTime.split(':').map(Number);
       const localDate = new Date(year, month - 1, day, hours, minutes, 0);
@@ -359,14 +321,17 @@ export function CreateRouteSheet({
       return;
     }
     
-    // Construct assigner name from profile
     const assignerName = userProfile ? `${userProfile.firstName} ${userProfile.lastName}`.trim() : undefined;
     const assignerPhone = userProfile?.phone || undefined;
     
+    // Use effective values for immediate departures
+    const effectivePickupTime = getEffectivePickupTime();
+    const effectiveScheduledDate = routeType === "one-time" ? getEffectiveScheduledDate() : undefined;
+    
     const routeData: InsertRoute = {
       day: routeType === "recurring" ? day as any : undefined,
-      scheduledDate: routeType === "one-time" ? scheduledDate : undefined,
-      pickupTime,
+      scheduledDate: effectiveScheduledDate,
+      pickupTime: effectivePickupTime,
       clientIds: clientIds,
       clientNames: clientNames,
       driverId: actualDriverId || undefined,
@@ -377,6 +342,7 @@ export function CreateRouteSheet({
       toAddress,
       toAddressName,
       toAddressIcon,
+      stops: stops.length > 0 ? stops : undefined,
       note,
       isOneTime: routeType === "one-time",
       shareClientInfo: actualDriverId ? shareClientInfo : false,
@@ -385,15 +351,13 @@ export function CreateRouteSheet({
       addToHistoryDirectly: false,
     };
     
-    // If editing an existing route, update it
     if (isEditingRoute && onUpdateRoute && editingRoute) {
       onUpdateRoute(editingRoute.id, routeData);
       resetForm();
       return;
     }
     
-    // Check if one-time route with past date
-    if (routeType === "one-time" && isPastDate(scheduledDate)) {
+    if (routeType === "one-time" && isPastDate(effectiveScheduledDate || "")) {
       setPendingRouteData(routeData);
       setShowPastDateConfirm(true);
       return;
@@ -405,7 +369,6 @@ export function CreateRouteSheet({
 
   const handleConfirmPastDate = () => {
     if (pendingRouteData) {
-      // Add flag to tell server to add directly to history
       onSubmit({ ...pendingRouteData, addToHistoryDirectly: true });
       resetForm();
     }
@@ -457,7 +420,6 @@ export function CreateRouteSheet({
     onOpenChange(newOpen);
   };
 
-
   const handleDelete = () => {
     setShowDeleteConfirm(true);
   };
@@ -469,382 +431,957 @@ export function CreateRouteSheet({
     setShowDeleteConfirm(false);
   };
 
-  const isValid = pickupTime && (selectedClientIds.length > 0 || manualClientName) && fromAddress && toAddress && 
-    (isEditingHistory ? scheduledDate : (routeType === "recurring" ? day : scheduledDate));
+  // Step 1 validation
+  const isStep1Valid = selectedClientIds.length > 0 || manualClientName;
+  
+  // Step 2 validation
+  const isStep2Valid = fromAddress && toAddress;
 
-  const sheetTitle = isEditingHistory ? "Edit Past Ride" : (isEditingRoute ? "Edit Route" : "Create New Route");
+  // Open stops sheet
+  const handleOpenStopsSheet = () => {
+    setTempStops([...stops]);
+    setStopsSheetOpen(true);
+  };
 
-  const handleInputFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setTimeout(() => {
-      e.target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 300);
+  // Save stops and close
+  const handleSaveStops = () => {
+    setStops(tempStops.filter(s => s.trim()));
+    setStopsSheetOpen(false);
+  };
+
+  // Add new stop input
+  const handleAddStop = () => {
+    if (tempStops.length < 5) {
+      setTempStops([...tempStops, ""]);
+    }
+  };
+
+  // Update stop value
+  const handleStopChange = (index: number, value: string) => {
+    const newStops = [...tempStops];
+    newStops[index] = value;
+    setTempStops(newStops);
+  };
+
+  // Remove stop
+  const handleRemoveStop = (index: number) => {
+    setTempStops(tempStops.filter((_, i) => i !== index));
+  };
+
+  const sheetTitle = isEditingHistory ? "Edit Past Ride" : (isEditingRoute ? "Edit Route" : "Create Route");
+  
+  const getButtonText = () => {
+    if (isPending) return "Saving...";
+    if (isEditingHistory) return "Update Ride";
+    if (isEditingRoute) return "Update Route";
+    if (driverId && driverId !== "none") return "Assign Route";
+    return "Save Route";
+  };
+
+  // Render address input with saved addresses dropdown
+  const renderAddressInput = (
+    type: "from" | "to",
+    value: string,
+    onChange: (val: string) => void,
+    addressId: string,
+    onAddressChange: (id: string) => void,
+    placeholder: string,
+    addressName: string | null,
+    addressIcon: string
+  ) => {
+    const hasSavedAddresses = savedAddresses.length > 0 && !isEditingHistory;
+    
+    if (hasSavedAddresses) {
+      return (
+        <div className="relative">
+          <Select value={addressId} onValueChange={onAddressChange}>
+            <SelectTrigger className="h-12 pl-10" data-testid={`select-${type}-address`}>
+              <SelectValue placeholder={placeholder}>
+                {addressId === "manual" ? (
+                  value || "Enter address"
+                ) : addressId ? (
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="truncate">{addressName || value}</span>
+                  </div>
+                ) : null}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="manual">Enter manually</SelectItem>
+              {savedAddresses.map((addr) => (
+                <SelectItem key={addr.id} value={addr.id} data-testid={`option-${type}-${addr.id}`}>
+                  <div className="flex items-center gap-2 text-left">
+                    {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
+                    <div className="flex flex-col items-start">
+                      <span className="font-medium">{addr.name}</span>
+                      <span className="text-xs text-muted-foreground">{addr.address}</span>
+                    </div>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          {addressId === "manual" && (
+            <Input
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              placeholder={placeholder}
+              className="h-12 pl-10 mt-2"
+              data-testid={`input-${type}-address`}
+            />
+          )}
+        </div>
+      );
+    }
+    
+    return (
+      <div className="relative">
+        <Input
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="h-12 pl-10"
+          data-testid={`input-${type}-address`}
+        />
+        <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      </div>
+    );
   };
 
   return (
-    <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent 
-        side="bottom" 
-        className={`rounded-t-xl overflow-hidden flex flex-col transition-[height] duration-300 ease-out ${
-          isExpanded ? 'h-[95vh]' : 'h-[60vh]'
-        }`}
-        onOpenAutoFocus={(e) => e.preventDefault()}
-      >
-        {/* Fixed Header */}
-        <SheetHeader className="text-left flex-shrink-0 pb-4">
-          <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
-        </SheetHeader>
-
-        {/* Scrollable Form Container */}
-        <div 
-          className={`flex-1 overflow-x-hidden -mx-6 px-6 pb-safe ${isExpanded ? 'overflow-y-auto' : 'overflow-y-hidden'}`}
-          onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
-          onWheel={handleWheel}
-          ref={scrollContainerRef}
+    <>
+      <Sheet open={open && !stopsSheetOpen} onOpenChange={handleOpenChange}>
+        <SheetContent 
+          side="bottom" 
+          className="rounded-t-xl overflow-hidden flex flex-col h-[85vh]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
         >
-        <form onSubmit={handleSubmit} className="space-y-6 w-full pb-8">
-          {/* Schedule Section */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Schedule</h3>
-            
-            {!isEditingHistory && (
-              <div className="flex items-center justify-between">
-                <Label htmlFor="recurring-toggle" className="flex items-center gap-2 cursor-pointer">
-                  <Repeat className="h-4 w-4 text-muted-foreground" />
-                  Recurring route
-                </Label>
-                <Switch 
-                  id="recurring-toggle"
-                  checked={routeType === "recurring"}
-                  onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
-                  data-testid="switch-recurring"
-                />
+          {/* Header with back button for steps 2 and 3 */}
+          <SheetHeader className="text-left flex-shrink-0 pb-4">
+            <div className="flex items-center gap-3">
+              {step > 1 && !isEditingHistory && (
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={() => setStep((step - 1) as WizardStep)}
+                  data-testid="button-back-step"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+              )}
+              <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
+            </div>
+            {!isEditingHistory && !isEditingRoute && (
+              <div className="flex items-center gap-2 pt-2">
+                {[1, 2, 3].map((s) => (
+                  <div 
+                    key={s} 
+                    className={`h-1 flex-1 rounded-full transition-colors ${s <= step ? 'bg-primary' : 'bg-muted'}`}
+                  />
+                ))}
               </div>
             )}
+          </SheetHeader>
 
-            {!isEditingHistory && routeType === "recurring" ? (
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  Day of Week
-                </Label>
-                <Select value={day} onValueChange={setDay}>
-                  <SelectTrigger className="h-12" data-testid="select-day">
-                    <SelectValue placeholder="Select day" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DAYS_OF_WEEK.map((d) => (
-                      <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                        {DAY_LABELS[d]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
-                  Date
-                </Label>
-                <Input
-                  type="date"
-                  value={scheduledDate}
-                  onChange={(e) => setScheduledDate(e.target.value)}
-                  className="h-12 max-w-full box-border"
-                  data-testid="input-date"
-                />
-              </div>
-            )}
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
+            {/* STEP 1: Schedule, Client, Driver (New Route Only) */}
+            {((step === 1 && !isEditingRoute) || isEditingHistory) && (
+              <div className="space-y-6 pb-8">
+                {/* Collapsible Schedule Section */}
+                {!isEditingHistory ? (
+                  <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
+                    <CollapsibleTrigger asChild>
+                      <Button 
+                        variant="outline" 
+                        className="w-full h-14 justify-between px-4"
+                        data-testid="button-schedule-toggle"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Clock className="h-5 w-5 text-muted-foreground" />
+                          <div className="text-left">
+                            {scheduleExpanded ? (
+                              <span className="font-medium">Schedule</span>
+                            ) : (
+                              <>
+                                <span className="font-medium">Departs now</span>
+                                <span className="text-sm text-muted-foreground ml-2">
+                                  {getCurrentTimeDisplay()}, {getCurrentDateDisplay()}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {scheduleExpanded ? (
+                          <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                        ) : (
+                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                        )}
+                      </Button>
+                    </CollapsibleTrigger>
+                    <CollapsibleContent className="space-y-4 pt-4">
+                      <p className="text-sm text-muted-foreground">
+                        Leave blank for immediate departure
+                      </p>
+                      
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="recurring-toggle" className="flex items-center gap-2 cursor-pointer">
+                          <Repeat className="h-4 w-4 text-muted-foreground" />
+                          Recurring route
+                        </Label>
+                        <Switch 
+                          id="recurring-toggle"
+                          checked={routeType === "recurring"}
+                          onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                          data-testid="switch-recurring"
+                        />
+                      </div>
 
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
-                {isEditingHistory ? "Time" : "Pickup Time"}
-              </Label>
-              <Input
-                type="time"
-                value={pickupTime}
-                onChange={(e) => setPickupTime(e.target.value)}
-                className="h-12 max-w-full box-border"
-                data-testid="input-pickup-time"
-              />
-            </div>
-          </div>
+                      {routeType === "recurring" ? (
+                        <div className="space-y-2">
+                          <Label className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-muted-foreground" />
+                            Day of Week
+                          </Label>
+                          <Select value={day} onValueChange={setDay}>
+                            <SelectTrigger className="h-12" data-testid="select-day">
+                              <SelectValue placeholder="Select day" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {DAYS_OF_WEEK.map((d) => (
+                                <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                                  {DAY_LABELS[d]}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <Label className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4 text-muted-foreground" />
+                            Date
+                          </Label>
+                          <Input
+                            type="date"
+                            value={scheduledDate}
+                            onChange={(e) => setScheduledDate(e.target.value)}
+                            className="h-12"
+                            data-testid="input-date"
+                          />
+                        </div>
+                      )}
 
-          {/* Clients Section */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Clients</h3>
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <User className="h-4 w-4 text-muted-foreground" />
-                Select Clients {selectedClientIds.length > 0 && <span className="text-xs text-muted-foreground">({selectedClientIds.length} selected)</span>}
-              </Label>
-              <ClientMultiSelect
-                clients={clients}
-                selectedClientIds={selectedClientIds}
-                onSelectionChange={setSelectedClientIds}
-                manualClientName={manualClientName}
-                onManualClientNameChange={setManualClientName}
-                showManualInput={true}
-                data-testid="select-clients"
-              />
-            </div>
-          </div>
-
-          {/* Driver Section */}
-          {drivers.length > 0 && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Driver</h3>
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Car className="h-4 w-4 text-muted-foreground" />
-                  Assign Driver (optional)
-                </Label>
-                <Select value={driverId} onValueChange={setDriverId}>
-                  <SelectTrigger className="h-12" data-testid="select-driver">
-                    <SelectValue placeholder="Select a driver" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">No driver assigned</SelectItem>
-                    {drivers.map((driver) => (
-                      <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
-                        {driver.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                
-                {driverId && driverId !== "none" && (
-                  <div className="flex items-center gap-3 pt-2">
-                    <Checkbox
-                      id="share-client-info"
-                      checked={shareClientInfo}
-                      onCheckedChange={(checked) => setShareClientInfo(checked === true)}
-                      data-testid="checkbox-share-client-info"
-                    />
-                    <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
-                      Share client contact info with driver
-                    </Label>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          Pickup Time
+                        </Label>
+                        <Input
+                          type="time"
+                          value={pickupTime}
+                          onChange={(e) => setPickupTime(e.target.value)}
+                          className="h-12"
+                          data-testid="input-pickup-time"
+                        />
+                      </div>
+                    </CollapsibleContent>
+                  </Collapsible>
+                ) : (
+                  /* Ride history editing - show full schedule */
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        Date
+                      </Label>
+                      <Input
+                        type="date"
+                        value={scheduledDate}
+                        onChange={(e) => setScheduledDate(e.target.value)}
+                        className="h-12"
+                        data-testid="input-date"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        Time
+                      </Label>
+                      <Input
+                        type="time"
+                        value={pickupTime}
+                        onChange={(e) => setPickupTime(e.target.value)}
+                        className="h-12"
+                        data-testid="input-pickup-time"
+                      />
+                    </div>
                   </div>
                 )}
+
+                {/* Client Selection */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-base">
+                    <User className="h-5 w-5 text-muted-foreground" />
+                    Select Clients
+                    {selectedClientIds.length > 0 && (
+                      <span className="text-sm text-muted-foreground">({selectedClientIds.length})</span>
+                    )}
+                  </Label>
+                  <ClientMultiSelect
+                    clients={clients}
+                    selectedClientIds={selectedClientIds}
+                    onSelectionChange={setSelectedClientIds}
+                    manualClientName={manualClientName}
+                    onManualClientNameChange={setManualClientName}
+                    showManualInput={true}
+                    data-testid="select-clients"
+                  />
+                </div>
+
+                {/* Driver Selection */}
+                {drivers.length > 0 && !isEditingHistory && (
+                  <div className="space-y-3">
+                    <Label className="flex items-center gap-2 text-base">
+                      <Car className="h-5 w-5 text-muted-foreground" />
+                      Assign Driver
+                      <span className="text-sm text-muted-foreground font-normal">(optional)</span>
+                    </Label>
+                    <Select value={driverId} onValueChange={setDriverId}>
+                      <SelectTrigger className="h-12" data-testid="select-driver">
+                        <SelectValue placeholder="Route goes to you if unassigned" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No driver (route goes to me)</SelectItem>
+                        {drivers.map((driver) => (
+                          <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
+                            {driver.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {driverId && driverId !== "none" && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <Checkbox
+                          id="share-client-info"
+                          checked={shareClientInfo}
+                          onCheckedChange={(checked) => setShareClientInfo(checked === true)}
+                          data-testid="checkbox-share-client-info"
+                        />
+                        <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
+                          Share client contact info with driver
+                        </Label>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Duration and Price for ride history editing */}
+                {isEditingHistory && (
+                  <>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Timer className="h-4 w-4 text-muted-foreground" />
+                        Duration (minutes)
+                      </Label>
+                      <Input
+                        type="number"
+                        value={duration}
+                        onChange={(e) => handleDurationChange(e.target.value)}
+                        placeholder="Enter trip duration"
+                        className="h-12"
+                        data-testid="input-duration"
+                      />
+                      {pricing?.hourlyRate && (
+                        <p className="text-xs text-muted-foreground">
+                          Price will be calculated at ${pricing.hourlyRate}/hour
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        Price
+                      </Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={price}
+                        onChange={(e) => setPrice(e.target.value)}
+                        placeholder="Auto-calculated or enter manually"
+                        className="h-12"
+                        data-testid="input-price"
+                      />
+                    </div>
+                    
+                    {/* Addresses for ride history */}
+                    <div className="space-y-3">
+                      <Label className="flex items-center gap-2 text-base">
+                        <MapPin className="h-5 w-5 text-muted-foreground" />
+                        Addresses
+                      </Label>
+                      <Input
+                        value={fromAddress}
+                        onChange={(e) => setFromAddress(e.target.value)}
+                        placeholder="From address"
+                        className="h-12"
+                        data-testid="input-from-address"
+                      />
+                      <Input
+                        value={toAddress}
+                        onChange={(e) => setToAddress(e.target.value)}
+                        placeholder="To address"
+                        className="h-12"
+                        data-testid="input-to-address"
+                      />
+                    </div>
+                  </>
+                )}
+
+                {/* Next Step or Submit Button */}
+                <div className="flex gap-3 pt-4">
+                  {isEditingHistory && onDeleteRide && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-12"
+                      onClick={handleDelete}
+                      disabled={isDeleting}
+                      data-testid="button-delete-ride"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12"
+                    onClick={() => handleOpenChange(false)}
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  {isEditingHistory ? (
+                    <Button
+                      type="button"
+                      className="flex-1 h-12"
+                      disabled={isPending || !scheduledDate || !pickupTime || !fromAddress || !toAddress}
+                      onClick={handleSubmit}
+                      data-testid="button-save-route"
+                    >
+                      {isPending ? "Saving..." : "Update Ride"}
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      className="flex-1 h-12"
+                      disabled={!isStep1Valid}
+                      onClick={() => setStep(2)}
+                      data-testid="button-next-step"
+                    >
+                      Next Step
+                    </Button>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Addresses Section */}
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Addresses</h3>
-            
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                {isEditingHistory ? "From" : "Pickup Address"}
-              </Label>
-              {savedAddresses.length > 0 && !isEditingHistory ? (
-                <>
-                  <Select value={fromAddressId} onValueChange={handleFromAddressChange}>
-                    <SelectTrigger className="h-12" data-testid="select-from-address">
-                      <SelectValue placeholder="Select a saved address">
-                        {fromAddressId === "manual" ? (
-                          "Enter manually"
-                        ) : fromAddressId ? (
-                          <div className="flex items-center gap-2 min-w-0">
-                            {getAddressIcon(fromAddressIcon, "h-4 w-4 shrink-0")}
-                            <span className="truncate">{fromAddressName || fromAddress}</span>
-                          </div>
-                        ) : null}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="manual">Enter manually</SelectItem>
-                      {savedAddresses.map((addr) => (
-                        <SelectItem key={addr.id} value={addr.id} data-testid={`option-from-${addr.id}`}>
-                          <div className="flex items-center gap-2 text-left">
-                            {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
-                            <div className="flex flex-col items-start">
-                              <span className="font-medium">{addr.name}</span>
-                              <span className="text-xs text-muted-foreground">{addr.address}</span>
-                            </div>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {fromAddressId === "manual" && (
-                    <Input
-                      value={fromAddress}
-                      onChange={(e) => setFromAddress(e.target.value)}
-                      placeholder="Enter pickup address"
-                      className="h-12 mt-2"
-                      data-testid="input-from-address"
-                    />
-                  )}
-                </>
-              ) : (
-                <Input
-                  value={fromAddress}
-                  onChange={(e) => setFromAddress(e.target.value)}
-                  placeholder="e.g., Lincoln Elementary School"
-                  className="h-12"
-                  data-testid="input-from-address"
-                />
-              )}
-            </div>
+            {/* STEP 2: Addresses (Uber/Lyft style) - New Route Only */}
+            {step === 2 && !isEditingHistory && !isEditingRoute && (
+              <div className="space-y-4 pb-8">
+                {/* Uber/Lyft style address inputs */}
+                <div className="relative">
+                  {/* Pickup */}
+                  <div className="space-y-2">
+                    <Label className="text-sm text-muted-foreground">Pickup</Label>
+                    {renderAddressInput(
+                      "from",
+                      fromAddress,
+                      setFromAddress,
+                      fromAddressId,
+                      handleFromAddressChange,
+                      "Enter pickup address",
+                      fromAddressName,
+                      fromAddressIcon
+                    )}
+                  </div>
 
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                {isEditingHistory ? "To" : "Drop-off Address"}
-              </Label>
-              {savedAddresses.length > 0 && !isEditingHistory ? (
-                <>
-                  <Select value={toAddressId} onValueChange={handleToAddressChange}>
-                    <SelectTrigger className="h-12" data-testid="select-to-address">
-                      <SelectValue placeholder="Select a saved address">
-                        {toAddressId === "manual" ? (
-                          "Enter manually"
-                        ) : toAddressId ? (
-                          <div className="flex items-center gap-2 min-w-0">
-                            {getAddressIcon(toAddressIcon, "h-4 w-4 shrink-0")}
-                            <span className="truncate">{toAddressName || toAddress}</span>
-                          </div>
-                        ) : null}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="manual">Enter manually</SelectItem>
-                      {savedAddresses.map((addr) => (
-                        <SelectItem key={addr.id} value={addr.id} data-testid={`option-to-${addr.id}`}>
-                          <div className="flex items-center gap-2 text-left">
-                            {getAddressIcon(addr.icon, "h-4 w-4 shrink-0")}
-                            <div className="flex flex-col items-start">
-                              <span className="font-medium">{addr.name}</span>
-                              <span className="text-xs text-muted-foreground">{addr.address}</span>
-                            </div>
-                          </div>
-                        </SelectItem>
+                  {/* Plus button for stops */}
+                  <div className="flex items-center justify-end py-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1 text-primary"
+                      onClick={handleOpenStopsSheet}
+                      data-testid="button-add-stops"
+                    >
+                      <Plus className="h-4 w-4" />
+                      {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
+                    </Button>
+                  </div>
+
+                  {/* Display stops if any */}
+                  {stops.length > 0 && (
+                    <div className="space-y-2 pl-4 border-l-2 border-dashed border-muted-foreground/30 ml-2 mb-4">
+                      {stops.map((stop, idx) => (
+                        <div key={idx} className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Circle className="h-3 w-3" />
+                          <span className="truncate">{stop}</span>
+                        </div>
                       ))}
-                    </SelectContent>
-                  </Select>
-                  {toAddressId === "manual" && (
-                    <Input
-                      value={toAddress}
-                      onChange={(e) => setToAddress(e.target.value)}
-                      placeholder="Enter drop-off address"
-                      className="h-12 mt-2"
-                      data-testid="input-to-address"
-                    />
+                    </div>
                   )}
-                </>
-              ) : (
-                <Input
-                  value={toAddress}
-                  onChange={(e) => setToAddress(e.target.value)}
-                  placeholder="e.g., 123 Main Street"
-                  className="h-12"
-                  data-testid="input-to-address"
-                />
-              )}
-            </div>
+
+                  {/* Drop-off */}
+                  <div className="space-y-2">
+                    <Label className="text-sm text-muted-foreground">Drop-off</Label>
+                    {renderAddressInput(
+                      "to",
+                      toAddress,
+                      setToAddress,
+                      toAddressId,
+                      handleToAddressChange,
+                      "Enter drop-off address",
+                      toAddressName,
+                      toAddressIcon
+                    )}
+                  </div>
+                </div>
+
+                {/* Next or Continue button */}
+                <div className="flex gap-3 pt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12"
+                    onClick={() => handleOpenChange(false)}
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 h-12"
+                    disabled={!isStep2Valid}
+                    onClick={() => setStep(3)}
+                    data-testid="button-next-step-2"
+                  >
+                    Next Step
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* STEP 3: Note and Save - New Route Only */}
+            {step === 3 && !isEditingHistory && !isEditingRoute && (
+              <div className="space-y-6 pb-8">
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-base">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    Add Note
+                    <span className="text-sm text-muted-foreground font-normal">(optional)</span>
+                  </Label>
+                  <Textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Any special instructions for this route..."
+                    rows={4}
+                    className="resize-none"
+                    data-testid="input-note"
+                  />
+                </div>
+
+                {/* Summary */}
+                <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                  <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">Summary</h4>
+                  <div className="space-y-1 text-sm">
+                    <p><span className="text-muted-foreground">From:</span> {fromAddressName || fromAddress}</p>
+                    {stops.length > 0 && (
+                      <p><span className="text-muted-foreground">Stops:</span> {stops.length} stop{stops.length > 1 ? 's' : ''}</p>
+                    )}
+                    <p><span className="text-muted-foreground">To:</span> {toAddressName || toAddress}</p>
+                    <p><span className="text-muted-foreground">Client:</span> {clients.filter(c => selectedClientIds.includes(c.id)).map(c => c.name).join(", ") || manualClientName}</p>
+                    {driverId && driverId !== "none" && (
+                      <p><span className="text-muted-foreground">Driver:</span> {drivers.find(d => d.id === driverId)?.name}</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Save Button */}
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12"
+                    onClick={() => handleOpenChange(false)}
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 h-12"
+                    disabled={isPending}
+                    onClick={handleSubmit}
+                    data-testid="button-save-route"
+                  >
+                    {getButtonText()}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Edit Mode - Show all fields at once */}
+            {isEditingRoute && (
+              <div className="space-y-6 pb-8">
+                {/* Schedule Section */}
+                <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
+                  <CollapsibleTrigger asChild>
+                    <Button 
+                      variant="outline" 
+                      className="w-full h-14 justify-between px-4"
+                      data-testid="button-schedule-toggle"
+                    >
+                      <div className="flex items-center gap-3">
+                        <Clock className="h-5 w-5 text-muted-foreground" />
+                        <span className="font-medium">Schedule</span>
+                      </div>
+                      {scheduleExpanded ? (
+                        <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                      ) : (
+                        <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                      )}
+                    </Button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent className="space-y-4 pt-4">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
+                        <Repeat className="h-4 w-4 text-muted-foreground" />
+                        Recurring route
+                      </Label>
+                      <Switch 
+                        id="recurring-toggle-edit"
+                        checked={routeType === "recurring"}
+                        onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                        data-testid="switch-recurring"
+                      />
+                    </div>
+
+                    {routeType === "recurring" ? (
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          Day of Week
+                        </Label>
+                        <Select value={day} onValueChange={setDay}>
+                          <SelectTrigger className="h-12" data-testid="select-day">
+                            <SelectValue placeholder="Select day" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {DAYS_OF_WEEK.map((d) => (
+                              <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                                {DAY_LABELS[d]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          Date
+                        </Label>
+                        <Input
+                          type="date"
+                          value={scheduledDate}
+                          onChange={(e) => setScheduledDate(e.target.value)}
+                          className="h-12"
+                          data-testid="input-date"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        Pickup Time
+                      </Label>
+                      <Input
+                        type="time"
+                        value={pickupTime}
+                        onChange={(e) => setPickupTime(e.target.value)}
+                        className="h-12"
+                        data-testid="input-pickup-time"
+                      />
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+
+                {/* Client Selection */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-base">
+                    <User className="h-5 w-5 text-muted-foreground" />
+                    Clients
+                  </Label>
+                  <ClientMultiSelect
+                    clients={clients}
+                    selectedClientIds={selectedClientIds}
+                    onSelectionChange={setSelectedClientIds}
+                    manualClientName={manualClientName}
+                    onManualClientNameChange={setManualClientName}
+                    showManualInput={true}
+                    data-testid="select-clients"
+                  />
+                </div>
+
+                {/* Driver Selection */}
+                {drivers.length > 0 && (
+                  <div className="space-y-3">
+                    <Label className="flex items-center gap-2 text-base">
+                      <Car className="h-5 w-5 text-muted-foreground" />
+                      Driver
+                    </Label>
+                    <Select value={driverId} onValueChange={setDriverId}>
+                      <SelectTrigger className="h-12" data-testid="select-driver">
+                        <SelectValue placeholder="No driver assigned" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No driver (route goes to me)</SelectItem>
+                        {drivers.map((driver) => (
+                          <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
+                            {driver.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    
+                    {driverId && driverId !== "none" && (
+                      <div className="flex items-center gap-3 pt-1">
+                        <Checkbox
+                          id="share-client-info-edit"
+                          checked={shareClientInfo}
+                          onCheckedChange={(checked) => setShareClientInfo(checked === true)}
+                          data-testid="checkbox-share-client-info"
+                        />
+                        <Label htmlFor="share-client-info-edit" className="text-sm font-normal cursor-pointer">
+                          Share client contact info with driver
+                        </Label>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Addresses */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-base">
+                    <MapPin className="h-5 w-5 text-muted-foreground" />
+                    Addresses
+                  </Label>
+                  
+                  <div className="space-y-2">
+                    <Label className="text-sm text-muted-foreground">Pickup</Label>
+                    {renderAddressInput(
+                      "from",
+                      fromAddress,
+                      setFromAddress,
+                      fromAddressId,
+                      handleFromAddressChange,
+                      "Enter pickup address",
+                      fromAddressName,
+                      fromAddressIcon
+                    )}
+                  </div>
+
+                  {/* Plus button for stops */}
+                  <div className="flex items-center justify-end py-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 gap-1 text-primary"
+                      onClick={handleOpenStopsSheet}
+                      data-testid="button-add-stops"
+                    >
+                      <Plus className="h-4 w-4" />
+                      {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
+                    </Button>
+                  </div>
+
+                  {/* Display stops if any */}
+                  {stops.length > 0 && (
+                    <div className="space-y-2 pl-4 border-l-2 border-dashed border-muted-foreground/30 ml-2 mb-2">
+                      {stops.map((stop, idx) => (
+                        <div key={idx} className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Circle className="h-3 w-3" />
+                          <span className="truncate">{stop}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <Label className="text-sm text-muted-foreground">Drop-off</Label>
+                    {renderAddressInput(
+                      "to",
+                      toAddress,
+                      setToAddress,
+                      toAddressId,
+                      handleToAddressChange,
+                      "Enter drop-off address",
+                      toAddressName,
+                      toAddressIcon
+                    )}
+                  </div>
+                </div>
+
+                {/* Note */}
+                <div className="space-y-3">
+                  <Label className="flex items-center gap-2 text-base">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    Note
+                  </Label>
+                  <Textarea
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Any special instructions..."
+                    rows={3}
+                    className="resize-none"
+                    data-testid="input-note"
+                  />
+                </div>
+
+                {/* Update Button */}
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12"
+                    onClick={() => handleOpenChange(false)}
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    className="flex-1 h-12"
+                    disabled={isPending || !fromAddress || !toAddress}
+                    onClick={handleSubmit}
+                    data-testid="button-save-route"
+                  >
+                    {getButtonText()}
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
+        </SheetContent>
+      </Sheet>
 
-          {/* Duration and Price for ride history editing */}
-          {isEditingHistory && (
-            <>
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Timer className="h-4 w-4 text-muted-foreground" />
-                  Duration (minutes)
-                </Label>
-                <Input
-                  type="number"
-                  value={duration}
-                  onChange={(e) => handleDurationChange(e.target.value)}
-                  placeholder="Enter trip duration"
-                  className="h-12"
-                  data-testid="input-duration"
-                />
-                {pricing?.hourlyRate && (
-                  <p className="text-xs text-muted-foreground">
-                    Price will be calculated at ${pricing.hourlyRate}/hour
-                  </p>
+      {/* Stops Management Sheet */}
+      <Sheet open={stopsSheetOpen} onOpenChange={setStopsSheetOpen}>
+        <SheetContent 
+          side="bottom" 
+          className="rounded-t-xl overflow-hidden flex flex-col h-[70vh]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <SheetHeader className="text-left flex-shrink-0 pb-4">
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={() => setStopsSheetOpen(false)}
+                data-testid="button-close-stops"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <SheetTitle className="text-xl">Manage Stops</SheetTitle>
+            </div>
+          </SheetHeader>
+
+          <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
+            <div className="space-y-4 pb-8">
+              <p className="text-sm text-muted-foreground">
+                Add up to 5 stops between pickup and drop-off
+              </p>
+
+              {/* Pickup display */}
+              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                <Circle className="h-4 w-4 text-green-500" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Pickup</p>
+                  <p className="text-sm truncate">{fromAddress || "Not set"}</p>
+                </div>
+              </div>
+
+              {/* Stops inputs */}
+              <div className="space-y-3">
+                {tempStops.map((stop, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <Input
+                        value={stop}
+                        onChange={(e) => handleStopChange(idx, e.target.value)}
+                        placeholder={`Stop ${idx + 1}`}
+                        className="h-12 pl-10"
+                        data-testid={`input-stop-${idx}`}
+                      />
+                      <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleRemoveStop(idx)}
+                      data-testid={`button-remove-stop-${idx}`}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+
+                {tempStops.length < 5 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-12"
+                    onClick={handleAddStop}
+                    data-testid="button-add-stop"
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Stop
+                  </Button>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <DollarSign className="h-4 w-4 text-muted-foreground" />
-                  Price
-                </Label>
-                <Input
-                  type="number"
-                  step="0.01"
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  placeholder="Auto-calculated or enter manually"
-                  className="h-12"
-                  data-testid="input-price"
-                />
+              {/* Drop-off display */}
+              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                <Circle className="h-4 w-4 text-red-500" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-muted-foreground">Drop-off</p>
+                  <p className="text-sm truncate">{toAddress || "Not set"}</p>
+                </div>
               </div>
-            </>
-          )}
 
-          {/* Notes Section */}
-          {!isEditingHistory && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Notes</h3>
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <FileText className="h-4 w-4 text-muted-foreground" />
-                  Additional Notes (optional)
-                </Label>
-                <Textarea
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Any special instructions..."
-                  rows={3}
-                  className="resize-none"
-                  data-testid="input-note"
-                />
+              {/* Save button */}
+              <div className="pt-4">
+                <Button
+                  type="button"
+                  className="w-full h-12"
+                  onClick={handleSaveStops}
+                  data-testid="button-save-stops"
+                >
+                  Save Stops
+                </Button>
               </div>
             </div>
-          )}
-
-          <SheetFooter className="flex flex-row gap-3 pt-4">
-            {isEditingHistory && onDeleteRide && (
-              <Button
-                type="button"
-                variant="destructive"
-                className="h-12"
-                onClick={handleDelete}
-                disabled={isDeleting}
-                data-testid="button-delete-ride"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              className="flex-1 h-12"
-              onClick={() => handleOpenChange(false)}
-              data-testid="button-cancel"
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              className="flex-1 h-12"
-              disabled={isPending || !isValid}
-              data-testid="button-save-route"
-            >
-              {isPending ? "Saving..." : isEditingHistory ? "Update Ride" : (isEditingRoute ? "Update Route" : "Save Route")}
-            </Button>
-          </SheetFooter>
-        </form>
-        </div>
-      </SheetContent>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <AlertDialog open={showPastDateConfirm} onOpenChange={setShowPastDateConfirm}>
         <AlertDialogContent>
@@ -883,6 +1420,6 @@ export function CreateRouteSheet({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Sheet>
+    </>
   );
 }
