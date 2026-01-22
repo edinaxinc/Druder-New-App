@@ -1456,7 +1456,7 @@ export function CreateRouteSheet({
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
             {/* Focused input mode - only show the input and suggestions */}
             {focusedStopIndex !== null ? (
-              <div className="space-y-4 pb-8">
+              <div className="space-y-4 pt-1 pb-8">
                 {/* Input field for the focused stop */}
                 <div className="relative">
                   <Input
