@@ -61,6 +61,25 @@ export const insertPricingSettingsSchema = z.object({
 
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
 
+export const userProfile = pgTable("user_profile", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  firstName: text("first_name").notNull().default(""),
+  lastName: text("last_name").notNull().default(""),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+});
+
+export type UserProfile = typeof userProfile.$inferSelect;
+
+export const insertUserProfileSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  email: z.string().email("Valid email is required"),
+  phone: z.string().optional().default(""),
+});
+
+export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
+
 export type DayOfWeek = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
 
 export const DAYS_OF_WEEK: DayOfWeek[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
