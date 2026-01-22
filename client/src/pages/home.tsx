@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User, Clock, AlertCircle, Repeat } from "lucide-react";
+import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User, Clock, Repeat } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
@@ -545,12 +545,7 @@ export default function Home() {
                               {new Date(route.scheduledDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                             </Badge>
                           )}
-                          {route.isOneTime ? (
-                            <Badge variant="outline" className="flex items-center gap-1 text-xs px-2 py-0.5">
-                              <AlertCircle className="h-3 w-3" />
-                              One-time
-                            </Badge>
-                          ) : (
+                          {!route.isOneTime && (
                             <Badge variant="default" className="flex items-center gap-1 text-xs px-2 py-0.5">
                               <Repeat className="h-3 w-3" />
                               Recurring
