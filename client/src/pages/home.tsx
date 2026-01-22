@@ -492,11 +492,11 @@ export default function Home() {
                     <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
                       <div className="flex items-center justify-between mb-2">
                         <span className="font-medium text-sm">{route.pickupTime}</span>
-                        <div className="flex gap-1">
+                        <div className="flex gap-2">
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="outline"
-                            className="h-7 px-2 bg-green-500/10 text-green-600 border-green-500/30 hover:bg-green-500/20"
+                            className="bg-green-500/10 text-green-600 border-green-500/30"
                             onClick={(e) => {
                               e.stopPropagation();
                               updateAssignmentStatusMutation.mutate({ id: route.id, status: "accepted" });
@@ -504,12 +504,12 @@ export default function Home() {
                             disabled={updateAssignmentStatusMutation.isPending}
                             data-testid={`button-accept-route-${route.id}`}
                           >
-                            <Check className="h-4 w-4" />
+                            <Check className="h-5 w-5" />
                           </Button>
                           <Button
-                            size="sm"
+                            size="icon"
                             variant="outline"
-                            className="h-7 px-2 bg-red-500/10 text-red-600 border-red-500/30 hover:bg-red-500/20"
+                            className="bg-red-500/10 text-red-600 border-red-500/30"
                             onClick={(e) => {
                               e.stopPropagation();
                               updateAssignmentStatusMutation.mutate({ id: route.id, status: "rejected" });
@@ -517,7 +517,7 @@ export default function Home() {
                             disabled={updateAssignmentStatusMutation.isPending}
                             data-testid={`button-reject-route-${route.id}`}
                           >
-                            <X className="h-4 w-4" />
+                            <X className="h-5 w-5" />
                           </Button>
                         </div>
                       </div>
