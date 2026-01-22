@@ -102,6 +102,7 @@ export function CreateRouteSheet({
   // Stops management sheet
   const [stopsSheetOpen, setStopsSheetOpen] = useState(false);
   const [tempStops, setTempStops] = useState<string[]>([]);
+  const [focusedStopIndex, setFocusedStopIndex] = useState<number | null>(null);
   
   // Address focus state for inline suggestions
   const [focusedAddressField, setFocusedAddressField] = useState<"from" | "to" | null>(null);
@@ -423,12 +424,32 @@ export function CreateRouteSheet({
   const handleSaveStops = () => {
     setStops(tempStops.filter(s => s.trim()));
     setStopsSheetOpen(false);
+    setFocusedStopIndex(null);
+  };
+
+  // Handle selecting a saved address for a stop
+  const handleSelectStopAddress = (addr: typeof savedAddresses[0]) => {
+    if (focusedStopIndex !== null) {
+      const newStops = [...tempStops];
+      newStops[focusedStopIndex] = addr.name || addr.address;
+      setTempStops(newStops);
+      setFocusedStopIndex(null);
+    }
+  };
+
+  // Handle confirming a manually entered stop
+  const handleConfirmStop = () => {
+    if (focusedStopIndex !== null && tempStops[focusedStopIndex]?.trim()) {
+      setFocusedStopIndex(null);
+    }
   };
 
   // Add new stop input
   const handleAddStop = () => {
     if (tempStops.length < 5) {
+      const newIndex = tempStops.length;
       setTempStops([...tempStops, ""]);
+      setFocusedStopIndex(newIndex);
     }
   };
 
@@ -455,14 +476,22 @@ export function CreateRouteSheet({
   };
 
   // Get the colored circle indicator for address type
-  const getAddressIndicator = (type: "from" | "to" | "stop", className = "h-4 w-4") => {
-    const baseClasses = `${className} rounded-full shrink-0`;
+  const getAddressIndicator = (type: "from" | "to" | "stop", size = "md") => {
+    const sizeClasses = size === "sm" ? "h-2.5 w-2.5" : size === "md" ? "h-3 w-3" : "h-4 w-4";
+    
     if (type === "from") {
-      return <div className={`${baseClasses} bg-primary`} />;
+      // Circle for pickup
+      return <div className={`${sizeClasses} rounded-full border-2 border-foreground shrink-0`} />;
     } else if (type === "to") {
-      return <div className={`${baseClasses} bg-green-500`} />;
+      // Square for drop-off
+      return <div className={`${sizeClasses} border-2 border-foreground shrink-0`} />;
     } else {
-      return <div className={`${baseClasses} bg-red-500`} />;
+      // Octagon for stops
+      return (
+        <svg viewBox="0 0 24 24" className={`${sizeClasses} shrink-0`} fill="none" stroke="currentColor" strokeWidth="2.5">
+          <polygon points="7.86,2 16.14,2 22,7.86 22,16.14 16.14,22 7.86,22 2,7.86 2,16.14" />
+        </svg>
+      );
     }
   };
 
@@ -809,78 +838,97 @@ export function CreateRouteSheet({
             {/* STEP 2: Addresses (Uber/Lyft style) - New Route Only */}
             {step === 2 && !isEditingHistory && !isEditingRoute && (
               <div className="space-y-4 pb-8">
-                {/* Uber/Lyft style stacked address inputs in a card */}
+                {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
                 <div className="border rounded-xl bg-card overflow-hidden">
-                  {/* Pickup Input */}
-                  <div 
-                    className={`flex items-center gap-3 px-4 py-3 border-b transition-colors ${
-                      focusedAddressField === "from" ? "bg-muted/50" : ""
-                    }`}
-                  >
-                    {getAddressIndicator("from", "h-3 w-3")}
-                    <div className="flex-1 min-w-0">
-                      <input
-                        type="text"
-                        value={fromAddressName || fromAddress}
-                        onChange={(e) => {
-                          setFromAddress(e.target.value);
-                          setFromAddressId("manual");
-                          setFromAddressName(null);
-                          setFromAddressIcon("other");
-                        }}
-                        onFocus={() => setFocusedAddressField("from")}
-                        placeholder="Pickup location"
-                        className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                        data-testid="input-from-address"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Add Stops Button - between pickup and drop-off */}
-                  <button
-                    type="button"
-                    className="w-full flex items-center gap-3 px-4 py-2 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
-                    onClick={handleOpenStopsSheet}
-                    data-testid="button-add-stops"
-                  >
-                    <Plus className="h-3 w-3" />
-                    {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
-                  </button>
-
-                  {/* Display stops if any */}
-                  {stops.length > 0 && (
-                    <div className="border-b">
-                      {stops.map((stop, idx) => (
-                        <div key={idx} className="flex items-center gap-3 px-4 py-2 text-sm">
-                          {getAddressIndicator("stop", "h-2.5 w-2.5")}
-                          <span className="truncate text-muted-foreground">{stop}</span>
+                  <div className="flex">
+                    {/* Left column: indicators with connecting line */}
+                    <div className="flex flex-col items-center py-3 pl-4 pr-2">
+                      {/* Pickup circle */}
+                      {getAddressIndicator("from", "md")}
+                      {/* Connecting line */}
+                      <div className="flex-1 w-0.5 bg-border my-1 min-h-[16px]" />
+                      {/* Stops indicators if any */}
+                      {stops.length > 0 && stops.map((_, idx) => (
+                        <div key={idx} className="flex flex-col items-center">
+                          {getAddressIndicator("stop", "sm")}
+                          <div className="flex-1 w-0.5 bg-border my-1 min-h-[8px]" />
                         </div>
                       ))}
+                      {/* Drop-off square */}
+                      {getAddressIndicator("to", "md")}
                     </div>
-                  )}
 
-                  {/* Drop-off Input */}
-                  <div 
-                    className={`flex items-center gap-3 px-4 py-3 transition-colors ${
-                      focusedAddressField === "to" ? "bg-muted/50" : ""
-                    }`}
-                  >
-                    {getAddressIndicator("to", "h-3 w-3")}
-                    <div className="flex-1 min-w-0">
-                      <input
-                        type="text"
-                        value={toAddressName || toAddress}
-                        onChange={(e) => {
-                          setToAddress(e.target.value);
-                          setToAddressId("manual");
-                          setToAddressName(null);
-                          setToAddressIcon("other");
-                        }}
-                        onFocus={() => setFocusedAddressField("to")}
-                        placeholder="Drop-off location"
-                        className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                        data-testid="input-to-address"
-                      />
+                    {/* Right column: inputs */}
+                    <div className="flex-1 flex flex-col min-w-0">
+                      {/* Pickup Input */}
+                      <div 
+                        className={`flex-1 flex items-center py-3 pr-4 border-b transition-colors ${
+                          focusedAddressField === "from" ? "bg-muted/50" : ""
+                        }`}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={fromAddressName || fromAddress}
+                            onChange={(e) => {
+                              setFromAddress(e.target.value);
+                              setFromAddressId("manual");
+                              setFromAddressName(null);
+                              setFromAddressIcon("other");
+                            }}
+                            onFocus={() => setFocusedAddressField("from")}
+                            placeholder="Pickup location"
+                            className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                            data-testid="input-from-address"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Add Stops Button */}
+                      <button
+                        type="button"
+                        className="flex items-center py-2 pr-4 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
+                        onClick={handleOpenStopsSheet}
+                        data-testid="button-add-stops"
+                      >
+                        <Plus className="h-3 w-3 mr-2" />
+                        {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
+                      </button>
+
+                      {/* Display stops if any */}
+                      {stops.length > 0 && (
+                        <div className="border-b">
+                          {stops.map((stop, idx) => (
+                            <div key={idx} className="flex items-center py-2 pr-4 text-sm">
+                              <span className="truncate text-muted-foreground">{stop}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Drop-off Input */}
+                      <div 
+                        className={`flex-1 flex items-center py-3 pr-4 transition-colors ${
+                          focusedAddressField === "to" ? "bg-muted/50" : ""
+                        }`}
+                      >
+                        <div className="flex-1 min-w-0">
+                          <input
+                            type="text"
+                            value={toAddressName || toAddress}
+                            onChange={(e) => {
+                              setToAddress(e.target.value);
+                              setToAddressId("manual");
+                              setToAddressName(null);
+                              setToAddressIcon("other");
+                            }}
+                            onFocus={() => setFocusedAddressField("to")}
+                            placeholder="Drop-off location"
+                            className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                            data-testid="input-to-address"
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1151,85 +1199,104 @@ export function CreateRouteSheet({
                   </div>
                 )}
 
-                {/* Addresses - Uber/Lyft style for edit mode */}
+                {/* Addresses - Uber/Lyft style for edit mode with connecting line */}
                 <div className="space-y-3">
                   <Label className="flex items-center gap-2 text-base">
                     <MapPin className="h-5 w-5 text-muted-foreground" />
                     Addresses
                   </Label>
                   
-                  {/* Uber/Lyft style stacked address inputs in a card */}
+                  {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
                   <div className="border rounded-xl bg-card overflow-hidden">
-                    {/* Pickup Input */}
-                    <div 
-                      className={`flex items-center gap-3 px-4 py-3 border-b transition-colors ${
-                        focusedAddressField === "from" ? "bg-muted/50" : ""
-                      }`}
-                    >
-                      {getAddressIndicator("from", "h-3 w-3")}
-                      <div className="flex-1 min-w-0">
-                        <input
-                          type="text"
-                          value={fromAddressName || fromAddress}
-                          onChange={(e) => {
-                            setFromAddress(e.target.value);
-                            setFromAddressId("manual");
-                            setFromAddressName(null);
-                            setFromAddressIcon("other");
-                          }}
-                          onFocus={() => setFocusedAddressField("from")}
-                          placeholder="Pickup location"
-                          className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                          data-testid="input-from-address"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Add Stops Button - between pickup and drop-off */}
-                    <button
-                      type="button"
-                      className="w-full flex items-center gap-3 px-4 py-2 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
-                      onClick={handleOpenStopsSheet}
-                      data-testid="button-add-stops"
-                    >
-                      <Plus className="h-3 w-3" />
-                      {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
-                    </button>
-
-                    {/* Display stops if any */}
-                    {stops.length > 0 && (
-                      <div className="border-b">
-                        {stops.map((stop, idx) => (
-                          <div key={idx} className="flex items-center gap-3 px-4 py-2 text-sm">
-                            {getAddressIndicator("stop", "h-2.5 w-2.5")}
-                            <span className="truncate text-muted-foreground">{stop}</span>
+                    <div className="flex">
+                      {/* Left column: indicators with connecting line */}
+                      <div className="flex flex-col items-center py-3 pl-4 pr-2">
+                        {/* Pickup circle */}
+                        {getAddressIndicator("from", "md")}
+                        {/* Connecting line */}
+                        <div className="flex-1 w-0.5 bg-border my-1 min-h-[16px]" />
+                        {/* Stops indicators if any */}
+                        {stops.length > 0 && stops.map((_, idx) => (
+                          <div key={idx} className="flex flex-col items-center">
+                            {getAddressIndicator("stop", "sm")}
+                            <div className="flex-1 w-0.5 bg-border my-1 min-h-[8px]" />
                           </div>
                         ))}
+                        {/* Drop-off square */}
+                        {getAddressIndicator("to", "md")}
                       </div>
-                    )}
 
-                    {/* Drop-off Input */}
-                    <div 
-                      className={`flex items-center gap-3 px-4 py-3 transition-colors ${
-                        focusedAddressField === "to" ? "bg-muted/50" : ""
-                      }`}
-                    >
-                      {getAddressIndicator("to", "h-3 w-3")}
-                      <div className="flex-1 min-w-0">
-                        <input
-                          type="text"
-                          value={toAddressName || toAddress}
-                          onChange={(e) => {
-                            setToAddress(e.target.value);
-                            setToAddressId("manual");
-                            setToAddressName(null);
-                            setToAddressIcon("other");
-                          }}
-                          onFocus={() => setFocusedAddressField("to")}
-                          placeholder="Drop-off location"
-                          className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
-                          data-testid="input-to-address"
-                        />
+                      {/* Right column: inputs */}
+                      <div className="flex-1 flex flex-col min-w-0">
+                        {/* Pickup Input */}
+                        <div 
+                          className={`flex-1 flex items-center py-3 pr-4 border-b transition-colors ${
+                            focusedAddressField === "from" ? "bg-muted/50" : ""
+                          }`}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={fromAddressName || fromAddress}
+                              onChange={(e) => {
+                                setFromAddress(e.target.value);
+                                setFromAddressId("manual");
+                                setFromAddressName(null);
+                                setFromAddressIcon("other");
+                              }}
+                              onFocus={() => setFocusedAddressField("from")}
+                              placeholder="Pickup location"
+                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              data-testid="input-from-address"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Add Stops Button */}
+                        <button
+                          type="button"
+                          className="flex items-center py-2 pr-4 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
+                          onClick={handleOpenStopsSheet}
+                          data-testid="button-add-stops"
+                        >
+                          <Plus className="h-3 w-3 mr-2" />
+                          {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
+                        </button>
+
+                        {/* Display stops if any */}
+                        {stops.length > 0 && (
+                          <div className="border-b">
+                            {stops.map((stop, idx) => (
+                              <div key={idx} className="flex items-center py-2 pr-4 text-sm">
+                                <span className="truncate text-muted-foreground">{stop}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Drop-off Input */}
+                        <div 
+                          className={`flex-1 flex items-center py-3 pr-4 transition-colors ${
+                            focusedAddressField === "to" ? "bg-muted/50" : ""
+                          }`}
+                        >
+                          <div className="flex-1 min-w-0">
+                            <input
+                              type="text"
+                              value={toAddressName || toAddress}
+                              onChange={(e) => {
+                                setToAddress(e.target.value);
+                                setToAddressId("manual");
+                                setToAddressName(null);
+                                setToAddressIcon("other");
+                              }}
+                              onFocus={() => setFocusedAddressField("to")}
+                              placeholder="Drop-off location"
+                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              data-testid="input-to-address"
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1318,7 +1385,10 @@ export function CreateRouteSheet({
       </Sheet>
 
       {/* Stops Management Sheet */}
-      <Sheet open={stopsSheetOpen} onOpenChange={setStopsSheetOpen}>
+      <Sheet open={stopsSheetOpen} onOpenChange={(open) => {
+        setStopsSheetOpen(open);
+        if (!open) setFocusedStopIndex(null);
+      }}>
         <SheetContent 
           side="bottom" 
           className="rounded-t-xl overflow-hidden flex flex-col h-[70vh]"
@@ -1329,93 +1399,165 @@ export function CreateRouteSheet({
               <Button 
                 variant="ghost" 
                 size="icon" 
-                onClick={() => setStopsSheetOpen(false)}
+                onClick={() => {
+                  if (focusedStopIndex !== null) {
+                    // If focused on a stop, go back to normal view
+                    if (!tempStops[focusedStopIndex]?.trim()) {
+                      // Remove empty stop
+                      const newStops = tempStops.filter((_, i) => i !== focusedStopIndex);
+                      setTempStops(newStops);
+                    }
+                    setFocusedStopIndex(null);
+                  } else {
+                    setStopsSheetOpen(false);
+                  }
+                }}
                 data-testid="button-close-stops"
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <SheetTitle className="text-xl">Manage Stops</SheetTitle>
+              <SheetTitle className="text-xl">
+                {focusedStopIndex !== null ? `Stop ${focusedStopIndex + 1}` : 'Manage Stops'}
+              </SheetTitle>
             </div>
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
-            <div className="space-y-4 pb-8">
-              <p className="text-sm text-muted-foreground">
-                Add up to 5 stops between pickup and drop-off
-              </p>
-
-              {/* Pickup display */}
-              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                {getAddressIndicator("from")}
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-muted-foreground">Pickup</p>
-                  <p className="text-sm truncate">{fromAddress || "Not set"}</p>
-                </div>
-              </div>
-
-              {/* Stops inputs */}
-              <div className="space-y-3">
-                {tempStops.map((stop, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <div className="relative flex-1">
-                      <Input
-                        value={stop}
-                        onChange={(e) => handleStopChange(idx, e.target.value)}
-                        placeholder={`Stop ${idx + 1}`}
-                        className="h-12 pl-10"
-                        data-testid={`input-stop-${idx}`}
-                      />
-                      <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                        {getAddressIndicator("stop")}
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleRemoveStop(idx)}
-                      data-testid={`button-remove-stop-${idx}`}
-                    >
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
+            {/* Focused input mode - only show the input and suggestions */}
+            {focusedStopIndex !== null ? (
+              <div className="space-y-4 pb-8">
+                {/* Input field for the focused stop */}
+                <div className="relative">
+                  <Input
+                    autoFocus
+                    value={tempStops[focusedStopIndex] || ""}
+                    onChange={(e) => handleStopChange(focusedStopIndex, e.target.value)}
+                    placeholder="Enter stop address"
+                    className="h-14 pl-12 text-lg"
+                    data-testid={`input-stop-${focusedStopIndex}`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && tempStops[focusedStopIndex]?.trim()) {
+                        handleConfirmStop();
+                      }
+                    }}
+                  />
+                  <div className="absolute left-4 top-1/2 -translate-y-1/2">
+                    {getAddressIndicator("stop", "lg")}
                   </div>
-                ))}
+                </div>
 
-                {tempStops.length < 5 && (
+                {/* Confirm button */}
+                {tempStops[focusedStopIndex]?.trim() && (
                   <Button
                     type="button"
-                    variant="outline"
                     className="w-full h-12"
-                    onClick={handleAddStop}
-                    data-testid="button-add-stop"
+                    onClick={handleConfirmStop}
+                    data-testid="button-confirm-stop"
                   >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Stop
+                    Confirm Stop
                   </Button>
                 )}
-              </div>
 
-              {/* Drop-off display */}
-              <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                {getAddressIndicator("to")}
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-muted-foreground">Drop-off</p>
-                  <p className="text-sm truncate">{toAddress || "Not set"}</p>
+                {/* Saved address suggestions */}
+                {savedAddresses.length > 0 && (
+                  <div className="space-y-1 pt-2">
+                    <p className="text-xs text-muted-foreground px-1">Saved locations</p>
+                    <div className="space-y-1">
+                      {savedAddresses.map((addr) => (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                          onClick={() => handleSelectStopAddress(addr)}
+                          data-testid={`button-select-stop-address-${addr.id}`}
+                        >
+                          {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground shrink-0")}
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium truncate">{addr.name}</p>
+                            <p className="text-sm text-muted-foreground truncate">{addr.address}</p>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* Normal mode - show the route with stops */
+              <div className="space-y-4 pb-8">
+                <p className="text-sm text-muted-foreground">
+                  Add up to 5 stops between pickup and drop-off
+                </p>
+
+                {/* Pickup display */}
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  {getAddressIndicator("from")}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-muted-foreground">Pickup</p>
+                    <p className="text-sm truncate">{fromAddress || "Not set"}</p>
+                  </div>
+                </div>
+
+                {/* Stops list */}
+                <div className="space-y-2">
+                  {tempStops.map((stop, idx) => (
+                    <div key={idx} className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg">
+                      {getAddressIndicator("stop", "sm")}
+                      <div 
+                        className="flex-1 min-w-0 cursor-pointer"
+                        onClick={() => setFocusedStopIndex(idx)}
+                      >
+                        <p className="text-sm truncate">{stop || `Stop ${idx + 1}`}</p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0"
+                        onClick={() => handleRemoveStop(idx)}
+                        data-testid={`button-remove-stop-${idx}`}
+                      >
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+
+                  {tempStops.length < 5 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-12"
+                      onClick={handleAddStop}
+                      data-testid="button-add-stop"
+                    >
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Stop
+                    </Button>
+                  )}
+                </div>
+
+                {/* Drop-off display */}
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                  {getAddressIndicator("to")}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs text-muted-foreground">Drop-off</p>
+                    <p className="text-sm truncate">{toAddress || "Not set"}</p>
+                  </div>
+                </div>
+
+                {/* Save button */}
+                <div className="pt-4">
+                  <Button
+                    type="button"
+                    className="w-full h-12"
+                    onClick={handleSaveStops}
+                    data-testid="button-save-stops"
+                  >
+                    Save Stops
+                  </Button>
                 </div>
               </div>
-
-              {/* Save button */}
-              <div className="pt-4">
-                <Button
-                  type="button"
-                  className="w-full h-12"
-                  onClick={handleSaveStops}
-                  data-testid="button-save-stops"
-                >
-                  Save Stops
-                </Button>
-              </div>
-            </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>
