@@ -2,7 +2,7 @@ import { Route, Client } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, AlertCircle, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Phone, StickyNote, Navigation, Copy, Check } from "lucide-react";
+import { MapPin, Clock, MoreVertical, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Phone, StickyNote, Navigation, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -108,15 +108,10 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
               <Clock className="h-3.5 w-3.5" />
               {formatTime(route.pickupTime)}
             </Badge>
-            {isRecurring ? (
+            {isRecurring && (
               <Badge variant="default" className="flex items-center gap-1 font-semibold px-3 py-1">
                 <Repeat className="h-3.5 w-3.5" />
                 Recurring
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="flex items-center gap-1 font-semibold px-3 py-1">
-                <AlertCircle className="h-3.5 w-3.5" />
-                One-time
               </Badge>
             )}
           </div>

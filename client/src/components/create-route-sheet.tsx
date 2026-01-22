@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -31,7 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, AlertCircle, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2 } from "lucide-react";
 import { ClientMultiSelect } from "@/components/client-multi-select";
 
 interface CreateRouteSheetProps {
@@ -67,7 +67,7 @@ export function CreateRouteSheet({
   const isEditingHistory = !!editingRide;
   const isEditingRoute = !!editingRoute;
   
-  const [routeType, setRouteType] = useState<"recurring" | "one-time">("recurring");
+  const [routeType, setRouteType] = useState<"recurring" | "one-time">("one-time");
   const [day, setDay] = useState<string>("sunday");
   const [scheduledDate, setScheduledDate] = useState("");
   const [pickupTime, setPickupTime] = useState("");
@@ -279,7 +279,7 @@ export function CreateRouteSheet({
   };
 
   const resetForm = () => {
-    setRouteType("recurring");
+    setRouteType("one-time");
     setDay("sunday");
     setScheduledDate("");
     setPickupTime("");
@@ -508,24 +508,17 @@ export function CreateRouteSheet({
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Schedule</h3>
             
             {!isEditingHistory && (
-              <div className="space-y-3">
-                <Label>Route Type</Label>
-                <RadioGroup value={routeType} onValueChange={(v) => setRouteType(v as "recurring" | "one-time")} className="flex gap-4">
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="recurring" id="recurring" data-testid="radio-recurring" />
-                    <Label htmlFor="recurring" className="flex items-center gap-2 cursor-pointer">
-                      <Repeat className="h-4 w-4" />
-                      Recurring
-                    </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <RadioGroupItem value="one-time" id="one-time" data-testid="radio-one-time" />
-                    <Label htmlFor="one-time" className="flex items-center gap-2 cursor-pointer">
-                      <AlertCircle className="h-4 w-4" />
-                      One-time
-                    </Label>
-                  </div>
-                </RadioGroup>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="recurring-toggle" className="flex items-center gap-2 cursor-pointer">
+                  <Repeat className="h-4 w-4 text-muted-foreground" />
+                  Recurring route
+                </Label>
+                <Switch 
+                  id="recurring-toggle"
+                  checked={routeType === "recurring"}
+                  onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                  data-testid="switch-recurring"
+                />
               </div>
             )}
 

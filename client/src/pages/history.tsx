@@ -736,9 +736,11 @@ export default function HistoryPage() {
           <span className="font-medium truncate">
             {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
           </span>
-          <Badge variant={ride.isRecurring ? "default" : "outline"} className="text-xs">
-            {ride.isRecurring ? "Recurring" : "One-time"}
-          </Badge>
+          {ride.isRecurring && (
+            <Badge variant="default" className="text-xs">
+              Recurring
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
           <Clock className="h-3 w-3" />
