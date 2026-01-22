@@ -250,6 +250,22 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/routes/:id/assignment-status", async (req, res) => {
+    try {
+      const { status } = req.body;
+      if (!status || !["accepted", "rejected"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
+      }
+      const route = await storage.updateRouteAssignmentStatus(req.params.id, status);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update assignment status" });
+    }
+  });
+
   // Ride history endpoints
   app.get("/api/ride-history", async (req, res) => {
     try {

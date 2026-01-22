@@ -46,6 +46,7 @@ export interface IStorage {
   deleteRoute(id: string): Promise<boolean>;
   startRouteTimer(id: string): Promise<Route | undefined>;
   stopRouteTimer(id: string): Promise<Route | undefined>;
+  updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected"): Promise<Route | undefined>;
   
   getRideHistory(): Promise<RideHistory[]>;
   getRideHistoryById(id: string): Promise<RideHistory | undefined>;
@@ -300,6 +301,10 @@ export class DatabaseStorage implements IStorage {
         isDisabled: false,
         weekNumber: getWeekNumber(),
         price: insertRoute.price || null,
+        assignedToDriverId: insertRoute.assignedToDriverId || null,
+        assignedByUserId: insertRoute.assignedByUserId || null,
+        assignedByUserName: insertRoute.assignedByUserName || null,
+        assignmentStatus: insertRoute.assignmentStatus || null,
       })
       .returning();
     return route;
@@ -329,7 +334,23 @@ export class DatabaseStorage implements IStorage {
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
         price: insertRoute.price || null,
+        assignedToDriverId: insertRoute.assignedToDriverId || null,
+        assignedByUserId: insertRoute.assignedByUserId || null,
+        assignedByUserName: insertRoute.assignedByUserName || null,
+        assignmentStatus: insertRoute.assignmentStatus || null,
       })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+  
+  async updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected"): Promise<Route | undefined> {
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route) return undefined;
+    
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ assignmentStatus: status })
       .where(eq(routes.id, id))
       .returning();
     return updatedRoute;
