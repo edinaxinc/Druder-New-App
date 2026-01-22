@@ -8,13 +8,14 @@ import { TodaySection } from "@/components/today-section";
 import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
+import { AssignedRouteSheet } from "@/components/assigned-route-sheet";
 import { RouteCard } from "@/components/route-card";
-import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend, cn } from "@/lib/utils";
+import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend, cn, formatTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User } from "lucide-react";
+import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User, Clock, AlertCircle, Repeat } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
@@ -52,6 +53,8 @@ export default function Home() {
 
   const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
   const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [selectedAssignedRoute, setSelectedAssignedRoute] = useState<Route | null>(null);
+  const [assignedRouteSheetOpen, setAssignedRouteSheetOpen] = useState(false);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, route }: { id: string; route: InsertRoute }) => {
@@ -272,6 +275,64 @@ export default function Home() {
     setEditSheetOpen(true);
   };
 
+  const handleUnassignRoute = (routeId: string) => {
+    const route = routes.find(r => r.id === routeId);
+    if (!route) return;
+    updateMutation.mutate({
+      id: routeId,
+      route: {
+        pickupTime: route.pickupTime,
+        fromAddress: route.fromAddress,
+        fromAddressIcon: route.fromAddressIcon || "other",
+        toAddress: route.toAddress,
+        toAddressIcon: route.toAddressIcon || "other",
+        note: route.note || "",
+        isOneTime: route.isOneTime,
+        addToHistoryDirectly: false,
+        day: route.day as any,
+        scheduledDate: route.scheduledDate,
+        clientIds: route.clientIds,
+        clientNames: route.clientNames,
+        fromAddressName: route.fromAddressName,
+        toAddressName: route.toAddressName,
+        price: route.price,
+        driverId: null,
+        driverName: null,
+        assignmentStatus: null,
+      }
+    });
+    toast({ title: "Driver unassigned from route" });
+  };
+
+  const handleReassignRoute = (routeId: string, newDriverId: string, newDriverName: string) => {
+    const route = routes.find(r => r.id === routeId);
+    if (!route) return;
+    updateMutation.mutate({
+      id: routeId,
+      route: {
+        pickupTime: route.pickupTime,
+        fromAddress: route.fromAddress,
+        fromAddressIcon: route.fromAddressIcon || "other",
+        toAddress: route.toAddress,
+        toAddressIcon: route.toAddressIcon || "other",
+        note: route.note || "",
+        isOneTime: route.isOneTime,
+        addToHistoryDirectly: false,
+        day: route.day as any,
+        scheduledDate: route.scheduledDate,
+        clientIds: route.clientIds,
+        clientNames: route.clientNames,
+        fromAddressName: route.fromAddressName,
+        toAddressName: route.toAddressName,
+        price: route.price,
+        driverId: newDriverId,
+        driverName: newDriverName,
+        assignmentStatus: "pending",
+      }
+    });
+    toast({ title: `Route reassigned to ${newDriverName}` });
+  };
+
   const hasNoRoutes = routes.length === 0;
 
   // Calendar helpers
@@ -342,7 +403,7 @@ export default function Home() {
     return (
       <div className="min-h-screen bg-background p-4 pb-24">
         <header className="mb-6">
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between gap-3 mb-2">
             <div className="flex items-center gap-2">
               <Car className="h-6 w-6 text-primary" />
               <h1 className="text-2xl font-bold">Route Planner</h1>
@@ -380,7 +441,7 @@ export default function Home() {
             <Card key={driverId} className="overflow-hidden">
               <button
                 onClick={() => setExpandedDriverId(isExpanded ? null : driverId)}
-                className="w-full p-4 flex items-center justify-between hover-elevate"
+                className="w-full p-4 flex items-center justify-between gap-3 hover-elevate"
                 data-testid={`card-driver-${driverId}`}
               >
                 <div className="flex items-center gap-3">
@@ -413,21 +474,59 @@ export default function Home() {
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
                   {driverRoutes.map((route) => (
-                    <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-medium text-sm">{route.pickupTime}</span>
+                    <div 
+                      key={route.id} 
+                      className="p-3 bg-muted/50 rounded-lg hover-elevate active-elevate-2 cursor-pointer"
+                      onClick={() => {
+                        setSelectedAssignedRoute(route);
+                        setAssignedRouteSheetOpen(true);
+                      }}
+                      data-testid={`compact-route-${route.id}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+                          <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-2 py-0.5 text-xs">
+                            <Clock className="h-3 w-3" />
+                            {formatTime(route.pickupTime)}
+                          </Badge>
+                          {route.scheduledDate && (
+                            <Badge variant="secondary" className="text-xs px-2 py-0.5">
+                              {new Date(route.scheduledDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                            </Badge>
+                          )}
+                          {route.isOneTime ? (
+                            <Badge variant="outline" className="flex items-center gap-1 text-xs px-2 py-0.5">
+                              <AlertCircle className="h-3 w-3" />
+                              One-time
+                            </Badge>
+                          ) : (
+                            <Badge variant="default" className="flex items-center gap-1 text-xs px-2 py-0.5">
+                              <Repeat className="h-3 w-3" />
+                              Recurring
+                            </Badge>
+                          )}
+                        </div>
                         {route.assignmentStatus === "pending" ? (
-                          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30 text-xs">
+                          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 text-xs shrink-0">
                             Pending
                           </Badge>
                         ) : route.assignmentStatus === "accepted" ? (
-                          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30 text-xs">
+                          <Badge variant="outline" className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/30 text-xs shrink-0">
                             Accepted
                           </Badge>
-                        ) : null}
+                        ) : route.assignmentStatus === "rejected" ? (
+                          <Badge variant="outline" className="bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 text-xs shrink-0">
+                            Rejected
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-xs shrink-0">
+                            Assigned
+                          </Badge>
+                        )}
                       </div>
-                      <p className="text-sm text-muted-foreground truncate">{route.fromAddressName || route.fromAddress}</p>
-                      <p className="text-sm text-muted-foreground truncate">→ {route.toAddressName || route.toAddress}</p>
+                      <p className="text-sm text-muted-foreground truncate mt-2">
+                        {route.fromAddressName || route.fromAddress} → {route.toAddressName || route.toAddress}
+                      </p>
                       {route.clientNames && route.clientNames.length > 0 && (
                         <p className="text-xs text-muted-foreground/70 mt-1">
                           {route.clientNames.join(", ")}
@@ -463,7 +562,7 @@ export default function Home() {
             <Card key={userId} className="overflow-hidden">
               <button
                 onClick={() => setExpandedUserId(isExpanded ? null : userId)}
-                className="w-full p-4 flex items-center justify-between hover-elevate"
+                className="w-full p-4 flex items-center justify-between gap-3 hover-elevate"
                 data-testid={`card-user-${userId}`}
               >
                 <div className="flex items-center gap-3">
@@ -488,7 +587,7 @@ export default function Home() {
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
                   {userRoutes.map((route) => (
                     <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
-                      <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="font-medium text-sm">{route.pickupTime}</span>
                         <div className="flex gap-2">
                           <Button
@@ -863,6 +962,16 @@ export default function Home() {
         onStartTimer={(id) => startTimerMutation.mutate(id)}
         onStopTimer={(id) => stopTimerMutation.mutate(id)}
         clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
+      />
+
+      <AssignedRouteSheet
+        route={selectedAssignedRoute}
+        open={assignedRouteSheetOpen}
+        onOpenChange={setAssignedRouteSheetOpen}
+        onUnassign={handleUnassignRoute}
+        onReassign={handleReassignRoute}
+        drivers={drivers}
+        clientColors={selectedAssignedRoute ? getClientColors(selectedAssignedRoute.clientIds) : []}
       />
 
       <ExportSheet
