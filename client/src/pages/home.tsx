@@ -9,13 +9,18 @@ import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { RouteCard } from "@/components/route-card";
-import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
+import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend, cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Car, Sun, Download } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/7BD59971-9047-419C-B50C-4F6361BD73DD_1765997307473.png";
+
+type MainTab = "my-routes" | "assigned" | "incoming";
+type ViewMode = "weekly" | "calendar";
 
 export default function Home() {
   const { openCreateSheet } = useCreateRoute();
@@ -23,6 +28,10 @@ export default function Home() {
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
   const [exportSheetOpen, setExportSheetOpen] = useState(false);
+  const [mainTab, setMainTab] = useState<MainTab>("my-routes");
+  const [viewMode, setViewMode] = useState<ViewMode>("weekly");
+  const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const { toast } = useToast();
 
   const today = getCurrentDayOfWeek();
@@ -244,6 +253,38 @@ export default function Home() {
 
   const hasNoRoutes = routes.length === 0;
 
+  // Calendar helpers
+  const monthStart = startOfMonth(calendarMonth);
+  const monthEnd = endOfMonth(calendarMonth);
+  const daysInMonth = eachDayOfInterval({ start: monthStart, end: monthEnd });
+  const startDayOfWeek = getDay(monthStart);
+
+  // Get routes that have trips on a specific date
+  const getRoutesForDate = (date: Date): Route[] => {
+    const dateStr = format(date, "yyyy-MM-dd");
+    const dayOfWeek = format(date, "EEEE").toLowerCase() as DayOfWeek;
+    
+    return routes.filter(r => {
+      if (r.scheduledDate) {
+        return r.scheduledDate === dateStr;
+      }
+      return r.day === dayOfWeek;
+    });
+  };
+
+  // Check if a date has any routes
+  const dateHasRoutes = (date: Date): boolean => {
+    return getRoutesForDate(date).length > 0;
+  };
+
+  // Get routes for the selected calendar date
+  const selectedDateRoutes = selectedDate ? getRoutesForDate(selectedDate) : [];
+
+  // Counts for tabs (placeholder - these could be connected to actual assignment logic)
+  const myRoutesCount = routes.length;
+  const assignedCount = 0; // Would be filtered by driver assignment
+  const incomingCount = 0; // Would be pending requests
+
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background p-4 pb-24">
@@ -265,112 +306,281 @@ export default function Home() {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background p-4 pb-24">
-      <header className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center gap-2">
-            <Car className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold" data-testid="text-app-title">Route Planner</h1>
+  // Calendar view component
+  const renderCalendarView = () => (
+    <div className="space-y-4">
+      <Card className="p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold">Today's Route</h3>
+          <div className="text-sm text-muted-foreground">
+            {format(new Date(), "EEEE MMM d yyyy")}
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            className="h-12 w-12" 
-            onClick={() => setExportSheetOpen(true)}
-            data-testid="button-export"
+          <Badge variant="outline">{selectedDateRoutes.length}/{routes.length}</Badge>
+        </div>
+        
+        {/* Month navigation */}
+        <div className="flex items-center justify-between mb-4">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCalendarMonth(subMonths(calendarMonth, 1))}
+            data-testid="button-prev-month"
           >
-            <Download className="h-6 w-6" />
+            <ChevronLeft className="h-5 w-5" />
+          </Button>
+          <span className="font-semibold text-lg">{format(calendarMonth, "MMMM yyyy")}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setCalendarMonth(addMonths(calendarMonth, 1))}
+            data-testid="button-next-month"
+          >
+            <ChevronRight className="h-5 w-5" />
           </Button>
         </div>
+
+        {/* Day headers */}
+        <div className="grid grid-cols-7 gap-1 mb-2">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+            <div key={day} className="text-center text-xs text-muted-foreground font-medium py-2">
+              {day}
+            </div>
+          ))}
+        </div>
+
+        {/* Calendar grid */}
+        <div className="grid grid-cols-7 gap-1">
+          {/* Empty cells for days before month starts */}
+          {Array.from({ length: startDayOfWeek }, (_, i) => (
+            <div key={`empty-${i}`} className="h-10" />
+          ))}
+          
+          {/* Day cells */}
+          {daysInMonth.map((date) => {
+            const isToday = isSameDay(date, new Date());
+            const isSelected = selectedDate && isSameDay(date, selectedDate);
+            const hasRoutes = dateHasRoutes(date);
+            
+            return (
+              <button
+                key={date.toISOString()}
+                onClick={() => setSelectedDate(date)}
+                className={cn(
+                  "h-10 w-full rounded-lg flex flex-col items-center justify-center relative transition-colors",
+                  isSelected && "bg-primary text-primary-foreground",
+                  isToday && !isSelected && "bg-primary/10 text-primary font-semibold",
+                  !isSelected && !isToday && "hover:bg-muted"
+                )}
+                data-testid={`button-calendar-day-${format(date, "d")}`}
+              >
+                <span className="text-sm">{format(date, "d")}</span>
+                {hasRoutes && (
+                  <span className={cn(
+                    "absolute bottom-1 w-1 h-1 rounded-full",
+                    isSelected ? "bg-primary-foreground" : "bg-primary"
+                  )} />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Routes for selected date */}
+      {selectedDate && (
+        <div className="space-y-3">
+          {selectedDateRoutes.length === 0 ? (
+            <Card className="p-6 text-center">
+              <p className="text-muted-foreground">No routes scheduled for this day</p>
+            </Card>
+          ) : (
+            selectedDateRoutes.map((route) => (
+              <RouteCard
+                key={route.id}
+                route={route}
+                onToggleComplete={() => handleToggleComplete(route)}
+                onOpenActions={() => handleOpenActions(route)}
+                clientColors={getClientColors(route.clientIds)}
+              />
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background p-4 pb-24">
+      {/* Top Tab Navigation */}
+      <Card className="p-1 mb-4">
+        <div className="flex gap-1">
+          <button
+            onClick={() => setMainTab("my-routes")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
+              mainTab === "my-routes" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="tab-my-routes"
+          >
+            <Car className="h-4 w-4" />
+            <span>My routes</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{myRoutesCount}</Badge>
+          </button>
+          <button
+            onClick={() => setMainTab("assigned")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
+              mainTab === "assigned" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="tab-assigned"
+          >
+            <Users className="h-4 w-4" />
+            <span>Assigned</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{assignedCount}</Badge>
+          </button>
+          <button
+            onClick={() => setMainTab("incoming")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium transition-colors",
+              mainTab === "incoming" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="tab-incoming"
+          >
+            <Inbox className="h-4 w-4" />
+            <span>Incoming</span>
+            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs">{incomingCount}</Badge>
+          </button>
+        </div>
+      </Card>
+
+      {/* View Mode Toggle */}
+      <Card className="p-1 mb-4">
+        <div className="flex">
+          <button
+            onClick={() => setViewMode("weekly")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+              viewMode === "weekly" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="toggle-weekly"
+          >
+            <LayoutList className="h-4 w-4" />
+            <span>Weekly</span>
+          </button>
+          <button
+            onClick={() => setViewMode("calendar")}
+            className={cn(
+              "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+              viewMode === "calendar" ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid="toggle-calendar"
+          >
+            <CalendarDays className="h-4 w-4" />
+            <span>Calendar</span>
+          </button>
+        </div>
+      </Card>
+
+      {/* Export button in header area */}
+      <div className="flex items-center justify-between mb-4">
         <p className="text-muted-foreground" data-testid="text-current-day">
           {isSaturday ? "Saturday (Day Off)" : DAY_LABELS[today]}
         </p>
-      </header>
+        <Button 
+          variant="ghost" 
+          size="icon" 
+          onClick={() => setExportSheetOpen(true)}
+          data-testid="button-export"
+        >
+          <Download className="h-5 w-5" />
+        </Button>
+      </div>
 
-      {hasNoRoutes ? (
-        <section className="flex flex-col items-center justify-center py-12">
-          <img 
-            src={emptyStateImage} 
-            alt="No routes" 
-            className="w-48 h-48 object-contain mb-6"
-            data-testid="img-empty-state"
-          />
-          <p className="text-lg text-muted-foreground" data-testid="text-no-routes">
-            No scheduled routes
-          </p>
-        </section>
+      {viewMode === "calendar" ? (
+        renderCalendarView()
       ) : (
         <>
-          {isSaturday ? (
-            <section className="mb-6">
-              <Card className="p-8 text-center">
-                <Sun className="h-12 w-12 mx-auto text-yellow-500 mb-3" />
-                <h2 className="text-lg font-semibold mb-2">It's Saturday!</h2>
-                <p className="text-muted-foreground">
-                  No pickups today. Enjoy your day off!
-                </p>
-                <p className="text-sm text-muted-foreground/70 mt-2">
-                  Your Sunday routes are ready below.
-                </p>
-              </Card>
+          {hasNoRoutes ? (
+            <section className="flex flex-col items-center justify-center py-12">
+              <img 
+                src={emptyStateImage} 
+                alt="No routes" 
+                className="w-48 h-48 object-contain mb-6"
+                data-testid="img-empty-state"
+              />
+              <p className="text-lg text-muted-foreground" data-testid="text-no-routes">
+                No scheduled routes
+              </p>
             </section>
           ) : (
-            <TodaySection
-              routes={todayRoutes}
-              dateString={todayDayDateString}
-              onToggleComplete={(id) => {
-                const route = routes.find(r => r.id === id);
-                if (route) handleToggleComplete(route);
-              }}
-              onOpenActions={handleOpenActions}
-              getClientColors={getClientColors}
-            />
-          )}
+            <>
+              {isSaturday ? (
+                <section className="mb-6">
+                  <Card className="p-8 text-center">
+                    <Sun className="h-12 w-12 mx-auto text-yellow-500 mb-3" />
+                    <h2 className="text-lg font-semibold mb-2">It's Saturday!</h2>
+                    <p className="text-muted-foreground">
+                      No pickups today. Enjoy your day off!
+                    </p>
+                    <p className="text-sm text-muted-foreground/70 mt-2">
+                      Your Sunday routes are ready below.
+                    </p>
+                  </Card>
+                </section>
+              ) : (
+                <TodaySection
+                  routes={todayRoutes}
+                  dateString={todayDayDateString}
+                  onToggleComplete={(id) => {
+                    const route = routes.find(r => r.id === id);
+                    if (route) handleToggleComplete(route);
+                  }}
+                  onOpenActions={handleOpenActions}
+                  getClientColors={getClientColors}
+                />
+              )}
 
-          <section>
-            <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
-              This Week's Routes
-            </h2>
-            <div className="space-y-3">
-              {orderedDays.map((day, index) => {
-                // Calculate if this is the first "past" day (before today)
-                // orderedDays shows: [days after today] then [days before today]
-                // On Saturday, all days are upcoming (next week), so no divider
-                // On Sunday, there are no past days, so no divider needed
-                const dayIndices = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
-                const currentDayIdx = dayIndices[today];
-                const daysAfterToday = 5 - currentDayIdx; // How many days remain after today in the week
-                const hasPastDays = currentDayIdx > 0; // Are there days before today this week?
-                const isFirstPastDay = !isSaturday && hasPastDays && index === daysAfterToday;
-                
-                return (
-                  <div key={day}>
-                    {isFirstPastDay && (
-                      <div className="flex items-center gap-3 my-4">
-                        <div className="flex-1 h-px bg-border" />
-                        <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-                          Earlier This Week
-                        </span>
-                        <div className="flex-1 h-px bg-border" />
+              <section>
+                <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
+                  This Week's Routes
+                </h2>
+                <div className="space-y-3">
+                  {orderedDays.map((day, index) => {
+                    const dayIndices = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
+                    const currentDayIdx = dayIndices[today];
+                    const daysAfterToday = 5 - currentDayIdx;
+                    const hasPastDays = currentDayIdx > 0;
+                    const isFirstPastDay = !isSaturday && hasPastDays && index === daysAfterToday;
+                    
+                    return (
+                      <div key={day}>
+                        {isFirstPastDay && (
+                          <div className="flex items-center gap-3 my-4">
+                            <div className="flex-1 h-px bg-border" />
+                            <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
+                              Earlier This Week
+                            </span>
+                            <div className="flex-1 h-px bg-border" />
+                          </div>
+                        )}
+                        <DayAccordion
+                          day={day}
+                          routes={routesByDay[day]}
+                          dateString={dayDates[day]}
+                          onToggleComplete={(id) => {
+                            const route = routes.find(r => r.id === id);
+                            if (route) handleToggleComplete(route);
+                          }}
+                          onOpenActions={handleOpenActions}
+                          getClientColors={getClientColors}
+                        />
                       </div>
-                    )}
-                    <DayAccordion
-                      day={day}
-                      routes={routesByDay[day]}
-                      dateString={dayDates[day]}
-                      onToggleComplete={(id) => {
-                        const route = routes.find(r => r.id === id);
-                        if (route) handleToggleComplete(route);
-                      }}
-                      onOpenActions={handleOpenActions}
-                      getClientColors={getClientColors}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                    );
+                  })}
+                </div>
+              </section>
+            </>
+          )}
         </>
       )}
 
