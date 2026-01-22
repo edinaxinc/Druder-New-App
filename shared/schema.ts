@@ -85,6 +85,8 @@ export const CLIENT_COLORS = [
   "#F97316", // orange
 ];
 
+export type AssignmentStatus = "pending" | "accepted" | "rejected";
+
 export const routes = pgTable("routes", {
   id: varchar("id", { length: 36 }).primaryKey(),
   day: text("day"),
@@ -108,6 +110,10 @@ export const routes = pgTable("routes", {
   price: real("price"),
   timerStarted: timestamp("timer_started"),
   timerEnded: timestamp("timer_ended"),
+  assignedToDriverId: varchar("assigned_to_driver_id", { length: 36 }),
+  assignedByUserId: varchar("assigned_by_user_id", { length: 36 }),
+  assignedByUserName: text("assigned_by_user_name"),
+  assignmentStatus: text("assignment_status").$type<AssignmentStatus>(),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -130,6 +136,10 @@ export const insertRouteSchema = z.object({
   isOneTime: z.boolean().default(false),
   price: z.number().optional().nullable(),
   addToHistoryDirectly: z.boolean().optional().default(false),
+  assignedToDriverId: z.string().optional().nullable(),
+  assignedByUserId: z.string().optional().nullable(),
+  assignedByUserName: z.string().optional().nullable(),
+  assignmentStatus: z.enum(["pending", "accepted", "rejected"]).optional().nullable(),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;
