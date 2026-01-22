@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Circle } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft } from "lucide-react";
 import { ClientMultiSelect } from "@/components/client-multi-select";
 
 interface CreateRouteSheetProps {
@@ -482,6 +482,18 @@ export function CreateRouteSheet({
     return "Save Route";
   };
 
+  // Get the colored circle indicator for address type
+  const getAddressIndicator = (type: "from" | "to" | "stop", className = "h-4 w-4") => {
+    const baseClasses = `${className} rounded-full shrink-0`;
+    if (type === "from") {
+      return <div className={`${baseClasses} bg-primary`} />;
+    } else if (type === "to") {
+      return <div className={`${baseClasses} bg-green-500`} />;
+    } else {
+      return <div className={`${baseClasses} bg-red-500`} />;
+    }
+  };
+
   // Render address input with saved addresses dropdown
   const renderAddressInput = (
     type: "from" | "to",
@@ -525,7 +537,9 @@ export function CreateRouteSheet({
               ))}
             </SelectContent>
           </Select>
-          <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <div className="absolute left-3 top-1/2 -translate-y-1/2">
+            {getAddressIndicator(type)}
+          </div>
           {addressId === "manual" && (
             <Input
               value={value}
@@ -548,7 +562,9 @@ export function CreateRouteSheet({
           className="h-12 pl-10"
           data-testid={`input-${type}-address`}
         />
-        <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <div className="absolute left-3 top-1/2 -translate-y-1/2">
+          {getAddressIndicator(type)}
+        </div>
       </div>
     );
   };
@@ -897,9 +913,9 @@ export function CreateRouteSheet({
             {step === 2 && !isEditingHistory && !isEditingRoute && (
               <div className="space-y-4 pb-8">
                 {/* Uber/Lyft style address inputs */}
-                <div className="relative">
+                <div className="relative space-y-3">
                   {/* Pickup */}
-                  <div className="space-y-2">
+                  <div className="space-y-1">
                     <Label className="text-sm text-muted-foreground">Pickup</Label>
                     {renderAddressInput(
                       "from",
@@ -913,8 +929,8 @@ export function CreateRouteSheet({
                     )}
                   </div>
 
-                  {/* Plus button for stops */}
-                  <div className="flex items-center justify-end py-2">
+                  {/* Plus button for stops - centered between pickup and drop-off */}
+                  <div className="flex items-center justify-center">
                     <Button
                       type="button"
                       variant="ghost"
@@ -930,10 +946,10 @@ export function CreateRouteSheet({
 
                   {/* Display stops if any */}
                   {stops.length > 0 && (
-                    <div className="space-y-2 pl-4 border-l-2 border-dashed border-muted-foreground/30 ml-2 mb-4">
+                    <div className="space-y-2 pl-6 border-l-2 border-dashed border-red-300 ml-2">
                       {stops.map((stop, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Circle className="h-3 w-3" />
+                        <div key={idx} className="flex items-center gap-2 text-sm">
+                          {getAddressIndicator("stop", "h-3 w-3")}
                           <span className="truncate">{stop}</span>
                         </div>
                       ))}
@@ -941,7 +957,7 @@ export function CreateRouteSheet({
                   )}
 
                   {/* Drop-off */}
-                  <div className="space-y-2">
+                  <div className="space-y-1">
                     <Label className="text-sm text-muted-foreground">Drop-off</Label>
                     {renderAddressInput(
                       "to",
@@ -1187,59 +1203,61 @@ export function CreateRouteSheet({
                     Addresses
                   </Label>
                   
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">Pickup</Label>
-                    {renderAddressInput(
-                      "from",
-                      fromAddress,
-                      setFromAddress,
-                      fromAddressId,
-                      handleFromAddressChange,
-                      "Enter pickup address",
-                      fromAddressName,
-                      fromAddressIcon
-                    )}
-                  </div>
-
-                  {/* Plus button for stops */}
-                  <div className="flex items-center justify-end py-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 gap-1 text-primary"
-                      onClick={handleOpenStopsSheet}
-                      data-testid="button-add-stops"
-                    >
-                      <Plus className="h-4 w-4" />
-                      {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
-                    </Button>
-                  </div>
-
-                  {/* Display stops if any */}
-                  {stops.length > 0 && (
-                    <div className="space-y-2 pl-4 border-l-2 border-dashed border-muted-foreground/30 ml-2 mb-2">
-                      {stops.map((stop, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Circle className="h-3 w-3" />
-                          <span className="truncate">{stop}</span>
-                        </div>
-                      ))}
+                  <div className="space-y-3">
+                    <div className="space-y-1">
+                      <Label className="text-sm text-muted-foreground">Pickup</Label>
+                      {renderAddressInput(
+                        "from",
+                        fromAddress,
+                        setFromAddress,
+                        fromAddressId,
+                        handleFromAddressChange,
+                        "Enter pickup address",
+                        fromAddressName,
+                        fromAddressIcon
+                      )}
                     </div>
-                  )}
 
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">Drop-off</Label>
-                    {renderAddressInput(
-                      "to",
-                      toAddress,
-                      setToAddress,
-                      toAddressId,
-                      handleToAddressChange,
-                      "Enter drop-off address",
-                      toAddressName,
-                      toAddressIcon
+                    {/* Plus button for stops - centered */}
+                    <div className="flex items-center justify-center">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 gap-1 text-primary"
+                        onClick={handleOpenStopsSheet}
+                        data-testid="button-add-stops"
+                      >
+                        <Plus className="h-4 w-4" />
+                        {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
+                      </Button>
+                    </div>
+
+                    {/* Display stops if any */}
+                    {stops.length > 0 && (
+                      <div className="space-y-2 pl-6 border-l-2 border-dashed border-red-300 ml-2">
+                        {stops.map((stop, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-sm">
+                            {getAddressIndicator("stop", "h-3 w-3")}
+                            <span className="truncate">{stop}</span>
+                          </div>
+                        ))}
+                      </div>
                     )}
+
+                    <div className="space-y-1">
+                      <Label className="text-sm text-muted-foreground">Drop-off</Label>
+                      {renderAddressInput(
+                        "to",
+                        toAddress,
+                        setToAddress,
+                        toAddressId,
+                        handleToAddressChange,
+                        "Enter drop-off address",
+                        toAddressName,
+                        toAddressIcon
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -1315,7 +1333,7 @@ export function CreateRouteSheet({
 
               {/* Pickup display */}
               <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                <Circle className="h-4 w-4 text-green-500" />
+                {getAddressIndicator("from")}
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-muted-foreground">Pickup</p>
                   <p className="text-sm truncate">{fromAddress || "Not set"}</p>
@@ -1334,7 +1352,9 @@ export function CreateRouteSheet({
                         className="h-12 pl-10"
                         data-testid={`input-stop-${idx}`}
                       />
-                      <Circle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <div className="absolute left-3 top-1/2 -translate-y-1/2">
+                        {getAddressIndicator("stop")}
+                      </div>
                     </div>
                     <Button
                       type="button"
@@ -1364,7 +1384,7 @@ export function CreateRouteSheet({
 
               {/* Drop-off display */}
               <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
-                <Circle className="h-4 w-4 text-red-500" />
+                {getAddressIndicator("to")}
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-muted-foreground">Drop-off</p>
                   <p className="text-sm truncate">{toAddress || "Not set"}</p>
