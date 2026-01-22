@@ -1028,6 +1028,10 @@ export default function Home() {
         onOpenChange={setAssignedRouteSheetOpen}
         onUnassign={handleUnassignRoute}
         onReassign={handleReassignRoute}
+        onEdit={(route) => {
+          setSelectedRoute(route);
+          setEditSheetOpen(true);
+        }}
         drivers={drivers}
         clientColors={selectedAssignedRoute ? getClientColors(selectedAssignedRoute.clientIds) : []}
       />

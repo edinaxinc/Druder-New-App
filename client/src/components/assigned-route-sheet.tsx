@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Route, Driver } from "@shared/schema";
-import { UserMinus, Users } from "lucide-react";
+import { UserMinus, Users, Pencil } from "lucide-react";
 import { RouteCard } from "./route-card";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -25,6 +25,7 @@ interface AssignedRouteSheetProps {
   onOpenChange: (open: boolean) => void;
   onUnassign: (routeId: string) => void;
   onReassign: (routeId: string, newDriverId: string, newDriverName: string) => void;
+  onEdit: (route: Route) => void;
   drivers: Driver[];
   clientColors?: string[];
 }
@@ -35,6 +36,7 @@ export function AssignedRouteSheet({
   onOpenChange,
   onUnassign,
   onReassign,
+  onEdit,
   drivers,
   clientColors = [],
 }: AssignedRouteSheetProps) {
@@ -126,6 +128,20 @@ export function AssignedRouteSheet({
             </div>
           ) : (
             <div className="space-y-2">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full justify-start gap-3"
+                onClick={() => {
+                  onEdit(route);
+                  onOpenChange(false);
+                }}
+                data-testid="button-edit-route"
+              >
+                <Pencil className="h-5 w-5" />
+                Edit Route
+              </Button>
+              
               <Button
                 variant="outline"
                 size="lg"
