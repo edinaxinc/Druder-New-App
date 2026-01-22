@@ -850,13 +850,6 @@ export function CreateRouteSheet({
                       {getAddressIndicator("from", "md")}
                       {/* Connecting line */}
                       <div className="flex-1 w-0.5 bg-border my-1 min-h-[16px]" />
-                      {/* Stops indicators if any */}
-                      {stops.length > 0 && stops.map((_, idx) => (
-                        <div key={idx} className="flex flex-col items-center">
-                          {getAddressIndicator("stop", "sm")}
-                          <div className="flex-1 w-0.5 bg-border my-1 min-h-[8px]" />
-                        </div>
-                      ))}
                       {/* Drop-off square */}
                       {getAddressIndicator("to", "md")}
                     </div>
@@ -1238,13 +1231,6 @@ export function CreateRouteSheet({
                         {getAddressIndicator("from", "md")}
                         {/* Connecting line */}
                         <div className="flex-1 w-0.5 bg-border my-1 min-h-[16px]" />
-                        {/* Stops indicators if any */}
-                        {stops.length > 0 && stops.map((_, idx) => (
-                          <div key={idx} className="flex flex-col items-center">
-                            {getAddressIndicator("stop", "sm")}
-                            <div className="flex-1 w-0.5 bg-border my-1 min-h-[8px]" />
-                          </div>
-                        ))}
                         {/* Drop-off square */}
                         {getAddressIndicator("to", "md")}
                       </div>
