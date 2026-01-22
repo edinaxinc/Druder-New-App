@@ -15,10 +15,11 @@ interface DayAccordionProps {
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   getClientColors?: (clientIds: string[] | null | undefined) => string[];
+  getRouteColors?: (route: Route) => string[];
   dateString?: string;
 }
 
-export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getClientColors, dateString }: DayAccordionProps) {
+export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, dateString }: DayAccordionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
 
@@ -58,7 +59,7 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
                 route={route}
                 onToggleComplete={onToggleComplete}
                 onOpenActions={onOpenActions}
-                clientColors={getClientColors?.(route.clientIds) || []}
+                clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
                 showDetails={false}
               />
             ))}
