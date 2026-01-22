@@ -5,16 +5,23 @@ import { Card } from "@/components/ui/card";
 import { Calendar, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 
+interface ContactInfo {
+  name: string;
+  phone: string;
+}
+
 interface TodaySectionProps {
   routes: Route[];
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   getClientColors?: (clientIds: string[] | null | undefined) => string[];
   getRouteColors?: (route: Route) => string[];
+  getRouteContactInfo?: (route: Route) => ContactInfo | null;
+  getSecondaryContactInfo?: (route: Route) => ContactInfo | null;
   dateString?: string;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, dateString }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, getRouteContactInfo, getSecondaryContactInfo, dateString }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
@@ -63,6 +70,8 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getClien
               onToggleComplete={onToggleComplete}
               onOpenActions={onOpenActions}
               clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
+              contactInfo={getRouteContactInfo?.(route)}
+              secondaryContactInfo={getSecondaryContactInfo?.(route)}
               showDetails={false}
             />
           ))}

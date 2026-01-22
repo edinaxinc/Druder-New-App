@@ -41,6 +41,7 @@ interface RouteCardProps {
   clientColors?: string[];
   showDetails?: boolean;
   contactInfo?: ContactInfo | null;
+  secondaryContactInfo?: ContactInfo | null;
 }
 
 function MultiColorBorder({ colors }: { colors: string[] }) {
@@ -71,21 +72,21 @@ function MultiColorBorder({ colors }: { colors: string[] }) {
   );
 }
 
-export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors = [], showDetails = true, contactInfo }: RouteCardProps) {
+export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors = [], showDetails = true, contactInfo, secondaryContactInfo }: RouteCardProps) {
   const { toast } = useToast();
-  const [copiedPhone, setCopiedPhone] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
   
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
 
-  const handleCopyPhone = (phone: string, e: React.MouseEvent) => {
+  const handleCopyPhone = (phone: string, contactId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     navigator.clipboard.writeText(phone);
-    setCopiedPhone(true);
+    setCopiedPhone(contactId);
     toast({ title: "Phone number copied" });
-    setTimeout(() => setCopiedPhone(false), 2000);
+    setTimeout(() => setCopiedPhone(null), 2000);
   };
 
   return (
@@ -221,26 +222,53 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
         </div>
       </div>
 
-      {showDetails && (contactInfo?.phone || route.note) && (
+      {showDetails && (contactInfo?.phone || secondaryContactInfo?.phone || route.note) && (
         <div className="mt-3 space-y-2">
           {contactInfo?.phone && (
             <div 
               className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover-elevate"
-              onClick={(e) => handleCopyPhone(contactInfo.phone, e)}
+              onClick={(e) => handleCopyPhone(contactInfo.phone, "primary", e)}
               data-testid={`contact-card-${route.id}`}
             >
               <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                 <Phone className="h-4 w-4 text-primary" />
               </div>
               <div className="min-w-0 flex-1">
-                <span className="text-xs text-muted-foreground uppercase tracking-wide">Contact</span>
+                <span className="text-xs text-muted-foreground uppercase tracking-wide">
+                  {secondaryContactInfo?.phone ? "Dispatcher" : "Contact"}
+                </span>
                 <p className={cn("text-sm font-medium", isCompleted && "line-through text-muted-foreground")}>
                   {contactInfo.name}
                 </p>
                 <p className="text-sm text-muted-foreground">{contactInfo.phone}</p>
               </div>
               <div className="shrink-0">
-                {copiedPhone ? (
+                {copiedPhone === "primary" ? (
+                  <Check className="h-4 w-4 text-green-500" />
+                ) : (
+                  <Copy className="h-4 w-4 text-muted-foreground" />
+                )}
+              </div>
+            </div>
+          )}
+          {secondaryContactInfo?.phone && (
+            <div 
+              className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg cursor-pointer hover-elevate"
+              onClick={(e) => handleCopyPhone(secondaryContactInfo.phone, "secondary", e)}
+              data-testid={`contact-card-secondary-${route.id}`}
+            >
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <Phone className="h-4 w-4 text-primary" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="text-xs text-muted-foreground uppercase tracking-wide">Client</span>
+                <p className={cn("text-sm font-medium", isCompleted && "line-through text-muted-foreground")}>
+                  {secondaryContactInfo.name}
+                </p>
+                <p className="text-sm text-muted-foreground">{secondaryContactInfo.phone}</p>
+              </div>
+              <div className="shrink-0">
+                {copiedPhone === "secondary" ? (
                   <Check className="h-4 w-4 text-green-500" />
                 ) : (
                   <Copy className="h-4 w-4 text-muted-foreground" />

@@ -199,6 +199,16 @@ export default function Home() {
     return getContactInfo(route.clientIds);
   };
 
+  // Get secondary contact info (client contact) - only shown when shareClientInfo is enabled
+  const getSecondaryContactInfo = (route: Route): { name: string; phone: string } | null => {
+    // Only show secondary contact if shareClientInfo is enabled and this is an assigned route
+    if (route.shareClientInfo && route.assignerName && route.assignerPhone) {
+      // Return the actual client contact info
+      return getContactInfo(route.clientIds);
+    }
+    return null;
+  };
+
   const getTodayDateString = () => {
     const now = new Date();
     const year = now.getFullYear();
@@ -773,6 +783,7 @@ export default function Home() {
                 onOpenActions={() => handleOpenActions(route)}
                 clientColors={getRouteColors(route)}
                 contactInfo={getRouteContactInfo(route)}
+                secondaryContactInfo={getSecondaryContactInfo(route)}
               />
             ))
           )}
@@ -937,6 +948,8 @@ export default function Home() {
                   }}
                   onOpenActions={handleOpenActions}
                   getRouteColors={getRouteColors}
+                  getRouteContactInfo={getRouteContactInfo}
+                  getSecondaryContactInfo={getSecondaryContactInfo}
                 />
               )}
 
@@ -973,6 +986,8 @@ export default function Home() {
                           }}
                           onOpenActions={handleOpenActions}
                           getRouteColors={getRouteColors}
+                          getRouteContactInfo={getRouteContactInfo}
+                          getSecondaryContactInfo={getSecondaryContactInfo}
                         />
                       </div>
                     );
