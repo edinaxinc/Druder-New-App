@@ -10,10 +10,11 @@ interface TodaySectionProps {
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
   getClientColors?: (clientIds: string[] | null | undefined) => string[];
+  getRouteColors?: (route: Route) => string[];
   dateString?: string;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getClientColors, dateString }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, dateString }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
@@ -61,7 +62,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getClien
               route={route}
               onToggleComplete={onToggleComplete}
               onOpenActions={onOpenActions}
-              clientColors={getClientColors?.(route.clientIds) || []}
+              clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
               showDetails={false}
             />
           ))}

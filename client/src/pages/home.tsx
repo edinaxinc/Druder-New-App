@@ -176,6 +176,29 @@ export default function Home() {
     return null;
   };
 
+  // Get colors for routes - for accepted incoming routes, use assigner client's color
+  const getRouteColors = (route: Route): string[] => {
+    // If route was assigned to us (has assigner) and was accepted, use assigner's color
+    if (route.assignerClientId && route.assignmentStatus === "accepted") {
+      const assignerClient = clients.find(c => c.id === route.assignerClientId);
+      if (assignerClient?.color) {
+        return [assignerClient.color];
+      }
+    }
+    // Otherwise use normal client colors
+    return getClientColors(route.clientIds);
+  };
+
+  // Get contact info for routes - for incoming/assigned routes, show assigner contact
+  const getRouteContactInfo = (route: Route): { name: string; phone: string } | null => {
+    // If route was assigned to us, show assigner's contact info first
+    if (route.assignerName && route.assignerPhone) {
+      return { name: route.assignerName, phone: route.assignerPhone };
+    }
+    // Otherwise fall back to client contact info
+    return getContactInfo(route.clientIds);
+  };
+
   const getTodayDateString = () => {
     const now = new Date();
     const year = now.getFullYear();
@@ -748,8 +771,8 @@ export default function Home() {
                 route={route}
                 onToggleComplete={() => handleToggleComplete(route)}
                 onOpenActions={() => handleOpenActions(route)}
-                clientColors={getClientColors(route.clientIds)}
-                contactInfo={getContactInfo(route.clientIds)}
+                clientColors={getRouteColors(route)}
+                contactInfo={getRouteContactInfo(route)}
               />
             ))
           )}
@@ -913,7 +936,7 @@ export default function Home() {
                     if (route) handleToggleComplete(route);
                   }}
                   onOpenActions={handleOpenActions}
-                  getClientColors={getClientColors}
+                  getRouteColors={getRouteColors}
                 />
               )}
 
@@ -949,7 +972,7 @@ export default function Home() {
                             if (route) handleToggleComplete(route);
                           }}
                           onOpenActions={handleOpenActions}
-                          getClientColors={getClientColors}
+                          getRouteColors={getRouteColors}
                         />
                       </div>
                     );
