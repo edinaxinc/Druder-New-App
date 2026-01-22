@@ -279,9 +279,6 @@ export class DatabaseStorage implements IStorage {
         price: insertRoute.price || null,
         timerStarted: null,
         timerEnded: null,
-        assignedToDriverId: null,
-        assignedByUserId: null,
-        assignedByUserName: null,
         assignmentStatus: null,
       };
     }
@@ -309,9 +306,6 @@ export class DatabaseStorage implements IStorage {
         isDisabled: false,
         weekNumber: getWeekNumber(),
         price: insertRoute.price || null,
-        assignedToDriverId: insertRoute.assignedToDriverId || null,
-        assignedByUserId: insertRoute.assignedByUserId || null,
-        assignedByUserName: insertRoute.assignedByUserName || null,
         assignmentStatus: insertRoute.assignmentStatus || null,
       })
       .returning();
@@ -342,9 +336,6 @@ export class DatabaseStorage implements IStorage {
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
         price: insertRoute.price || null,
-        assignedToDriverId: insertRoute.assignedToDriverId || null,
-        assignedByUserId: insertRoute.assignedByUserId || null,
-        assignedByUserName: insertRoute.assignedByUserName || null,
         assignmentStatus: insertRoute.assignmentStatus || null,
       })
       .where(eq(routes.id, id))
