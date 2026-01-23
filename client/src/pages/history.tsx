@@ -1033,8 +1033,8 @@ export default function HistoryPage() {
                   />
                 </div>
                 {searchQuery && (
-                  <Button variant="ghost" size="icon" onClick={() => setSearchQuery("")}>
-                    <X className="h-4 w-4" />
+                  <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
+                    <X className="h-5 w-5" />
                   </Button>
                 )}
               </div>

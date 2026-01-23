@@ -1236,11 +1236,11 @@ export default function SettingsPage() {
                       <Button
                         variant="destructive"
                         size="icon"
-                        className="absolute -top-2 -right-2 h-6 w-6"
+                        className="absolute -top-4 -right-4 h-11 w-11"
                         onClick={clearLogo}
                         data-testid="button-clear-logo"
                       >
-                        <X className="h-3 w-3" />
+                        <X className="h-5 w-5" />
                       </Button>
                     </div>
                   ) : (
