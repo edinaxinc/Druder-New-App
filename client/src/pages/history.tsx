@@ -110,7 +110,7 @@ export default function HistoryPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       setEditSheetOpen(false);
       setSelectedRide(null);
-      toast({ title: "Ride updated" });
+      toast({ title: "Ride updated", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to update ride", variant: "destructive" });
@@ -124,7 +124,7 @@ export default function HistoryPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       setEditSheetOpen(false);
       setSelectedRide(null);
-      toast({ title: "Ride deleted" });
+      toast({ title: "Ride deleted", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to delete ride", variant: "destructive" });
@@ -438,7 +438,7 @@ export default function HistoryPage() {
         branding: branding || null,
         weeklyRate: pricing?.weeklyRate || 0,
       });
-      toast({ title: "Invoice generated", description: "PDF download started" });
+      toast({ title: "Invoice generated", description: "PDF download started", variant: "success" });
       setInvoiceSelectionMode(false);
       setSelectedRidesForInvoice(new Set());
     } catch (error) {

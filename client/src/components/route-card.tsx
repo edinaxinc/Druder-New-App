@@ -85,7 +85,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
     e.stopPropagation();
     navigator.clipboard.writeText(phone);
     setCopiedPhone(contactId);
-    toast({ title: "Phone number copied" });
+    toast({ title: "Phone number copied", variant: "success" });
     setTimeout(() => setCopiedPhone(null), 2000);
   };
 

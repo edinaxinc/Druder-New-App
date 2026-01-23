@@ -21,7 +21,7 @@ export function GlobalCreateRouteSheet() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       closeCreateSheet();
-      toast({ title: "Route created successfully" });
+      toast({ title: "Route created successfully", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to create route", variant: "destructive" });
