@@ -1062,7 +1062,7 @@ export function CreateRouteSheet({
                         {/* Add stop (+) button - Lyft style */}
                         <button
                           type="button"
-                          className="shrink-0 ml-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
+                          className="shrink-0 self-center ml-2 mr-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
                           onClick={handleOpenStopsSheet}
                           data-testid="button-add-stops"
                         >
@@ -1455,7 +1455,7 @@ export function CreateRouteSheet({
                           {/* Add stop (+) button - Lyft style */}
                           <button
                             type="button"
-                            className="shrink-0 ml-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
+                            className="shrink-0 self-center ml-2 mr-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
                             onClick={handleOpenStopsSheet}
                             data-testid="button-add-stops"
                           >
