@@ -51,14 +51,20 @@ export type InsertDriver = z.infer<typeof insertDriverSchema>;
 export const pricingSettings = pgTable("pricing_settings", {
   id: varchar("id", { length: 36 }).primaryKey(),
   weeklyRate: real("weekly_rate").notNull().default(0),
-  hourlyRate: real("hourly_rate").notNull().default(0),
+  hourlyDrivingRate: real("hourly_driving_rate").notNull().default(0),
+  hourlyWaitingRate: real("hourly_waiting_rate").notNull().default(0),
+  pricePerStop: real("price_per_stop").notNull().default(0),
+  roundTripPercent: real("round_trip_percent").notNull().default(50),
 });
 
 export type PricingSettings = typeof pricingSettings.$inferSelect;
 
 export const insertPricingSettingsSchema = z.object({
   weeklyRate: z.number().min(0, "Weekly rate must be positive"),
-  hourlyRate: z.number().min(0, "Hourly rate must be positive"),
+  hourlyDrivingRate: z.number().min(0, "Hourly driving rate must be positive"),
+  hourlyWaitingRate: z.number().min(0, "Hourly waiting rate must be positive"),
+  pricePerStop: z.number().min(0, "Price per stop must be positive"),
+  roundTripPercent: z.number().min(0).max(100, "Round-trip percent must be 0-100"),
 });
 
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
@@ -108,6 +114,8 @@ export const CLIENT_COLORS = [
 
 export type AssignmentStatus = "pending" | "accepted" | "rejected";
 
+export type TimerState = "idle" | "driving" | "waiting" | "completed";
+
 export const routes = pgTable("routes", {
   id: varchar("id", { length: 36 }).primaryKey(),
   day: text("day"),
@@ -126,12 +134,19 @@ export const routes = pgTable("routes", {
   stops: text("stops").array(),
   note: text("note").notNull().default(""),
   isOneTime: boolean("is_one_time").notNull().default(false),
+  isRoundTrip: boolean("is_round_trip").notNull().default(false),
   isCompleted: boolean("is_completed").notNull().default(false),
   isDisabled: boolean("is_disabled").notNull().default(false),
   weekNumber: integer("week_number").notNull(),
   price: real("price"),
   timerStarted: timestamp("timer_started"),
   timerEnded: timestamp("timer_ended"),
+  timerState: text("timer_state").$type<TimerState>().default("idle"),
+  drivingStartTime: timestamp("driving_start_time"),
+  waitingStartTime: timestamp("waiting_start_time"),
+  totalDrivingSeconds: integer("total_driving_seconds").default(0),
+  totalWaitingSeconds: integer("total_waiting_seconds").default(0),
+  currentStopIndex: integer("current_stop_index").default(0),
   assignmentStatus: text("assignment_status").$type<AssignmentStatus>(),
   shareClientInfo: boolean("share_client_info").notNull().default(false),
   assignerName: text("assigner_name"),
@@ -158,6 +173,7 @@ export const insertRouteSchema = z.object({
   stops: z.array(z.string()).optional().nullable(),
   note: z.string().optional().default(""),
   isOneTime: z.boolean().default(false),
+  isRoundTrip: z.boolean().default(false),
   price: z.number().optional().nullable(),
   addToHistoryDirectly: z.boolean().optional().default(false),
   assignmentStatus: z.enum(["pending", "accepted", "rejected"]).optional().nullable(),

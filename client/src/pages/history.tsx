@@ -154,7 +154,7 @@ export default function HistoryPage() {
     queryKey: ["/api/clients"],
   });
 
-  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
     queryKey: ["/api/pricing"],
   });
 

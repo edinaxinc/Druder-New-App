@@ -52,7 +52,10 @@ export default function SettingsPage() {
   const [driverName, setDriverName] = useState("");
   const [driverPhone, setDriverPhone] = useState("");
   const [weeklyRate, setWeeklyRate] = useState("0");
-  const [hourlyRate, setHourlyRate] = useState("0");
+  const [hourlyDrivingRate, setHourlyDrivingRate] = useState("0");
+  const [hourlyWaitingRate, setHourlyWaitingRate] = useState("0");
+  const [pricePerStop, setPricePerStop] = useState("0");
+  const [roundTripPercent, setRoundTripPercent] = useState("50");
   const [addressName, setAddressName] = useState("");
   const [addressValue, setAddressValue] = useState("");
   const [addressIcon, setAddressIcon] = useState("other");
@@ -80,7 +83,7 @@ export default function SettingsPage() {
     queryKey: ["/api/drivers"],
   });
 
-  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
     queryKey: ["/api/pricing"],
   });
 
@@ -99,7 +102,10 @@ export default function SettingsPage() {
   useEffect(() => {
     if (pricing) {
       setWeeklyRate(pricing.weeklyRate.toString());
-      setHourlyRate(pricing.hourlyRate.toString());
+      setHourlyDrivingRate(pricing.hourlyDrivingRate.toString());
+      setHourlyWaitingRate(pricing.hourlyWaitingRate.toString());
+      setPricePerStop(pricing.pricePerStop.toString());
+      setRoundTripPercent(pricing.roundTripPercent.toString());
     }
   }, [pricing]);
 
@@ -256,7 +262,7 @@ export default function SettingsPage() {
   });
 
   const updatePricingMutation = useMutation({
-    mutationFn: async (data: { weeklyRate: number; hourlyRate: number }) => {
+    mutationFn: async (data: { weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }) => {
       const res = await apiRequest("PUT", "/api/pricing", data);
       return res.json();
     },
@@ -303,7 +309,10 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
       setWeeklyRate("0");
-      setHourlyRate("0");
+      setHourlyDrivingRate("0");
+      setHourlyWaitingRate("0");
+      setPricePerStop("0");
+      setRoundTripPercent("50");
       toast({ title: "All data has been reset", variant: "success" });
     },
     onError: () => {
@@ -417,7 +426,10 @@ export default function SettingsPage() {
   const handleSavePricing = () => {
     updatePricingMutation.mutate({
       weeklyRate: parseFloat(weeklyRate) || 0,
-      hourlyRate: parseFloat(hourlyRate) || 0,
+      hourlyDrivingRate: parseFloat(hourlyDrivingRate) || 0,
+      hourlyWaitingRate: parseFloat(hourlyWaitingRate) || 0,
+      pricePerStop: parseFloat(pricePerStop) || 0,
+      roundTripPercent: parseFloat(roundTripPercent) || 50,
     });
   };
 
@@ -588,7 +600,7 @@ export default function SettingsPage() {
                 <div className="text-left">
                   <p className="font-medium">Pricing</p>
                   <p className="text-sm text-muted-foreground">
-                    ${pricing?.weeklyRate || 0}/week, ${pricing?.hourlyRate || 0}/hr
+                    ${pricing?.weeklyRate || 0}/week, ${pricing?.hourlyDrivingRate || 0}/hr driving
                   </p>
                 </div>
               </div>
@@ -1180,22 +1192,79 @@ export default function SettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="hourlyRate">Hourly Rate (One-Time Routes)</Label>
+                <Label htmlFor="hourlyDrivingRate">Hourly Driving Rate</Label>
                 <div className="relative">
                   <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
-                    id="hourlyRate"
+                    id="hourlyDrivingRate"
                     type="number"
                     step="0.01"
                     min="0"
                     className="pl-9 h-12"
-                    value={hourlyRate}
-                    onChange={(e) => setHourlyRate(e.target.value)}
+                    value={hourlyDrivingRate}
+                    onChange={(e) => setHourlyDrivingRate(e.target.value)}
                     placeholder="0.00"
-                    data-testid="input-hourly-rate"
+                    data-testid="input-hourly-driving-rate"
                   />
                 </div>
-                <p className="text-sm text-muted-foreground">Amount charged per hour for one-time routes with timer</p>
+                <p className="text-sm text-muted-foreground">Amount charged per hour while driving</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="hourlyWaitingRate">Hourly Waiting Rate</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="hourlyWaitingRate"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-9 h-12"
+                    value={hourlyWaitingRate}
+                    onChange={(e) => setHourlyWaitingRate(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="input-hourly-waiting-rate"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Amount charged per hour while waiting at stops</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="pricePerStop">Price Per Stop</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="pricePerStop"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-9 h-12"
+                    value={pricePerStop}
+                    onChange={(e) => setPricePerStop(e.target.value)}
+                    placeholder="0.00"
+                    data-testid="input-price-per-stop"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Fixed amount charged for each stop on a route</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="roundTripPercent">Round-Trip Add-on (%)</Label>
+                <div className="relative">
+                  <Input
+                    id="roundTripPercent"
+                    type="number"
+                    step="1"
+                    min="0"
+                    max="100"
+                    className="h-12"
+                    value={roundTripPercent}
+                    onChange={(e) => setRoundTripPercent(e.target.value)}
+                    placeholder="50"
+                    data-testid="input-round-trip-percent"
+                  />
+                </div>
+                <p className="text-sm text-muted-foreground">Percentage of driving cost added for round-trip return</p>
               </div>
 
               <Button 

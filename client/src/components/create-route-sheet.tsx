@@ -99,6 +99,7 @@ export function CreateRouteSheet({
   const [toAddressName, setToAddressName] = useState<string | null>(null);
   const [toAddressIcon, setToAddressIcon] = useState("other");
   const [stops, setStops] = useState<string[]>([]);
+  const [isRoundTrip, setIsRoundTrip] = useState(false);
   
   // Stops management sheet
   const [stopsSheetOpen, setStopsSheetOpen] = useState(false);
@@ -133,7 +134,7 @@ export function CreateRouteSheet({
     queryKey: ["/api/addresses"],
   });
 
-  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
     queryKey: ["/api/pricing"],
   });
 
@@ -246,6 +247,7 @@ export function CreateRouteSheet({
       setToAddressName(editingRoute.toAddressName || null);
       setToAddressIcon(editingRoute.toAddressIcon || "other");
       setStops(editingRoute.stops?.filter((s): s is string => s !== null) || []);
+      setIsRoundTrip(editingRoute.isRoundTrip || false);
       setNote(editingRoute.note || "");
       
       const matchedFrom = savedAddresses.find(a => a.address === editingRoute.fromAddress);
@@ -336,6 +338,7 @@ export function CreateRouteSheet({
     setToAddressName(null);
     setToAddressIcon("other");
     setStops([]);
+    setIsRoundTrip(false);
     setNote("");
     setDuration("");
     setPrice("");
@@ -353,10 +356,10 @@ export function CreateRouteSheet({
 
   const handleDurationChange = (newDuration: string) => {
     setDuration(newDuration);
-    if (newDuration && pricing?.hourlyRate) {
+    if (newDuration && pricing?.hourlyDrivingRate) {
       const durationMinutes = parseInt(newDuration);
       if (!isNaN(durationMinutes)) {
-        const calculatedPrice = Math.round((durationMinutes / 60) * pricing.hourlyRate * 100) / 100;
+        const calculatedPrice = Math.round((durationMinutes / 60) * pricing.hourlyDrivingRate * 100) / 100;
         setPrice(calculatedPrice.toString());
       }
     }
@@ -441,6 +444,7 @@ export function CreateRouteSheet({
       stops: stops.length > 0 ? stops : undefined,
       note,
       isOneTime: routeType === "one-time",
+      isRoundTrip,
       shareClientInfo: actualDriverId ? shareClientInfo : false,
       assignerName: actualDriverId ? assignerName : undefined,
       assignerPhone: actualDriverId ? assignerPhone : undefined,
@@ -873,9 +877,9 @@ export function CreateRouteSheet({
                         className="h-12"
                         data-testid="input-duration"
                       />
-                      {pricing?.hourlyRate && (
+                      {pricing?.hourlyDrivingRate && (
                         <p className="text-xs text-muted-foreground">
-                          Price will be calculated at ${pricing.hourlyRate}/hour
+                          Price will be calculated at ${pricing.hourlyDrivingRate}/hour
                         </p>
                       )}
                     </div>
@@ -1075,6 +1079,24 @@ export function CreateRouteSheet({
                     </div>
                   </div>
                 </div>
+
+                {/* Round-trip toggle */}
+                <div className="flex items-center justify-between px-1 py-2">
+                  <div className="flex items-center gap-2">
+                    <Repeat className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm">Round-trip</span>
+                  </div>
+                  <Switch
+                    checked={isRoundTrip}
+                    onCheckedChange={setIsRoundTrip}
+                    data-testid="switch-round-trip"
+                  />
+                </div>
+                {isRoundTrip && (
+                  <p className="text-xs text-muted-foreground px-1 -mt-1">
+                    Driver returns passenger to pickup location. Round-trip fee ({pricing?.roundTripPercent || 50}%) applies.
+                  </p>
+                )}
 
                 {/* Inline address suggestions - saved addresses first, then Google results */}
                 {focusedAddressField && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
