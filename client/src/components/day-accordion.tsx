@@ -6,27 +6,19 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
-import { RouteCard } from "./route-card";
+import { CompactRouteCard } from "./compact-route-card";
 import { format } from "date-fns";
-
-interface ContactInfo {
-  name: string;
-  phone: string;
-}
 
 interface DayAccordionProps {
   day: DayOfWeek;
   routes: Route[];
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
-  getClientColors?: (clientIds: string[] | null | undefined) => string[];
   getRouteColors?: (route: Route) => string[];
-  getRouteContactInfo?: (route: Route) => ContactInfo | null;
-  getSecondaryContactInfo?: (route: Route) => ContactInfo | null;
   dateString?: string;
 }
 
-export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, getRouteContactInfo, getSecondaryContactInfo, dateString }: DayAccordionProps) {
+export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getRouteColors, dateString }: DayAccordionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
 
@@ -59,17 +51,14 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
           </div>
         </AccordionTrigger>
         <AccordionContent>
-          <div className="space-y-3 pb-2">
+          <div className="space-y-2 pb-2">
             {routes.map((route) => (
-              <RouteCard
+              <CompactRouteCard
                 key={route.id}
                 route={route}
-                onToggleComplete={onToggleComplete}
-                onOpenActions={onOpenActions}
-                clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
-                contactInfo={getRouteContactInfo?.(route)}
-                secondaryContactInfo={getSecondaryContactInfo?.(route)}
-                showDetails={false}
+                onClick={() => onOpenActions(route)}
+                clientColors={getRouteColors?.(route) || []}
+                showCompletedStatus={true}
               />
             ))}
           </div>
