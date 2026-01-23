@@ -95,11 +95,13 @@ export function RouteActionsSheet({
   onStopTimer,
   clientColors = [],
 }: RouteActionsSheetProps) {
+  const { toast } = useToast();
   const [showDurationInput, setShowDurationInput] = useState(false);
   const [showEarlyPrompt, setShowEarlyPrompt] = useState(false);
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
+  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
 
   useEffect(() => {
     if (!route?.timerStarted || route?.timerEnded) {
@@ -392,9 +394,6 @@ export function RouteActionsSheet({
     return renderActionButtons();
   };
 
-  const { toast } = useToast();
-  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
-  
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   const isRecurring = !route.isOneTime;
   
