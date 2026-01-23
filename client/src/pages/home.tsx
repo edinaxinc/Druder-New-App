@@ -10,6 +10,7 @@ import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { AssignedRouteSheet } from "@/components/assigned-route-sheet";
 import { RouteCard } from "@/components/route-card";
+import { CompactRouteCard } from "@/components/compact-route-card";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend, cn, formatTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
@@ -525,60 +526,15 @@ export default function Home() {
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
                   {driverRoutes.map((route) => (
-                    <div 
-                      key={route.id} 
-                      className="p-3 bg-muted/50 rounded-lg hover-elevate active-elevate-2 cursor-pointer"
+                    <CompactRouteCard
+                      key={route.id}
+                      route={route}
                       onClick={() => {
                         setSelectedAssignedRoute(route);
                         setAssignedRouteSheetOpen(true);
                       }}
-                      data-testid={`compact-route-${route.id}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-                          <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-2 py-0.5 text-xs">
-                            <Clock className="h-3 w-3" />
-                            {formatTime(route.pickupTime)}
-                          </Badge>
-                          {route.scheduledDate && (
-                            <Badge variant="secondary" className="text-xs px-2 py-0.5">
-                              {new Date(route.scheduledDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                            </Badge>
-                          )}
-                          {!route.isOneTime && (
-                            <Badge variant="default" className="flex items-center gap-1 text-xs px-2 py-0.5">
-                              <Repeat className="h-3 w-3" />
-                              Recurring
-                            </Badge>
-                          )}
-                        </div>
-                        {route.assignmentStatus === "pending" ? (
-                          <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 text-xs shrink-0">
-                            Pending
-                          </Badge>
-                        ) : route.assignmentStatus === "accepted" ? (
-                          <Badge variant="outline" className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/30 text-xs shrink-0">
-                            Accepted
-                          </Badge>
-                        ) : route.assignmentStatus === "rejected" ? (
-                          <Badge variant="outline" className="bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 text-xs shrink-0">
-                            Rejected
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-xs shrink-0">
-                            Assigned
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground truncate mt-2">
-                        {route.fromAddressName || route.fromAddress} → {route.toAddressName || route.toAddress}
-                      </p>
-                      {route.clientNames && route.clientNames.length > 0 && (
-                        <p className="text-xs text-muted-foreground/70 mt-1">
-                          {route.clientNames.join(", ")}
-                        </p>
-                      )}
-                    </div>
+                      showAssignmentStatus={true}
+                    />
                   ))}
                 </div>
               )}
@@ -764,21 +720,19 @@ export default function Home() {
 
       {/* Routes for selected date */}
       {selectedDate && (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {selectedDateRoutes.length === 0 ? (
             <Card className="p-6 text-center">
               <p className="text-muted-foreground">No routes scheduled for this day</p>
             </Card>
           ) : (
             selectedDateRoutes.map((route) => (
-              <RouteCard
+              <CompactRouteCard
                 key={route.id}
                 route={route}
-                onToggleComplete={() => handleToggleComplete(route)}
-                onOpenActions={() => handleOpenActions(route)}
+                onClick={() => handleOpenActions(route)}
                 clientColors={getRouteColors(route)}
-                contactInfo={getRouteContactInfo(route)}
-                secondaryContactInfo={getSecondaryContactInfo(route)}
+                showCompletedStatus={true}
               />
             ))
           )}
@@ -948,8 +902,6 @@ export default function Home() {
                   }}
                   onOpenActions={handleOpenActions}
                   getRouteColors={getRouteColors}
-                  getRouteContactInfo={getRouteContactInfo}
-                  getSecondaryContactInfo={getSecondaryContactInfo}
                 />
               )}
 
@@ -986,8 +938,6 @@ export default function Home() {
                           }}
                           onOpenActions={handleOpenActions}
                           getRouteColors={getRouteColors}
-                          getRouteContactInfo={getRouteContactInfo}
-                          getSecondaryContactInfo={getSecondaryContactInfo}
                         />
                       </div>
                     );

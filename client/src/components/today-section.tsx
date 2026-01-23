@@ -1,27 +1,19 @@
 import { Route } from "@shared/schema";
-import { RouteCard } from "./route-card";
+import { CompactRouteCard } from "./compact-route-card";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Calendar, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 
-interface ContactInfo {
-  name: string;
-  phone: string;
-}
-
 interface TodaySectionProps {
   routes: Route[];
   onToggleComplete: (id: string) => void;
   onOpenActions: (route: Route) => void;
-  getClientColors?: (clientIds: string[] | null | undefined) => string[];
   getRouteColors?: (route: Route) => string[];
-  getRouteContactInfo?: (route: Route) => ContactInfo | null;
-  getSecondaryContactInfo?: (route: Route) => ContactInfo | null;
   dateString?: string;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getClientColors, getRouteColors, getRouteContactInfo, getSecondaryContactInfo, dateString }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getRouteColors, dateString }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
@@ -62,17 +54,14 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getClien
           </p>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2">
           {routes.map((route) => (
-            <RouteCard
+            <CompactRouteCard
               key={route.id}
               route={route}
-              onToggleComplete={onToggleComplete}
-              onOpenActions={onOpenActions}
-              clientColors={getRouteColors?.(route) || getClientColors?.(route.clientIds) || []}
-              contactInfo={getRouteContactInfo?.(route)}
-              secondaryContactInfo={getSecondaryContactInfo?.(route)}
-              showDetails={false}
+              onClick={() => onOpenActions(route)}
+              clientColors={getRouteColors?.(route) || []}
+              showCompletedStatus={true}
             />
           ))}
         </div>
