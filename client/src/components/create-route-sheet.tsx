@@ -1018,17 +1018,6 @@ export function CreateRouteSheet({
                         </div>
                       </div>
 
-                      {/* Add Stops Button */}
-                      <button
-                        type="button"
-                        className="flex items-center py-2 pr-4 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
-                        onClick={handleOpenStopsSheet}
-                        data-testid="button-add-stops"
-                      >
-                        <Plus className="h-3 w-3 mr-2" />
-                        {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
-                      </button>
-
                       {/* Display stops if any */}
                       {stops.length > 0 && (
                         <div className="border-b">
@@ -1040,9 +1029,9 @@ export function CreateRouteSheet({
                         </div>
                       )}
 
-                      {/* Drop-off Input */}
+                      {/* Drop-off Input with (+) button on right */}
                       <div 
-                        className={`flex-1 flex items-center py-3 pr-4 transition-colors ${
+                        className={`flex items-center py-3 pr-2 transition-colors ${
                           focusedAddressField === "to" ? "bg-muted/50" : ""
                         }`}
                       >
@@ -1070,6 +1059,15 @@ export function CreateRouteSheet({
                             />
                           )}
                         </div>
+                        {/* Add stop (+) button - Lyft style */}
+                        <button
+                          type="button"
+                          className="shrink-0 ml-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
+                          onClick={handleOpenStopsSheet}
+                          data-testid="button-add-stops"
+                        >
+                          <Plus className="h-4 w-4 text-muted-foreground" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1413,17 +1411,6 @@ export function CreateRouteSheet({
                           </div>
                         </div>
 
-                        {/* Add Stops Button */}
-                        <button
-                          type="button"
-                          className="flex items-center py-2 pr-4 text-sm text-primary hover:bg-muted/30 transition-colors border-b"
-                          onClick={handleOpenStopsSheet}
-                          data-testid="button-add-stops"
-                        >
-                          <Plus className="h-3 w-3 mr-2" />
-                          {stops.length > 0 ? `${stops.length} stop${stops.length > 1 ? 's' : ''}` : 'Add stops'}
-                        </button>
-
                         {/* Display stops if any */}
                         {stops.length > 0 && (
                           <div className="border-b">
@@ -1435,9 +1422,9 @@ export function CreateRouteSheet({
                           </div>
                         )}
 
-                        {/* Drop-off Input */}
+                        {/* Drop-off Input with (+) button on right */}
                         <div 
-                          className={`flex-1 flex items-center py-3 pr-4 transition-colors ${
+                          className={`flex items-center py-3 pr-2 transition-colors ${
                             focusedAddressField === "to" ? "bg-muted/50" : ""
                           }`}
                         >
@@ -1465,6 +1452,15 @@ export function CreateRouteSheet({
                               />
                             )}
                           </div>
+                          {/* Add stop (+) button - Lyft style */}
+                          <button
+                            type="button"
+                            className="shrink-0 ml-2 w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
+                            onClick={handleOpenStopsSheet}
+                            data-testid="button-add-stops"
+                          >
+                            <Plus className="h-4 w-4 text-muted-foreground" />
+                          </button>
                         </div>
                       </div>
                     </div>
