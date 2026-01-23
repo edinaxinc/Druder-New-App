@@ -70,7 +70,7 @@ export default function Home() {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       setEditSheetOpen(false);
       setSelectedRoute(null);
-      toast({ title: "Route updated successfully" });
+      toast({ title: "Route updated successfully", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to update route", variant: "destructive" });
@@ -109,7 +109,7 @@ export default function Home() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      toast({ title: "Route deleted" });
+      toast({ title: "Route deleted", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to delete route", variant: "destructive" });
@@ -123,7 +123,7 @@ export default function Home() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      toast({ title: "Timer started" });
+      toast({ title: "Timer started", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to start timer", variant: "destructive" });
@@ -137,7 +137,7 @@ export default function Home() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      toast({ title: "Timer stopped - price calculated" });
+      toast({ title: "Timer stopped - price calculated", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to stop timer", variant: "destructive" });
@@ -151,7 +151,7 @@ export default function Home() {
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      toast({ title: status === "accepted" ? "Route accepted" : "Route rejected" });
+      toast({ title: status === "accepted" ? "Route accepted" : "Route rejected", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to update route status", variant: "destructive" });
@@ -352,7 +352,7 @@ export default function Home() {
         shareClientInfo: route.shareClientInfo || false,
       }
     });
-    toast({ title: "Driver unassigned from route" });
+    toast({ title: "Driver unassigned from route", variant: "success" });
   };
 
   const handleReassignRoute = (routeId: string, newDriverId: string, newDriverName: string) => {
@@ -382,7 +382,7 @@ export default function Home() {
         shareClientInfo: route.shareClientInfo || false,
       }
     });
-    toast({ title: `Route reassigned to ${newDriverName}` });
+    toast({ title: `Route reassigned to ${newDriverName}`, variant: "success" });
   };
 
   const hasNoRoutes = routes.length === 0;

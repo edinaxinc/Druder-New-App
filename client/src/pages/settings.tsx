@@ -156,7 +156,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       setClientsView("list");
       resetClientForm();
-      toast({ title: "Client added successfully" });
+      toast({ title: "Client added successfully", variant: "success" });
     },
   });
 
@@ -169,7 +169,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       setClientsView("list");
       resetClientForm();
-      toast({ title: "Client updated successfully" });
+      toast({ title: "Client updated successfully", variant: "success" });
     },
   });
 
@@ -179,7 +179,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
-      toast({ title: "Client deleted" });
+      toast({ title: "Client deleted", variant: "success" });
     },
   });
 
@@ -192,7 +192,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
       setDriversView("list");
       resetDriverForm();
-      toast({ title: "Driver added successfully" });
+      toast({ title: "Driver added successfully", variant: "success" });
     },
   });
 
@@ -205,7 +205,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
       setDriversView("list");
       resetDriverForm();
-      toast({ title: "Driver updated successfully" });
+      toast({ title: "Driver updated successfully", variant: "success" });
     },
   });
 
@@ -215,7 +215,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      toast({ title: "Driver deleted" });
+      toast({ title: "Driver deleted", variant: "success" });
     },
   });
 
@@ -228,7 +228,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
       setAddressesView("list");
       resetAddressForm();
-      toast({ title: "Address added successfully" });
+      toast({ title: "Address added successfully", variant: "success" });
     },
   });
 
@@ -241,7 +241,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
       setAddressesView("list");
       resetAddressForm();
-      toast({ title: "Address updated successfully" });
+      toast({ title: "Address updated successfully", variant: "success" });
     },
   });
 
@@ -251,7 +251,7 @@ export default function SettingsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
-      toast({ title: "Address deleted" });
+      toast({ title: "Address deleted", variant: "success" });
     },
   });
 
@@ -263,7 +263,7 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
       setPricingSheetOpen(false);
-      toast({ title: "Pricing updated successfully" });
+      toast({ title: "Pricing updated successfully", variant: "success" });
     },
   });
 
@@ -275,7 +275,7 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoice-branding"] });
       setBrandingSheetOpen(false);
-      toast({ title: "Invoice branding updated successfully" });
+      toast({ title: "Invoice branding updated successfully", variant: "success" });
     },
   });
 
@@ -287,7 +287,7 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
       setProfileSheetOpen(false);
-      toast({ title: "Profile updated successfully" });
+      toast({ title: "Profile updated successfully", variant: "success" });
     },
   });
 
@@ -304,7 +304,7 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/addresses"] });
       setWeeklyRate("0");
       setHourlyRate("0");
-      toast({ title: "All data has been reset" });
+      toast({ title: "All data has been reset", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to reset data", variant: "destructive" });
