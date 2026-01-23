@@ -972,7 +972,7 @@ export function CreateRouteSheet({
             {step === 2 && !isEditingHistory && !isEditingRoute && (
               <div className="space-y-4 pb-8">
                 {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
-                <div className="border rounded-xl bg-card overflow-hidden">
+                <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
                   <div className="flex">
                     {/* Left column: indicators with connecting line */}
                     <div className="flex flex-col items-center py-3 pl-4 pr-2">
@@ -992,13 +992,13 @@ export function CreateRouteSheet({
                           focusedAddressField === "from" ? "bg-muted/50" : ""
                         }`}
                       >
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 pl-1">
                           {fromAddressName && focusedAddressField !== "from" ? (
                             <div 
                               onClick={() => setFocusedAddressField("from")}
                               className="cursor-pointer"
                             >
-                              <p className="text-base font-semibold truncate">{fromAddressName}</p>
+                              <p className="text-sm font-bold text-foreground truncate">{fromAddressName}</p>
                               <p className="text-xs text-muted-foreground truncate">{fromAddress}</p>
                             </div>
                           ) : (
@@ -1011,7 +1011,7 @@ export function CreateRouteSheet({
                                 setAddressSearchValue(fromAddressName || fromAddress);
                               }}
                               placeholder="Pickup location"
-                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                               data-testid="input-from-address"
                             />
                           )}
@@ -1022,7 +1022,7 @@ export function CreateRouteSheet({
                       {stops.length > 0 && (
                         <div className="border-b">
                           {stops.map((stop, idx) => (
-                            <div key={idx} className="flex items-center py-2 pr-4 text-sm">
+                            <div key={idx} className="flex items-center py-2 pr-4 pl-1 text-sm">
                               <span className="truncate text-muted-foreground">{stop}</span>
                             </div>
                           ))}
@@ -1035,13 +1035,13 @@ export function CreateRouteSheet({
                           focusedAddressField === "to" ? "bg-muted/50" : ""
                         }`}
                       >
-                        <div className="flex-1 min-w-0">
+                        <div className="flex-1 min-w-0 pl-1">
                           {toAddressName && focusedAddressField !== "to" ? (
                             <div 
                               onClick={() => setFocusedAddressField("to")}
                               className="cursor-pointer"
                             >
-                              <p className="text-base font-semibold truncate">{toAddressName}</p>
+                              <p className="text-sm font-bold text-foreground truncate">{toAddressName}</p>
                               <p className="text-xs text-muted-foreground truncate">{toAddress}</p>
                             </div>
                           ) : (
@@ -1054,7 +1054,7 @@ export function CreateRouteSheet({
                                 setAddressSearchValue(toAddressName || toAddress);
                               }}
                               placeholder="Drop-off location"
-                              className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                              className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                               data-testid="input-to-address"
                             />
                           )}
@@ -1368,7 +1368,7 @@ export function CreateRouteSheet({
                   </Label>
                   
                   {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
-                  <div className="border rounded-xl bg-card overflow-hidden">
+                  <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
                     <div className="flex">
                       {/* Left column: indicators with connecting line */}
                       <div className="flex flex-col items-center py-3 pl-4 pr-2">
@@ -1388,13 +1388,13 @@ export function CreateRouteSheet({
                             focusedAddressField === "from" ? "bg-muted/50" : ""
                           }`}
                         >
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 pl-1">
                             {fromAddressName && focusedAddressField !== "from" ? (
                               <div 
                                 onClick={() => setFocusedAddressField("from")}
                                 className="cursor-pointer"
                               >
-                                <p className="text-base font-semibold truncate">{fromAddressName}</p>
+                                <p className="text-sm font-bold text-foreground truncate">{fromAddressName}</p>
                                 <p className="text-xs text-muted-foreground truncate">{fromAddress}</p>
                               </div>
                             ) : (
@@ -1407,7 +1407,7 @@ export function CreateRouteSheet({
                                   setAddressSearchValue(fromAddressName || fromAddress);
                                 }}
                                 placeholder="Pickup location"
-                                className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                                className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                                 data-testid="input-from-address"
                               />
                             )}
@@ -1418,7 +1418,7 @@ export function CreateRouteSheet({
                         {stops.length > 0 && (
                           <div className="border-b">
                             {stops.map((stop, idx) => (
-                              <div key={idx} className="flex items-center py-2 pr-4 text-sm">
+                              <div key={idx} className="flex items-center py-2 pr-4 pl-1 text-sm">
                                 <span className="truncate text-muted-foreground">{stop}</span>
                               </div>
                             ))}
@@ -1431,13 +1431,13 @@ export function CreateRouteSheet({
                             focusedAddressField === "to" ? "bg-muted/50" : ""
                           }`}
                         >
-                          <div className="flex-1 min-w-0">
+                          <div className="flex-1 min-w-0 pl-1">
                             {toAddressName && focusedAddressField !== "to" ? (
                               <div 
                                 onClick={() => setFocusedAddressField("to")}
                                 className="cursor-pointer"
                               >
-                                <p className="text-base font-semibold truncate">{toAddressName}</p>
+                                <p className="text-sm font-bold text-foreground truncate">{toAddressName}</p>
                                 <p className="text-xs text-muted-foreground truncate">{toAddress}</p>
                               </div>
                             ) : (
@@ -1450,7 +1450,7 @@ export function CreateRouteSheet({
                                   setAddressSearchValue(toAddressName || toAddress);
                                 }}
                                 placeholder="Drop-off location"
-                                className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
+                                className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
                                 data-testid="input-to-address"
                               />
                             )}
