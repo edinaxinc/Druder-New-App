@@ -8,11 +8,33 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square, AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { RouteCard } from "./route-card";
+import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square, AlertTriangle, MapPin, Navigation, Phone, Copy, StickyNote, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Octagon, Car, Timer } from "lucide-react";
+import { cn, formatTime } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+
+function getAddressIcon(iconId: string | null | undefined) {
+  const iconClass = "h-5 w-5 text-primary shrink-0";
+  switch (iconId) {
+    case "home": return <Home className={iconClass} />;
+    case "school": return <School className={iconClass} />;
+    case "synagogue": return <Church className={iconClass} />;
+    case "restaurant": return <UtensilsCrossed className={iconClass} />;
+    case "store": return <Store className={iconClass} />;
+    case "office": return <Building2 className={iconClass} />;
+    case "park": return <Trees className={iconClass} />;
+    case "hospital": return <Hospital className={iconClass} />;
+    case "other":
+    default: return <MapPin className={iconClass} />;
+  }
+}
+
+function openGoogleMaps(address: string) {
+  const encodedAddress = encodeURIComponent(address);
+  window.open(`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`, '_blank');
+}
 
 interface RouteActionsSheetProps {
   route: Route | null;
@@ -167,33 +189,6 @@ export function RouteActionsSheet({
     <div className="space-y-2">
       {route.isOneTime && onStartTimer && onStopTimer && (
         <>
-          {isTimerRunning && (
-            <div className="bg-primary/10 rounded-lg p-3 mb-2 text-center">
-              <div className="flex items-center justify-center gap-2 text-primary">
-                <Clock className="h-4 w-4 animate-pulse" />
-                <span className="text-sm font-medium">Timer Running</span>
-              </div>
-              <div className="text-xl font-bold text-primary" data-testid="text-timer-duration">
-                {currentDuration}
-              </div>
-            </div>
-          )}
-          
-          {hasTimerCompleted && route.price !== null && (
-            <div className="bg-green-500/10 rounded-lg p-3 mb-2 text-center">
-              <div className="flex items-center justify-center gap-2 text-green-600">
-                <Check className="h-4 w-4" />
-                <span className="text-sm font-medium">Timer Completed</span>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Duration: {formatDuration(route.timerStarted, route.timerEnded)}
-              </div>
-              <div className="text-lg font-bold text-green-600" data-testid="text-timer-price">
-                ${route.price.toFixed(2)}
-              </div>
-            </div>
-          )}
-
           {!isTimerRunning && !route.isCompleted && !hasTimerCompleted && (
             <Button
               variant="default"
@@ -397,51 +392,254 @@ export function RouteActionsSheet({
     return renderActionButtons();
   };
 
+  const { toast } = useToast();
+  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
+  
+  const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+  const isRecurring = !route.isOneTime;
+  
+  const handleCopyPhone = (phone: string, contactId: string) => {
+    navigator.clipboard.writeText(phone);
+    setCopiedPhone(contactId);
+    toast({ title: "Phone number copied", variant: "success" });
+    setTimeout(() => setCopiedPhone(null), 2000);
+  };
+
   return (
     <Sheet open={open} onOpenChange={handleClose}>
       <SheetContent 
         side="bottom" 
-        className={cn(
-          "rounded-t-xl flex flex-col",
-          isTimerRunning ? "h-[95vh]" : "h-[85vh]"
-        )}
+        className="rounded-t-xl h-[90vh] flex flex-col"
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">{route.clientNames && route.clientNames.length > 0 ? `${route.clientNames.join(", ")}'s Route` : "Route Details"}</SheetTitle>
+          <SheetTitle className="text-lg">{displayNames}'s Route</SheetTitle>
         </SheetHeader>
         
-        {isTimerRunning ? (
-          <div className="flex-1 overflow-y-auto scrollbar-hide pb-4">
-            <RouteCard
-              route={route}
-              onToggleComplete={() => {}}
-              onOpenActions={() => {}}
-              clientColors={clientColors}
-              showDetails={true}
-            />
-            
-            <Separator className="my-4" />
-            
-            {renderContent()}
-          </div>
-        ) : (
-          <>
-            <div className="flex-1 overflow-y-auto scrollbar-hide mb-4">
-              <RouteCard
-                route={route}
-                onToggleComplete={() => {}}
-                onOpenActions={() => {}}
-                clientColors={clientColors}
-                showDetails={true}
-              />
+        <div className="flex-1 overflow-y-auto scrollbar-hide pb-4 space-y-6">
+          {/* Status Section */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
+                <Clock className="h-3.5 w-3.5" />
+                {formatTime(route.pickupTime)}
+              </Badge>
+              {isRecurring && (
+                <Badge variant="default" className="flex items-center gap-1 font-semibold px-3 py-1">
+                  <Repeat className="h-3.5 w-3.5" />
+                  Recurring
+                </Badge>
+              )}
+              {route.isRoundTrip && (
+                <Badge variant="secondary" className="flex items-center gap-1 font-semibold px-3 py-1">
+                  <Car className="h-3.5 w-3.5" />
+                  Round-trip
+                </Badge>
+              )}
+              {route.isCompleted && (
+                <Badge variant="outline" className="flex items-center gap-1 text-green-600 border-green-600 font-semibold px-3 py-1">
+                  <Check className="h-3.5 w-3.5" />
+                  Completed
+                </Badge>
+              )}
+              {route.isDisabled && (
+                <Badge variant="outline" className="flex items-center gap-1 text-amber-600 border-amber-600 font-semibold px-3 py-1">
+                  <Ban className="h-3.5 w-3.5" />
+                  Disabled
+                </Badge>
+              )}
             </div>
+          </section>
 
-            <div className="shrink-0 space-y-2 pb-4">
-              {renderContent()}
+          <Separator />
+          
+          {/* Route Details Section */}
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Route</h3>
+            <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
+              {/* From */}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+                  {getAddressIcon(route.fromAddressIcon)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">From</span>
+                  {route.fromAddressName ? (
+                    <>
+                      <p className={cn("font-semibold text-base truncate", route.isCompleted && "line-through text-muted-foreground")}>
+                        {route.fromAddressName}
+                      </p>
+                      <p className={cn("text-xs text-muted-foreground truncate", route.isCompleted && "line-through")}>
+                        {route.fromAddress}
+                      </p>
+                    </>
+                  ) : (
+                    <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
+                      {route.fromAddress}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="shrink-0"
+                  onClick={() => openGoogleMaps(route.fromAddress)}
+                  data-testid="button-maps-from"
+                >
+                  <Navigation className="h-4 w-4 text-primary" />
+                </Button>
+              </div>
+
+              {/* Stops */}
+              {route.stops && route.stops.length > 0 && (
+                <>
+                  <div className="border-t border-border/50" />
+                  {route.stops.filter((s): s is string => !!s).map((stop, index) => (
+                    <div key={index} className="flex items-center gap-3">
+                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/10 dark:bg-amber-500/20">
+                        <Octagon className="h-5 w-5 text-amber-500 shrink-0" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wide">Stop {index + 1}</span>
+                        <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
+                          {stop}
+                        </p>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="shrink-0"
+                        onClick={() => openGoogleMaps(stop)}
+                        data-testid={`button-maps-stop-${index}`}
+                      >
+                        <Navigation className="h-4 w-4 text-primary" />
+                      </Button>
+                    </div>
+                  ))}
+                </>
+              )}
+              
+              <div className="border-t border-border/50" />
+              
+              {/* To */}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
+                  {getAddressIcon(route.toAddressIcon)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">To</span>
+                  {route.toAddressName ? (
+                    <>
+                      <p className={cn("font-semibold text-base truncate", route.isCompleted && "line-through text-muted-foreground")}>
+                        {route.toAddressName}
+                      </p>
+                      <p className={cn("text-xs text-muted-foreground truncate", route.isCompleted && "line-through")}>
+                        {route.toAddress}
+                      </p>
+                    </>
+                  ) : (
+                    <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
+                      {route.toAddress}
+                    </p>
+                  )}
+                </div>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="shrink-0"
+                  onClick={() => openGoogleMaps(route.toAddress)}
+                  data-testid="button-maps-to"
+                >
+                  <Navigation className="h-4 w-4 text-primary" />
+                </Button>
+              </div>
+
+              {/* Round-trip return indicator */}
+              {route.isRoundTrip && (
+                <>
+                  <div className="border-t border-border/50" />
+                  <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-500/10 dark:bg-blue-500/20">
+                      <Car className="h-5 w-5 text-blue-500 shrink-0" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <span className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Return</span>
+                      <p className="font-medium text-muted-foreground">Back to pickup location</p>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
-          </>
-        )}
+          </section>
+
+          {/* Note Section */}
+          {route.note && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Note</h3>
+                <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
+                  <StickyNote className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className={cn("text-sm", route.isCompleted && "line-through text-muted-foreground")}>
+                    {route.note}
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+
+          {/* Timer Section */}
+          {route.isOneTime && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Timer</h3>
+                
+                {isTimerRunning && (
+                  <div className="bg-primary/10 rounded-lg p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-primary">
+                      <Clock className="h-5 w-5 animate-pulse" />
+                      <span className="text-sm font-medium">Timer Running</span>
+                    </div>
+                    <div className="text-2xl font-bold text-primary mt-1" data-testid="text-timer-duration">
+                      {currentDuration}
+                    </div>
+                  </div>
+                )}
+                
+                {hasTimerCompleted && route.price !== null && (
+                  <div className="bg-green-500/10 rounded-lg p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-green-600">
+                      <Check className="h-5 w-5" />
+                      <span className="text-sm font-medium">Timer Completed</span>
+                    </div>
+                    <div className="text-xs text-muted-foreground mt-1">
+                      Duration: {formatDuration(route.timerStarted, route.timerEnded)}
+                    </div>
+                    <div className="text-2xl font-bold text-green-600 mt-1" data-testid="text-timer-price">
+                      ${route.price.toFixed(2)}
+                    </div>
+                  </div>
+                )}
+                
+                {!isTimerRunning && !hasTimerCompleted && (
+                  <div className="bg-muted/50 rounded-lg p-4 text-center">
+                    <Timer className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">Timer not started</p>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          <Separator />
+
+          {/* Actions Section */}
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Actions</h3>
+            {renderContent()}
+          </section>
+        </div>
       </SheetContent>
     </Sheet>
   );

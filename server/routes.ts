@@ -114,7 +114,7 @@ export async function registerRoutes(
   app.get("/api/pricing", async (req, res) => {
     try {
       const pricing = await storage.getPricingSettings();
-      res.json(pricing || { weeklyRate: 0, hourlyRate: 0 });
+      res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pricing settings" });
     }

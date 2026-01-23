@@ -274,12 +274,19 @@ export class DatabaseStorage implements IStorage {
         stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: true,
+        isRoundTrip: insertRoute.isRoundTrip || false,
         isCompleted: true,
         isDisabled: false,
         weekNumber: getWeekNumber(),
         price: insertRoute.price || null,
         timerStarted: null,
         timerEnded: null,
+        timerState: "idle",
+        drivingStartTime: null,
+        waitingStartTime: null,
+        totalDrivingSeconds: 0,
+        totalWaitingSeconds: 0,
+        currentStopIndex: 0,
         assignmentStatus: null,
         shareClientInfo: false,
         assignerName: null,
@@ -379,8 +386,8 @@ export class DatabaseStorage implements IStorage {
     } else if (durationMinutes !== undefined && route.isOneTime) {
       duration = durationMinutes;
       const pricing = await this.getPricingSettings();
-      const hourlyRate = pricing?.hourlyRate || 0;
-      price = Math.round((durationMinutes / 60) * hourlyRate * 100) / 100;
+      const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
+      price = Math.round((durationMinutes / 60) * hourlyDrivingRate * 100) / 100;
     }
     
     if (newCompleted) {
@@ -449,12 +456,12 @@ export class DatabaseStorage implements IStorage {
     
     const timerEnded = new Date();
     const pricing = await this.getPricingSettings();
-    const hourlyRate = pricing?.hourlyRate || 0;
+    const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
     
     const timerStartedDate = new Date(route.timerStarted);
     const durationMs = timerEnded.getTime() - timerStartedDate.getTime();
     const durationHours = durationMs / 1000 / 60 / 60;
-    const price = Math.round(durationHours * hourlyRate * 100) / 100;
+    const price = Math.round(durationHours * hourlyDrivingRate * 100) / 100;
     
     const [updatedRoute] = await db
       .update(routes)
