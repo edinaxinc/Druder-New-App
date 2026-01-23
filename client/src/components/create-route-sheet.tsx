@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useGooglePlaces, PlacePrediction } from "@/hooks/use-google-places";
 import {
   Sheet,
   SheetContent,
@@ -135,6 +136,91 @@ export function CreateRouteSheet({
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyRate: number }>({
     queryKey: ["/api/pricing"],
   });
+
+  // Google Places autocomplete
+  const { predictions: googlePredictions, search: searchGooglePlaces, clearPredictions, isReady: googleReady } = useGooglePlaces();
+
+  // Track current search value for filtering saved addresses
+  const [addressSearchValue, setAddressSearchValue] = useState("");
+
+  // Filter saved addresses based on search input
+  const filteredSavedAddresses = useMemo(() => {
+    if (!addressSearchValue.trim()) {
+      return savedAddresses;
+    }
+    const searchLower = addressSearchValue.toLowerCase();
+    return savedAddresses.filter(
+      (addr) =>
+        addr.name.toLowerCase().includes(searchLower) ||
+        addr.address.toLowerCase().includes(searchLower)
+    );
+  }, [savedAddresses, addressSearchValue]);
+
+  // Handle address input change - search both saved and Google
+  const handleAddressInputChange = (value: string, field: "from" | "to") => {
+    setAddressSearchValue(value);
+    if (field === "from") {
+      setFromAddress(value);
+      setFromAddressId("manual");
+      setFromAddressName(null);
+      setFromAddressIcon("other");
+    } else {
+      setToAddress(value);
+      setToAddressId("manual");
+      setToAddressName(null);
+      setToAddressIcon("other");
+    }
+    // Search Google Places when user types (after 2+ characters)
+    if (value.trim().length >= 2 && googleReady) {
+      searchGooglePlaces(value);
+    } else {
+      clearPredictions();
+    }
+  };
+
+  // Handle selecting a Google Places suggestion
+  const handleSelectGooglePlace = (prediction: PlacePrediction, field: "from" | "to") => {
+    if (field === "from") {
+      setFromAddressId("google");
+      setFromAddress(prediction.fullText);
+      setFromAddressName(prediction.mainText);
+      setFromAddressIcon("other");
+    } else {
+      setToAddressId("google");
+      setToAddress(prediction.fullText);
+      setToAddressName(prediction.mainText);
+      setToAddressIcon("other");
+    }
+    setFocusedAddressField(null);
+    setAddressSearchValue("");
+    clearPredictions();
+  };
+
+  // Handle selecting a saved address
+  const handleSelectSavedAddress = (addr: Address, field: "from" | "to") => {
+    if (field === "from") {
+      setFromAddressId(addr.id);
+      setFromAddress(addr.address);
+      setFromAddressName(addr.name);
+      setFromAddressIcon(addr.icon);
+    } else {
+      setToAddressId(addr.id);
+      setToAddress(addr.address);
+      setToAddressName(addr.name);
+      setToAddressIcon(addr.icon);
+    }
+    setFocusedAddressField(null);
+    setAddressSearchValue("");
+    clearPredictions();
+  };
+
+  // Clear search state when focus changes
+  useEffect(() => {
+    if (!focusedAddressField) {
+      setAddressSearchValue("");
+      clearPredictions();
+    }
+  }, [focusedAddressField, clearPredictions]);
 
   // Populate form when editing an existing route
   useEffect(() => {
@@ -456,12 +542,56 @@ export function CreateRouteSheet({
     }
   };
 
-  // Update stop value (manual typing clears name)
+  // Track stop search value for Google Places
+  const [stopSearchValue, setStopSearchValue] = useState("");
+
+  // Update stop value (manual typing clears name) and search Google
   const handleStopChange = (index: number, value: string) => {
     const newStops = [...tempStops];
     newStops[index] = { name: null, address: value };
     setTempStops(newStops);
+    setStopSearchValue(value);
+    
+    // Search Google Places when user types (after 2+ characters)
+    if (value.trim().length >= 2 && googleReady) {
+      searchGooglePlaces(value);
+    } else {
+      clearPredictions();
+    }
   };
+
+  // Handle selecting a Google Places suggestion for a stop
+  const handleSelectStopGooglePlace = (prediction: PlacePrediction) => {
+    if (focusedStopIndex !== null) {
+      const newStops = [...tempStops];
+      newStops[focusedStopIndex] = { name: prediction.mainText, address: prediction.fullText };
+      setTempStops(newStops);
+      setFocusedStopIndex(null);
+      setStopSearchValue("");
+      clearPredictions();
+    }
+  };
+
+  // Filter saved addresses for stop search
+  const filteredStopAddresses = useMemo(() => {
+    if (!stopSearchValue.trim()) {
+      return savedAddresses;
+    }
+    const searchLower = stopSearchValue.toLowerCase();
+    return savedAddresses.filter(
+      (addr) =>
+        addr.name.toLowerCase().includes(searchLower) ||
+        addr.address.toLowerCase().includes(searchLower)
+    );
+  }, [savedAddresses, stopSearchValue]);
+
+  // Clear stop search when focus changes
+  useEffect(() => {
+    if (focusedStopIndex === null) {
+      setStopSearchValue("");
+      clearPredictions();
+    }
+  }, [focusedStopIndex, clearPredictions]);
 
   // Remove stop
   const handleRemoveStop = (index: number) => {
@@ -874,14 +1004,12 @@ export function CreateRouteSheet({
                           ) : (
                             <input
                               type="text"
-                              value={fromAddressName || fromAddress}
-                              onChange={(e) => {
-                                setFromAddress(e.target.value);
-                                setFromAddressId("manual");
-                                setFromAddressName(null);
-                                setFromAddressIcon("other");
+                              value={focusedAddressField === "from" ? addressSearchValue : (fromAddressName || fromAddress)}
+                              onChange={(e) => handleAddressInputChange(e.target.value, "from")}
+                              onFocus={() => {
+                                setFocusedAddressField("from");
+                                setAddressSearchValue(fromAddressName || fromAddress);
                               }}
-                              onFocus={() => setFocusedAddressField("from")}
                               placeholder="Pickup location"
                               className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
                               data-testid="input-from-address"
@@ -930,14 +1058,12 @@ export function CreateRouteSheet({
                           ) : (
                             <input
                               type="text"
-                              value={toAddressName || toAddress}
-                              onChange={(e) => {
-                                setToAddress(e.target.value);
-                                setToAddressId("manual");
-                                setToAddressName(null);
-                                setToAddressIcon("other");
+                              value={focusedAddressField === "to" ? addressSearchValue : (toAddressName || toAddress)}
+                              onChange={(e) => handleAddressInputChange(e.target.value, "to")}
+                              onFocus={() => {
+                                setFocusedAddressField("to");
+                                setAddressSearchValue(toAddressName || toAddress);
                               }}
-                              onFocus={() => setFocusedAddressField("to")}
                               placeholder="Drop-off location"
                               className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
                               data-testid="input-to-address"
@@ -949,42 +1075,60 @@ export function CreateRouteSheet({
                   </div>
                 </div>
 
-                {/* Inline saved address suggestions */}
-                {focusedAddressField && savedAddresses.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground px-1">Saved locations</p>
-                    <div className="space-y-1">
-                      {savedAddresses.map((addr) => (
-                        <button
-                          key={addr.id}
-                          type="button"
-                          className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                          onClick={() => {
-                            if (focusedAddressField === "from") {
-                              setFromAddressId(addr.id);
-                              setFromAddress(addr.address);
-                              setFromAddressName(addr.name);
-                              setFromAddressIcon(addr.icon);
-                            } else {
-                              setToAddressId(addr.id);
-                              setToAddress(addr.address);
-                              setToAddressName(addr.name);
-                              setToAddressIcon(addr.icon);
-                            }
-                            setFocusedAddressField(null);
-                          }}
-                          data-testid={`suggestion-${addr.id}`}
-                        >
-                          <div className="shrink-0">
-                            {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground")}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm">{addr.name}</p>
-                            <p className="text-xs text-muted-foreground truncate">{addr.address}</p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
+                {/* Inline address suggestions - saved addresses first, then Google results */}
+                {focusedAddressField && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
+                  <div className="space-y-3">
+                    {/* Saved addresses section */}
+                    {filteredSavedAddresses.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground px-1">Saved locations</p>
+                        <div className="space-y-1">
+                          {filteredSavedAddresses.map((addr) => (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                              onClick={() => handleSelectSavedAddress(addr, focusedAddressField)}
+                              data-testid={`suggestion-${addr.id}`}
+                            >
+                              <div className="shrink-0">
+                                {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground")}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-sm">{addr.name}</p>
+                                <p className="text-xs text-muted-foreground truncate">{addr.address}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Google Places suggestions */}
+                    {googlePredictions.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground px-1">Suggestions</p>
+                        <div className="space-y-1">
+                          {googlePredictions.map((prediction) => (
+                            <button
+                              key={prediction.placeId}
+                              type="button"
+                              className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                              onClick={() => handleSelectGooglePlace(prediction, focusedAddressField)}
+                              data-testid={`google-suggestion-${prediction.placeId}`}
+                            >
+                              <div className="shrink-0">
+                                <MapPin className="h-5 w-5 text-muted-foreground" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-sm">{prediction.mainText}</p>
+                                <p className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1255,14 +1399,12 @@ export function CreateRouteSheet({
                             ) : (
                               <input
                                 type="text"
-                                value={fromAddressName || fromAddress}
-                                onChange={(e) => {
-                                  setFromAddress(e.target.value);
-                                  setFromAddressId("manual");
-                                  setFromAddressName(null);
-                                  setFromAddressIcon("other");
+                                value={focusedAddressField === "from" ? addressSearchValue : (fromAddressName || fromAddress)}
+                                onChange={(e) => handleAddressInputChange(e.target.value, "from")}
+                                onFocus={() => {
+                                  setFocusedAddressField("from");
+                                  setAddressSearchValue(fromAddressName || fromAddress);
                                 }}
-                                onFocus={() => setFocusedAddressField("from")}
                                 placeholder="Pickup location"
                                 className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
                                 data-testid="input-from-address"
@@ -1311,14 +1453,12 @@ export function CreateRouteSheet({
                             ) : (
                               <input
                                 type="text"
-                                value={toAddressName || toAddress}
-                                onChange={(e) => {
-                                  setToAddress(e.target.value);
-                                  setToAddressId("manual");
-                                  setToAddressName(null);
-                                  setToAddressIcon("other");
+                                value={focusedAddressField === "to" ? addressSearchValue : (toAddressName || toAddress)}
+                                onChange={(e) => handleAddressInputChange(e.target.value, "to")}
+                                onFocus={() => {
+                                  setFocusedAddressField("to");
+                                  setAddressSearchValue(toAddressName || toAddress);
                                 }}
-                                onFocus={() => setFocusedAddressField("to")}
                                 placeholder="Drop-off location"
                                 className="w-full bg-transparent border-none outline-none text-base placeholder:text-muted-foreground"
                                 data-testid="input-to-address"
@@ -1330,42 +1470,60 @@ export function CreateRouteSheet({
                     </div>
                   </div>
 
-                  {/* Inline saved address suggestions */}
-                  {focusedAddressField && savedAddresses.length > 0 && (
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground px-1">Saved locations</p>
-                      <div className="space-y-1">
-                        {savedAddresses.map((addr) => (
-                          <button
-                            key={addr.id}
-                            type="button"
-                            className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                            onClick={() => {
-                              if (focusedAddressField === "from") {
-                                setFromAddressId(addr.id);
-                                setFromAddress(addr.address);
-                                setFromAddressName(addr.name);
-                                setFromAddressIcon(addr.icon);
-                              } else {
-                                setToAddressId(addr.id);
-                                setToAddress(addr.address);
-                                setToAddressName(addr.name);
-                                setToAddressIcon(addr.icon);
-                              }
-                              setFocusedAddressField(null);
-                            }}
-                            data-testid={`suggestion-${addr.id}`}
-                          >
-                            <div className="shrink-0">
-                              {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground")}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-medium text-sm">{addr.name}</p>
-                              <p className="text-xs text-muted-foreground truncate">{addr.address}</p>
-                            </div>
-                          </button>
-                        ))}
-                      </div>
+                  {/* Inline address suggestions - saved addresses first, then Google results */}
+                  {focusedAddressField && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
+                    <div className="space-y-3">
+                      {/* Saved addresses section */}
+                      {filteredSavedAddresses.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground px-1">Saved locations</p>
+                          <div className="space-y-1">
+                            {filteredSavedAddresses.map((addr) => (
+                              <button
+                                key={addr.id}
+                                type="button"
+                                className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                                onClick={() => handleSelectSavedAddress(addr, focusedAddressField)}
+                                data-testid={`suggestion-${addr.id}`}
+                              >
+                                <div className="shrink-0">
+                                  {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground")}
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-sm">{addr.name}</p>
+                                  <p className="text-xs text-muted-foreground truncate">{addr.address}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Google Places suggestions */}
+                      {googlePredictions.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-xs text-muted-foreground px-1">Suggestions</p>
+                          <div className="space-y-1">
+                            {googlePredictions.map((prediction) => (
+                              <button
+                                key={prediction.placeId}
+                                type="button"
+                                className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                                onClick={() => handleSelectGooglePlace(prediction, focusedAddressField)}
+                                data-testid={`google-suggestion-${prediction.placeId}`}
+                              >
+                                <div className="shrink-0">
+                                  <MapPin className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-sm">{prediction.mainText}</p>
+                                  <p className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</p>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1489,27 +1647,56 @@ export function CreateRouteSheet({
                   </Button>
                 )}
 
-                {/* Saved address suggestions */}
-                {savedAddresses.length > 0 && (
-                  <div className="space-y-1 pt-2">
-                    <p className="text-xs text-muted-foreground px-1">Saved locations</p>
-                    <div className="space-y-1">
-                      {savedAddresses.map((addr) => (
-                        <button
-                          key={addr.id}
-                          type="button"
-                          className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                          onClick={() => handleSelectStopAddress(addr)}
-                          data-testid={`button-select-stop-address-${addr.id}`}
-                        >
-                          {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground shrink-0")}
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium truncate">{addr.name}</p>
-                            <p className="text-sm text-muted-foreground truncate">{addr.address}</p>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
+                {/* Address suggestions - saved first, then Google */}
+                {(filteredStopAddresses.length > 0 || googlePredictions.length > 0) && (
+                  <div className="space-y-3 pt-2">
+                    {/* Saved address suggestions */}
+                    {filteredStopAddresses.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground px-1">Saved locations</p>
+                        <div className="space-y-1">
+                          {filteredStopAddresses.map((addr) => (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                              onClick={() => handleSelectStopAddress(addr)}
+                              data-testid={`button-select-stop-address-${addr.id}`}
+                            >
+                              {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground shrink-0")}
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold truncate">{addr.name}</p>
+                                <p className="text-sm text-muted-foreground truncate">{addr.address}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Google Places suggestions */}
+                    {googlePredictions.length > 0 && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground px-1">Suggestions</p>
+                        <div className="space-y-1">
+                          {googlePredictions.map((prediction) => (
+                            <button
+                              key={prediction.placeId}
+                              type="button"
+                              className="w-full flex items-center gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
+                              onClick={() => handleSelectStopGooglePlace(prediction)}
+                              data-testid={`google-stop-suggestion-${prediction.placeId}`}
+                            >
+                              <MapPin className="h-5 w-5 text-muted-foreground shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold truncate">{prediction.mainText}</p>
+                                <p className="text-sm text-muted-foreground truncate">{prediction.secondaryText}</p>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
