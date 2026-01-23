@@ -2,7 +2,7 @@ import { Route, Client } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
-import { MapPin, Clock, MoreVertical, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Phone, StickyNote, Navigation, Copy, Check } from "lucide-react";
+import { MapPin, Clock, MoreVertical, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Phone, StickyNote, Navigation, Copy, Check, Octagon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -169,7 +169,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
             <Button
               size="icon"
               variant="ghost"
-              className="shrink-0 h-8 w-8"
+              className="shrink-0"
               onClick={(e) => openGoogleMaps(route.fromAddress, e)}
               data-testid={`button-maps-from-${route.id}`}
             >
@@ -177,6 +177,39 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
             </Button>
           )}
         </div>
+        
+        {/* Stops section */}
+        {route.stops && route.stops.length > 0 && (
+          <>
+            <div className="border-t border-border/50" />
+            {route.stops.filter((s): s is string => !!s).map((stop, index) => (
+              <div key={index} className="flex items-center gap-3">
+                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/10 dark:bg-amber-500/20">
+                  <Octagon className="h-5 w-5 text-amber-500 shrink-0" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wide">Stop {index + 1}</span>
+                  </div>
+                  <p className={cn("font-medium truncate", isCompleted && "line-through text-muted-foreground")}>
+                    {stop}
+                  </p>
+                </div>
+                {showDetails && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="shrink-0"
+                    onClick={(e) => openGoogleMaps(stop, e)}
+                    data-testid={`button-maps-stop-${index}-${route.id}`}
+                  >
+                    <Navigation className="h-4 w-4 text-primary" />
+                  </Button>
+                )}
+              </div>
+            ))}
+          </>
+        )}
         
         <div className="border-t border-border/50" />
         
@@ -207,7 +240,7 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
             <Button
               size="icon"
               variant="ghost"
-              className="shrink-0 h-8 w-8"
+              className="shrink-0"
               onClick={(e) => openGoogleMaps(route.toAddress, e)}
               data-testid={`button-maps-to-${route.id}`}
             >

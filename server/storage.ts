@@ -271,6 +271,7 @@ export class DatabaseStorage implements IStorage {
         toAddress: insertRoute.toAddress,
         toAddressName: insertRoute.toAddressName || null,
         toAddressIcon: insertRoute.toAddressIcon || "other",
+        stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: true,
         isCompleted: true,
@@ -280,6 +281,10 @@ export class DatabaseStorage implements IStorage {
         timerStarted: null,
         timerEnded: null,
         assignmentStatus: null,
+        shareClientInfo: false,
+        assignerName: null,
+        assignerPhone: null,
+        assignerClientId: null,
       };
     }
     
@@ -300,6 +305,7 @@ export class DatabaseStorage implements IStorage {
         toAddress: insertRoute.toAddress,
         toAddressName: insertRoute.toAddressName || null,
         toAddressIcon: insertRoute.toAddressIcon || "other",
+        stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
         isCompleted: false,
@@ -333,6 +339,7 @@ export class DatabaseStorage implements IStorage {
         toAddress: insertRoute.toAddress,
         toAddressName: insertRoute.toAddressName || null,
         toAddressIcon: insertRoute.toAddressIcon || "other",
+        stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
         price: insertRoute.price || null,
