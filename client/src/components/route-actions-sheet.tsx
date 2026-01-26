@@ -306,41 +306,30 @@ export function RouteActionsSheet({
         Edit Route
       </Button>
 
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-start h-12 text-base",
-          route.isCompleted && "bg-muted"
-        )}
-        onClick={handleMarkComplete}
-        disabled={route.isDisabled}
-        data-testid="button-mark-complete"
-      >
-        <Check className="h-5 w-5 mr-3" />
-        {route.isCompleted ? "Mark as Incomplete" : "Mark as Complete"}
-      </Button>
-
-      <Button
-        variant="ghost"
-        className={cn(
-          "w-full justify-start h-12 text-base",
-          route.isDisabled && "bg-muted"
-        )}
-        onClick={() => handleAction(() => onDisable(route.id))}
-        data-testid="button-disable"
-      >
-        {route.isDisabled ? (
-          <>
-            <X className="h-5 w-5 mr-3" />
-            Enable Route
-          </>
-        ) : (
-          <>
-            <Ban className="h-5 w-5 mr-3" />
-            Disable Route
-          </>
-        )}
-      </Button>
+      {/* Disable Route - only for recurring routes */}
+      {!route.isOneTime && (
+        <Button
+          variant="ghost"
+          className={cn(
+            "w-full justify-start h-12 text-base",
+            route.isDisabled && "bg-muted"
+          )}
+          onClick={() => handleAction(() => onDisable(route.id))}
+          data-testid="button-disable"
+        >
+          {route.isDisabled ? (
+            <>
+              <X className="h-5 w-5 mr-3" />
+              Enable Route
+            </>
+          ) : (
+            <>
+              <Ban className="h-5 w-5 mr-3" />
+              Disable Route
+            </>
+          )}
+        </Button>
+      )}
 
       <Button
         variant="ghost"
