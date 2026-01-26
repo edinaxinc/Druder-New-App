@@ -533,10 +533,13 @@ export class DatabaseStorage implements IStorage {
     const additionalWaitingSeconds = Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
     const newTotalWaitingSeconds = (route.totalWaitingSeconds || 0) + additionalWaitingSeconds;
     
+    // Set to "driving_return" for round-trip routes (return leg), "driving" for others
+    const newTimerState = route.isRoundTrip ? "driving_return" : "driving";
+    
     const [updatedRoute] = await db
       .update(routes)
       .set({ 
-        timerState: "driving",
+        timerState: newTimerState,
         drivingStartTime: now,
         waitingStartTime: null,
         totalWaitingSeconds: newTotalWaitingSeconds,
@@ -560,8 +563,8 @@ export class DatabaseStorage implements IStorage {
     let finalDrivingSeconds = route.totalDrivingSeconds || 0;
     let finalWaitingSeconds = route.totalWaitingSeconds || 0;
     
-    // If currently driving, accumulate remaining driving time
-    if (route.timerState === "driving" && route.drivingStartTime) {
+    // If currently driving (first leg or return leg), accumulate remaining driving time
+    if ((route.timerState === "driving" || route.timerState === "driving_return") && route.drivingStartTime) {
       const drivingStartDate = new Date(route.drivingStartTime);
       finalDrivingSeconds += Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
     }
