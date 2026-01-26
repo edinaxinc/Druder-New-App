@@ -217,7 +217,7 @@ export function RouteActionsSheet({
 
   const renderActionButtons = () => (
     <div className="space-y-2">
-      {/* Multi-state timer buttons for one-time routes */}
+      {/* Multi-state timer buttons for ONE-TIME routes */}
       {route.isOneTime && onStartDriving && onCompleteRoute && (
         <>
           {/* ONE-WAY: Start Driving → Complete Ride */}
@@ -245,7 +245,7 @@ export function RouteActionsSheet({
             </Button>
           )}
 
-          {/* ROUND-TRIP: Start → In Route → Arrived → Resume → Complete */}
+          {/* ROUND-TRIP: Start → Arrived → Resume → Complete */}
           {route.isRoundTrip && route.timerState === "idle" && !route.isCompleted && (
             <Button
               variant="default"
@@ -288,6 +288,35 @@ export function RouteActionsSheet({
               className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
               onClick={() => onCompleteRoute(route.id)}
               data-testid="button-complete-route"
+            >
+              <Check className="h-5 w-5 mr-3" />
+              Complete Route
+            </Button>
+          )}
+        </>
+      )}
+
+      {/* Timer buttons for RECURRING routes - Start Route → Complete Route */}
+      {!route.isOneTime && onStartDriving && onCompleteRoute && (
+        <>
+          {(!route.timerState || route.timerState === "idle") && !route.isCompleted && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
+              onClick={() => onStartDriving(route.id)}
+              data-testid="button-start-route"
+            >
+              <Play className="h-5 w-5 mr-3" />
+              Start Route
+            </Button>
+          )}
+
+          {route.timerState === "driving" && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
+              onClick={() => onCompleteRoute(route.id)}
+              data-testid="button-complete-route-recurring"
             >
               <Check className="h-5 w-5 mr-3" />
               Complete Route
