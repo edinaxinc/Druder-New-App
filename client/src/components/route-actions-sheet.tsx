@@ -716,12 +716,12 @@ export function RouteActionsSheet({
                       <Check className="h-5 w-5" />
                       <span className="text-sm font-medium">Route Completed</span>
                     </div>
-                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-muted-foreground">
+                    <div className="flex items-center justify-center gap-4 mt-2 text-xs text-muted-foreground">
                       {route.totalDrivingSeconds !== null && route.totalDrivingSeconds > 0 && (
-                        <div>Driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s</div>
+                        <span>Driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s</span>
                       )}
                       {route.totalWaitingSeconds !== null && route.totalWaitingSeconds > 0 && (
-                        <div>Waiting: {Math.floor(route.totalWaitingSeconds / 60)}m {route.totalWaitingSeconds % 60}s</div>
+                        <span>Waiting: {Math.floor(route.totalWaitingSeconds / 60)}m {route.totalWaitingSeconds % 60}s</span>
                       )}
                     </div>
                     <div className="text-2xl font-bold text-blue-600 mt-2" data-testid="text-timer-price">
