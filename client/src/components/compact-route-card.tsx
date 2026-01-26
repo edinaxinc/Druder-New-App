@@ -1,7 +1,7 @@
 import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
-import { Clock, Repeat, Check, X } from "lucide-react";
+import { Clock, Repeat, Check, X, RotateCcw } from "lucide-react";
 
 /**
  * Extracts city/area name from a full address
@@ -144,6 +144,13 @@ export function CompactRouteCard({
           {isRecurring && (
             <Badge variant="default" className="flex items-center gap-1 text-xs px-2 py-0.5">
               <Repeat className="h-3 w-3" />
+            </Badge>
+          )}
+          
+          {/* Round-trip badge */}
+          {route.isRoundTrip && (
+            <Badge variant="secondary" className="flex items-center gap-1 text-xs px-2 py-0.5">
+              <RotateCcw className="h-3 w-3" />
             </Badge>
           )}
         </div>
