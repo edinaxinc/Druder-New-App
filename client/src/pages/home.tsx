@@ -150,8 +150,9 @@ export default function Home() {
       const res = await apiRequest("PATCH", `/api/routes/${id}/start-driving`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setSelectedRoute(data);
       toast({ title: "Started driving", variant: "success" });
     },
     onError: () => {
@@ -164,8 +165,9 @@ export default function Home() {
       const res = await apiRequest("PATCH", `/api/routes/${id}/arrived`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setSelectedRoute(data);
       toast({ title: "Arrived at location - waiting timer started", variant: "success" });
     },
     onError: () => {
@@ -178,8 +180,9 @@ export default function Home() {
       const res = await apiRequest("PATCH", `/api/routes/${id}/resume-driving`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setSelectedRoute(data);
       toast({ title: "Resumed driving", variant: "success" });
     },
     onError: () => {
@@ -192,8 +195,9 @@ export default function Home() {
       const res = await apiRequest("PATCH", `/api/routes/${id}/complete-route`);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      setSelectedRoute(data);
       toast({ title: "Route completed - price calculated!", variant: "success" });
     },
     onError: () => {
