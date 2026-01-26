@@ -46,6 +46,10 @@ interface RouteActionsSheetProps {
   onEdit: (route: Route) => void;
   onStartTimer?: (id: string) => void;
   onStopTimer?: (id: string) => void;
+  onStartDriving?: (id: string) => void;
+  onArrived?: (id: string) => void;
+  onResumeDriving?: (id: string) => void;
+  onCompleteRoute?: (id: string) => void;
   clientColors?: string[];
 }
 
@@ -93,6 +97,10 @@ export function RouteActionsSheet({
   onEdit,
   onStartTimer,
   onStopTimer,
+  onStartDriving,
+  onArrived,
+  onResumeDriving,
+  onCompleteRoute,
   clientColors = [],
 }: RouteActionsSheetProps) {
   const { toast } = useToast();
@@ -104,6 +112,26 @@ export function RouteActionsSheet({
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
 
   useEffect(() => {
+    // Handle multi-state timer - use drivingStartTime or waitingStartTime based on state
+    if (route?.timerState === "driving" && route?.drivingStartTime) {
+      const updateDuration = () => {
+        setCurrentDuration(formatDuration(new Date(route.drivingStartTime!), null));
+      };
+      updateDuration();
+      const interval = setInterval(updateDuration, 1000);
+      return () => clearInterval(interval);
+    }
+    
+    if (route?.timerState === "waiting" && route?.waitingStartTime) {
+      const updateDuration = () => {
+        setCurrentDuration(formatDuration(new Date(route.waitingStartTime!), null));
+      };
+      updateDuration();
+      const interval = setInterval(updateDuration, 1000);
+      return () => clearInterval(interval);
+    }
+    
+    // Handle legacy timer (uses timerStarted/timerEnded)
     if (!route?.timerStarted || route?.timerEnded) {
       setCurrentDuration("");
       return;
@@ -116,7 +144,7 @@ export function RouteActionsSheet({
     updateDuration();
     const interval = setInterval(updateDuration, 1000);
     return () => clearInterval(interval);
-  }, [route?.timerStarted, route?.timerEnded]);
+  }, [route?.timerStarted, route?.timerEnded, route?.timerState, route?.drivingStartTime, route?.waitingStartTime]);
 
   const handleAction = (action: () => void) => {
     action();
@@ -189,29 +217,80 @@ export function RouteActionsSheet({
 
   const renderActionButtons = () => (
     <div className="space-y-2">
-      {route.isOneTime && onStartTimer && onStopTimer && (
+      {/* Multi-state timer buttons for one-time routes */}
+      {route.isOneTime && onStartDriving && onCompleteRoute && (
         <>
-          {!isTimerRunning && !route.isCompleted && !hasTimerCompleted && (
+          {/* ONE-WAY: Start Driving → Complete Ride */}
+          {!route.isRoundTrip && route.timerState === "idle" && !route.isCompleted && (
             <Button
               variant="default"
               className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
-              onClick={() => handleAction(() => onStartTimer(route.id))}
-              data-testid="button-start-timer"
+              onClick={() => onStartDriving(route.id)}
+              data-testid="button-start-driving"
             >
               <Play className="h-5 w-5 mr-3" />
-              Start Timer
+              Start Driving
             </Button>
           )}
 
-          {isTimerRunning && (
+          {!route.isRoundTrip && route.timerState === "driving" && (
             <Button
               variant="default"
-              className="w-full justify-start h-12 text-base bg-red-600 hover:bg-red-700"
-              onClick={() => handleAction(() => onStopTimer(route.id))}
-              data-testid="button-stop-timer"
+              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
+              onClick={() => onCompleteRoute(route.id)}
+              data-testid="button-complete-ride"
             >
-              <Square className="h-5 w-5 mr-3" />
-              Stop Timer
+              <Check className="h-5 w-5 mr-3" />
+              Complete Ride
+            </Button>
+          )}
+
+          {/* ROUND-TRIP: Start → In Route → Arrived → Resume → Complete */}
+          {route.isRoundTrip && route.timerState === "idle" && !route.isCompleted && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
+              onClick={() => onStartDriving(route.id)}
+              data-testid="button-start"
+            >
+              <Play className="h-5 w-5 mr-3" />
+              Start
+            </Button>
+          )}
+
+          {route.isRoundTrip && route.timerState === "driving" && onArrived && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-amber-500 hover:bg-amber-600"
+              onClick={() => onArrived(route.id)}
+              data-testid="button-arrived"
+            >
+              <MapPin className="h-5 w-5 mr-3" />
+              Arrived at Location
+            </Button>
+          )}
+
+          {route.isRoundTrip && route.timerState === "waiting" && onResumeDriving && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
+              onClick={() => onResumeDriving(route.id)}
+              data-testid="button-resume-driving"
+            >
+              <Car className="h-5 w-5 mr-3" />
+              Resume Driving
+            </Button>
+          )}
+
+          {route.isRoundTrip && route.timerState === "driving" && (
+            <Button
+              variant="default"
+              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
+              onClick={() => onCompleteRoute(route.id)}
+              data-testid="button-complete-route"
+            >
+              <Check className="h-5 w-5 mr-3" />
+              Complete Route
             </Button>
           )}
         </>
@@ -594,7 +673,65 @@ export function RouteActionsSheet({
               <section className="space-y-3">
                 <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Timer</h3>
                 
-                {isTimerRunning && (
+                {/* Multi-state timer display */}
+                {route.timerState === "driving" && (
+                  <div className="bg-green-500/10 rounded-lg p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-green-600">
+                      <Car className="h-5 w-5 animate-pulse" />
+                      <span className="text-sm font-medium">
+                        {route.isRoundTrip ? "In Route - Driving" : "Driving"}
+                      </span>
+                    </div>
+                    <div className="text-2xl font-bold text-green-600 mt-1" data-testid="text-driving-duration">
+                      {currentDuration}
+                    </div>
+                    {route.totalDrivingSeconds && route.totalDrivingSeconds > 0 && (
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Previous driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {route.timerState === "waiting" && (
+                  <div className="bg-amber-500/10 rounded-lg p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-amber-600">
+                      <Clock className="h-5 w-5 animate-pulse" />
+                      <span className="text-sm font-medium">Waiting at Location</span>
+                    </div>
+                    <div className="text-2xl font-bold text-amber-600 mt-1" data-testid="text-waiting-duration">
+                      {currentDuration}
+                    </div>
+                    {route.totalDrivingSeconds && route.totalDrivingSeconds > 0 && (
+                      <div className="text-xs text-muted-foreground mt-1">
+                        Driving time: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {route.timerState === "completed" && route.price !== null && (
+                  <div className="bg-blue-500/10 rounded-lg p-4 text-center">
+                    <div className="flex items-center justify-center gap-2 text-blue-600">
+                      <Check className="h-5 w-5" />
+                      <span className="text-sm font-medium">Route Completed</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mt-2 text-xs text-muted-foreground">
+                      {route.totalDrivingSeconds !== null && route.totalDrivingSeconds > 0 && (
+                        <div>Driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s</div>
+                      )}
+                      {route.totalWaitingSeconds !== null && route.totalWaitingSeconds > 0 && (
+                        <div>Waiting: {Math.floor(route.totalWaitingSeconds / 60)}m {route.totalWaitingSeconds % 60}s</div>
+                      )}
+                    </div>
+                    <div className="text-2xl font-bold text-blue-600 mt-2" data-testid="text-timer-price">
+                      ${route.price.toFixed(2)}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Legacy timer display for backwards compatibility */}
+                {!route.timerState && isTimerRunning && (
                   <div className="bg-primary/10 rounded-lg p-4 text-center">
                     <div className="flex items-center justify-center gap-2 text-primary">
                       <Clock className="h-5 w-5 animate-pulse" />
@@ -606,7 +743,7 @@ export function RouteActionsSheet({
                   </div>
                 )}
                 
-                {hasTimerCompleted && route.price !== null && (
+                {!route.timerState && hasTimerCompleted && route.price !== null && (
                   <div className="bg-green-500/10 rounded-lg p-4 text-center">
                     <div className="flex items-center justify-center gap-2 text-green-600">
                       <Check className="h-5 w-5" />
@@ -621,7 +758,7 @@ export function RouteActionsSheet({
                   </div>
                 )}
                 
-                {!isTimerRunning && !hasTimerCompleted && (
+                {(route.timerState === "idle" || (!route.timerState && !isTimerRunning && !hasTimerCompleted)) && (
                   <div className="bg-muted/50 rounded-lg p-4 text-center">
                     <Timer className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                     <p className="text-sm text-muted-foreground">Timer not started</p>

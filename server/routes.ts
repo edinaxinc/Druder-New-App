@@ -238,6 +238,55 @@ export async function registerRoutes(
     }
   });
 
+  // Multi-state timer endpoints
+  app.patch("/api/routes/:id/start-driving", async (req, res) => {
+    try {
+      const route = await storage.startDriving(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to start driving" });
+    }
+  });
+
+  app.patch("/api/routes/:id/arrived", async (req, res) => {
+    try {
+      const route = await storage.arrivedAtLocation(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found or not in driving state" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to record arrival" });
+    }
+  });
+
+  app.patch("/api/routes/:id/resume-driving", async (req, res) => {
+    try {
+      const route = await storage.resumeDriving(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found or not in waiting state" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to resume driving" });
+    }
+  });
+
+  app.patch("/api/routes/:id/complete-route", async (req, res) => {
+    try {
+      const route = await storage.completeRoute(req.params.id);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(route);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to complete route" });
+    }
+  });
+
   app.delete("/api/routes/:id", async (req, res) => {
     try {
       const deleted = await storage.deleteRoute(req.params.id);
