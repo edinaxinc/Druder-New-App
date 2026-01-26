@@ -144,6 +144,63 @@ export default function Home() {
     },
   });
 
+  // Multi-state timer mutations
+  const startDrivingMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/start-driving`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Started driving", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to start driving", variant: "destructive" });
+    },
+  });
+
+  const arrivedMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/arrived`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Arrived at location - waiting timer started", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to record arrival", variant: "destructive" });
+    },
+  });
+
+  const resumeDrivingMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/resume-driving`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Resumed driving", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to resume driving", variant: "destructive" });
+    },
+  });
+
+  const completeRouteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/complete-route`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      toast({ title: "Route completed - price calculated!", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to complete route", variant: "destructive" });
+    },
+  });
+
   const updateAssignmentStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: "accepted" | "rejected" }) => {
       const res = await apiRequest("PATCH", `/api/routes/${id}/assignment-status`, { status });
@@ -970,6 +1027,10 @@ export default function Home() {
         onEdit={handleEdit}
         onStartTimer={(id) => startTimerMutation.mutate(id)}
         onStopTimer={(id) => stopTimerMutation.mutate(id)}
+        onStartDriving={(id) => startDrivingMutation.mutate(id)}
+        onArrived={(id) => arrivedMutation.mutate(id)}
+        onResumeDriving={(id) => resumeDrivingMutation.mutate(id)}
+        onCompleteRoute={(id) => completeRouteMutation.mutate(id)}
         clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
       />
 

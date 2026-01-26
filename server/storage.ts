@@ -49,6 +49,12 @@ export interface IStorage {
   stopRouteTimer(id: string): Promise<Route | undefined>;
   updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected"): Promise<Route | undefined>;
   
+  // Multi-state timer methods
+  startDriving(id: string): Promise<Route | undefined>;
+  arrivedAtLocation(id: string): Promise<Route | undefined>;
+  resumeDriving(id: string): Promise<Route | undefined>;
+  completeRoute(id: string): Promise<Route | undefined>;
+  
   getRideHistory(): Promise<RideHistory[]>;
   getRideHistoryById(id: string): Promise<RideHistory | undefined>;
   createRideHistory(ride: InsertRideHistory): Promise<RideHistory>;
@@ -466,6 +472,137 @@ export class DatabaseStorage implements IStorage {
     const [updatedRoute] = await db
       .update(routes)
       .set({ timerEnded, price })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+
+  // Multi-state timer methods
+  async startDriving(id: string): Promise<Route | undefined> {
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route) return undefined;
+    
+    const now = new Date();
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ 
+        timerState: "driving",
+        drivingStartTime: now,
+        timerStarted: now,
+        timerEnded: null,
+        price: null,
+        totalDrivingSeconds: 0,
+        totalWaitingSeconds: 0,
+        currentStopIndex: 0,
+      })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+
+  async arrivedAtLocation(id: string): Promise<Route | undefined> {
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route || route.timerState !== "driving" || !route.drivingStartTime) return undefined;
+    
+    const now = new Date();
+    const drivingStartDate = new Date(route.drivingStartTime);
+    const additionalDrivingSeconds = Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
+    const newTotalDrivingSeconds = (route.totalDrivingSeconds || 0) + additionalDrivingSeconds;
+    const newStopIndex = (route.currentStopIndex || 0) + 1;
+    
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ 
+        timerState: "waiting",
+        waitingStartTime: now,
+        drivingStartTime: null,
+        totalDrivingSeconds: newTotalDrivingSeconds,
+        currentStopIndex: newStopIndex,
+      })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+
+  async resumeDriving(id: string): Promise<Route | undefined> {
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route || route.timerState !== "waiting" || !route.waitingStartTime) return undefined;
+    
+    const now = new Date();
+    const waitingStartDate = new Date(route.waitingStartTime);
+    const additionalWaitingSeconds = Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
+    const newTotalWaitingSeconds = (route.totalWaitingSeconds || 0) + additionalWaitingSeconds;
+    
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ 
+        timerState: "driving",
+        drivingStartTime: now,
+        waitingStartTime: null,
+        totalWaitingSeconds: newTotalWaitingSeconds,
+      })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+
+  async completeRoute(id: string): Promise<Route | undefined> {
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route) return undefined;
+    
+    const now = new Date();
+    const pricing = await this.getPricingSettings();
+    const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
+    const hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
+    const pricePerStop = pricing?.pricePerStop || 0;
+    const roundTripPercent = pricing?.roundTripPercent || 50;
+    
+    let finalDrivingSeconds = route.totalDrivingSeconds || 0;
+    let finalWaitingSeconds = route.totalWaitingSeconds || 0;
+    
+    // If currently driving, accumulate remaining driving time
+    if (route.timerState === "driving" && route.drivingStartTime) {
+      const drivingStartDate = new Date(route.drivingStartTime);
+      finalDrivingSeconds += Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
+    }
+    
+    // If currently waiting, accumulate remaining waiting time
+    if (route.timerState === "waiting" && route.waitingStartTime) {
+      const waitingStartDate = new Date(route.waitingStartTime);
+      finalWaitingSeconds += Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
+    }
+    
+    const drivingHours = finalDrivingSeconds / 3600;
+    const waitingHours = finalWaitingSeconds / 3600;
+    const stopCount = route.stops?.filter(s => s)?.length || 0;
+    
+    let price: number;
+    
+    if (route.isRoundTrip) {
+      // Round-trip: driving × (1 + bonus%) + waiting × rate + stops × price
+      price = (drivingHours * hourlyDrivingRate * (1 + roundTripPercent / 100)) +
+              (waitingHours * hourlyWaitingRate) +
+              (stopCount * pricePerStop);
+    } else {
+      // One-way: driving × 2 × rate + stops × price (driver needs to return)
+      price = (drivingHours * 2 * hourlyDrivingRate) +
+              (stopCount * pricePerStop);
+    }
+    
+    price = Math.round(price * 100) / 100;
+    
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ 
+        timerState: "completed",
+        timerEnded: now,
+        drivingStartTime: null,
+        waitingStartTime: null,
+        totalDrivingSeconds: finalDrivingSeconds,
+        totalWaitingSeconds: finalWaitingSeconds,
+        price,
+        isCompleted: true,
+      })
       .where(eq(routes.id, id))
       .returning();
     return updatedRoute;
