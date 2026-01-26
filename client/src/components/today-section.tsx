@@ -23,6 +23,24 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
     return format(new Date(year, month - 1, dayNum), "MMM d, yyyy");
   })() : null;
 
+  // Sort routes: upcoming (by pickup time) first, then completed (by completion time)
+  const upcomingRoutes = routes
+    .filter(r => !r.isCompleted)
+    .sort((a, b) => {
+      const timeA = a.pickupTime || "23:59";
+      const timeB = b.pickupTime || "23:59";
+      return timeA.localeCompare(timeB);
+    });
+
+  // Sort completed routes by completion time (timerEnded), most recently completed first
+  const completedRoutes = routes
+    .filter(r => r.isCompleted)
+    .sort((a, b) => {
+      const timeA = a.timerEnded ? new Date(a.timerEnded).getTime() : 0;
+      const timeB = b.timerEnded ? new Date(b.timerEnded).getTime() : 0;
+      return timeB - timeA; // Most recent first
+    });
+
   return (
     <section className="mb-6">
       <div className="flex items-center justify-between mb-4">
@@ -55,7 +73,31 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
         </Card>
       ) : (
         <div className="space-y-2">
-          {routes.map((route) => (
+          {/* Upcoming routes sorted by pickup time */}
+          {upcomingRoutes.map((route) => (
+            <CompactRouteCard
+              key={route.id}
+              route={route}
+              onClick={() => onOpenActions(route)}
+              clientColors={getRouteColors?.(route) || []}
+              showCompletedStatus={true}
+            />
+          ))}
+
+          {/* Divider for completed routes */}
+          {completedRoutes.length > 0 && upcomingRoutes.length > 0 && (
+            <div className="flex items-center gap-3 py-3">
+              <div className="flex-1 h-px bg-border" />
+              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide flex items-center gap-1.5">
+                <CheckCircle className="h-3.5 w-3.5" />
+                Today's Completed
+              </span>
+              <div className="flex-1 h-px bg-border" />
+            </div>
+          )}
+
+          {/* Completed routes */}
+          {completedRoutes.map((route) => (
             <CompactRouteCard
               key={route.id}
               route={route}
