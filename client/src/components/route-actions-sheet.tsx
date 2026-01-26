@@ -113,7 +113,7 @@ export function RouteActionsSheet({
 
   useEffect(() => {
     // Handle multi-state timer - use drivingStartTime or waitingStartTime based on state
-    if (route?.timerState === "driving" && route?.drivingStartTime) {
+    if ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) {
       const updateDuration = () => {
         setCurrentDuration(formatDuration(new Date(route.drivingStartTime!), null));
       };
@@ -258,6 +258,7 @@ export function RouteActionsSheet({
             </Button>
           )}
 
+          {/* First leg: driving to destination - show "Arrived at Location" */}
           {route.isRoundTrip && route.timerState === "driving" && onArrived && (
             <Button
               variant="default"
@@ -270,6 +271,7 @@ export function RouteActionsSheet({
             </Button>
           )}
 
+          {/* Waiting at destination - show "Resume Driving" */}
           {route.isRoundTrip && route.timerState === "waiting" && onResumeDriving && (
             <Button
               variant="default"
@@ -282,7 +284,8 @@ export function RouteActionsSheet({
             </Button>
           )}
 
-          {route.isRoundTrip && route.timerState === "driving" && (
+          {/* Return leg: driving back - show "Complete Route" */}
+          {route.isRoundTrip && route.timerState === "driving_return" && (
             <Button
               variant="default"
               className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
