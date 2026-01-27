@@ -127,7 +127,6 @@ export function CreateRouteSheet({
   const [historyDrivingSeconds, setHistoryDrivingSeconds] = useState(0);
   const [historyWaitingSeconds, setHistoryWaitingSeconds] = useState(0);
   const [historyStopsCount, setHistoryStopsCount] = useState(0);
-  const [historyIsRoundTrip, setHistoryIsRoundTrip] = useState(false);
   const [priceOverride, setPriceOverride] = useState(false);
 
   const { data: clients = [] } = useQuery<Client[]>({
@@ -324,7 +323,7 @@ export function CreateRouteSheet({
         setHistoryWaitingSeconds(0);
       }
       setHistoryStopsCount(editingRide.stopsCount || 0);
-      setHistoryIsRoundTrip(editingRide.isRoundTrip || false);
+      setIsRoundTrip(editingRide.isRoundTrip || false);
       // Price override is opt-in, not default - user must explicitly choose to override
       setPriceOverride(false);
     }
@@ -373,11 +372,11 @@ export function CreateRouteSheet({
     setHistoryDrivingSeconds(0);
     setHistoryWaitingSeconds(0);
     setHistoryStopsCount(0);
-    setHistoryIsRoundTrip(false);
     setPriceOverride(false);
   };
 
   // Calculate price for history editing based on pricing breakdown
+  // Uses isRoundTrip (synced with Step 2) for consistency
   const calculatedHistoryPrice = useMemo(() => {
     if (!pricing) return 0;
     
@@ -385,21 +384,23 @@ export function CreateRouteSheet({
     const waitingHours = historyWaitingSeconds / 3600;
     const { hourlyDrivingRate, hourlyWaitingRate, pricePerStop, roundTripPercent } = pricing;
     
+    // First calculate the one-way base price (2× driving because driver returns)
+    const oneWayPrice = (drivingHours * 2 * hourlyDrivingRate) + (historyStopsCount * pricePerStop);
+    
     let price: number;
     
-    if (historyIsRoundTrip) {
-      // Round-trip: driving × (1 + bonus%) + waiting × rate + stops × price
-      price = (drivingHours * hourlyDrivingRate * (1 + roundTripPercent / 100)) +
-              (waitingHours * hourlyWaitingRate) +
-              (historyStopsCount * pricePerStop);
+    if (isRoundTrip) {
+      // Round-trip: (one-way price) × (1 + bonus%) + waiting charges
+      // e.g., $200 one-way becomes $300 with 50% bonus, plus waiting time
+      price = (oneWayPrice * (1 + roundTripPercent / 100)) +
+              (waitingHours * hourlyWaitingRate);
     } else {
-      // One-way: driving × 2 × rate + stops × price (driver needs to return)
-      price = (drivingHours * 2 * hourlyDrivingRate) +
-              (historyStopsCount * pricePerStop);
+      // One-way: just the base price
+      price = oneWayPrice;
     }
     
     return Math.round(price * 100) / 100;
-  }, [historyDrivingSeconds, historyWaitingSeconds, historyStopsCount, historyIsRoundTrip, pricing]);
+  }, [historyDrivingSeconds, historyWaitingSeconds, historyStopsCount, isRoundTrip, pricing]);
 
   // Format seconds as HH:MM
   const formatTime = (totalSeconds: number) => {
@@ -491,7 +492,7 @@ export function CreateRouteSheet({
         toAddressIcon,
         completedAt: completedAtISO,
         isRecurring: routeType === "recurring",
-        isRoundTrip: historyIsRoundTrip,
+        isRoundTrip: isRoundTrip,
         price: finalPrice,
         duration: totalDurationMinutes || undefined,
         drivingSeconds: historyDrivingSeconds,
@@ -547,7 +548,7 @@ export function CreateRouteSheet({
           waitingSeconds: historyWaitingSeconds,
           stopsCount: historyStopsCount,
           price: finalPrice,
-          isRoundTrip: historyIsRoundTrip,
+          isRoundTrip: isRoundTrip,
         };
         onUpdateRoute(editingRoute.id, completedRouteData);
       } else {
@@ -1313,25 +1314,25 @@ export function CreateRouteSheet({
             {/* STEP 4: Pricing Adjustment - History and Completed Routes */}
             {step === 4 && needsPricingStep && (
               <div className="space-y-6 pb-8">
-                {/* Round Trip Toggle */}
+                {/* Round Trip Toggle - synced with Step 2 toggle */}
                 <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
                   <div className="flex items-center gap-3">
                     <Repeat className="h-5 w-5 text-muted-foreground" />
                     <div>
-                      <Label htmlFor="history-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
-                      <p className="text-xs text-muted-foreground">Includes return journey</p>
+                      <Label htmlFor="pricing-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
+                      <p className="text-xs text-muted-foreground">Adds 50% to base price + waiting time</p>
                     </div>
                   </div>
                   <Switch
-                    id="history-round-trip"
-                    checked={historyIsRoundTrip}
+                    id="pricing-round-trip"
+                    checked={isRoundTrip}
                     onCheckedChange={(checked) => {
-                      setHistoryIsRoundTrip(checked);
+                      setIsRoundTrip(checked);
                       if (!checked) {
                         setHistoryWaitingSeconds(0);
                       }
                     }}
-                    data-testid="switch-history-round-trip"
+                    data-testid="switch-pricing-round-trip"
                   />
                 </div>
                 
@@ -1369,7 +1370,7 @@ export function CreateRouteSheet({
                   </div>
                   
                   {/* Waiting Time - only for round trips */}
-                  {historyIsRoundTrip && (
+                  {isRoundTrip && (
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Waiting Time</span>
                       <div className="flex items-center gap-2">
@@ -1435,21 +1436,19 @@ export function CreateRouteSheet({
                     </span>
                   </div>
                   
-                  {/* Pricing breakdown */}
+                  {/* Pricing breakdown - shows correct formula */}
                   {pricing && (
                     <div className="text-sm text-muted-foreground space-y-1 pt-2 border-t border-primary/10">
-                      {historyIsRoundTrip ? (
+                      <p>Base: {formatTime(historyDrivingSeconds)} × 2 × ${pricing.hourlyDrivingRate}/hr{historyStopsCount > 0 && ` + ${historyStopsCount} stops`}</p>
+                      {isRoundTrip ? (
                         <>
-                          <p>Driving: {formatTime(historyDrivingSeconds)} × ${pricing.hourlyDrivingRate}/hr × {(1 + pricing.roundTripPercent/100).toFixed(2)}</p>
+                          <p>Round-trip bonus: +{pricing.roundTripPercent}%</p>
                           {historyWaitingSeconds > 0 && (
                             <p>Waiting: {formatTime(historyWaitingSeconds)} × ${pricing.hourlyWaitingRate}/hr</p>
                           )}
                         </>
                       ) : (
-                        <p>Driving: {formatTime(historyDrivingSeconds)} × 2 (return) × ${pricing.hourlyDrivingRate}/hr</p>
-                      )}
-                      {historyStopsCount > 0 && (
-                        <p>Stops: {historyStopsCount} × ${pricing.pricePerStop}</p>
+                        <p className="text-xs italic">One-way (driver returns empty)</p>
                       )}
                     </div>
                   )}
