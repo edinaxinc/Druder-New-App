@@ -32,6 +32,7 @@ export interface IStorage {
   
   getAllDrivers(): Promise<Driver[]>;
   getDriver(id: string): Promise<Driver | undefined>;
+  getDriverByUserId(userId: string): Promise<Driver | undefined>;
   createDriver(driver: InsertDriver): Promise<Driver>;
   updateDriver(id: string, driver: InsertDriver): Promise<Driver | undefined>;
   deleteDriver(id: string): Promise<boolean>;
@@ -172,6 +173,11 @@ export class DatabaseStorage implements IStorage {
 
   async getDriver(id: string): Promise<Driver | undefined> {
     const [driver] = await db.select().from(drivers).where(eq(drivers.id, id));
+    return driver || undefined;
+  }
+
+  async getDriverByUserId(userId: string): Promise<Driver | undefined> {
+    const [driver] = await db.select().from(drivers).where(eq(drivers.userId, userId));
     return driver || undefined;
   }
 
@@ -891,11 +897,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async seedTestUsers(): Promise<void> {
-    const testUser1 = await this.getAppUserByPhone("555-1111");
-    const testUser2 = await this.getAppUserByPhone("555-2222");
+    let user1 = await this.getAppUserByPhone("555-1111");
+    let user2 = await this.getAppUserByPhone("555-2222");
     
-    if (!testUser1) {
-      await this.createAppUser({
+    if (!user1) {
+      user1 = await this.createAppUser({
         phone: "555-1111",
         email: "testuser1@example.com",
         fullName: "Test User One",
@@ -904,13 +910,32 @@ export class DatabaseStorage implements IStorage {
       });
     }
     
-    if (!testUser2) {
-      await this.createAppUser({
+    if (!user2) {
+      user2 = await this.createAppUser({
         phone: "555-2222",
         email: "testuser2@example.com",
         fullName: "Test User Two",
         phoneVerified: true,
         emailVerified: true,
+      });
+    }
+    
+    // Create corresponding drivers for test users
+    const driver1 = await this.getDriverByUserId(user1.id);
+    if (!driver1) {
+      await this.createDriver({
+        name: "Test User One",
+        phone: "555-1111",
+        userId: user1.id,
+      });
+    }
+    
+    const driver2 = await this.getDriverByUserId(user2.id);
+    if (!driver2) {
+      await this.createDriver({
+        name: "Test User Two",
+        phone: "555-2222",
+        userId: user2.id,
       });
     }
   }
