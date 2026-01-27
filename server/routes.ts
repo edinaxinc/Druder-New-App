@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema } from "@shared/schema";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -524,6 +524,91 @@ export async function registerRoutes(
       res.json(profile);
     } catch (error) {
       res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  // App Users endpoints (temporary auth system)
+  app.get("/api/app-users", async (req, res) => {
+    try {
+      const users = await storage.getAllAppUsers();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.get("/api/app-users/:id", async (req, res) => {
+    try {
+      const user = await storage.getAppUser(req.params.id);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user" });
+    }
+  });
+
+  app.post("/api/app-users", async (req, res) => {
+    try {
+      const parsed = insertAppUserSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const user = await storage.createAppUser(parsed.data);
+      res.status(201).json(user);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
+  app.delete("/api/app-users/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteAppUser(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  // Auth check endpoint
+  app.post("/api/auth/check-user", async (req, res) => {
+    try {
+      const { type, value } = req.body;
+      
+      if (!type || !value) {
+        return res.status(400).json({ error: "Type and value are required" });
+      }
+      
+      let user;
+      if (type === "phone") {
+        user = await storage.getAppUserByPhone(value);
+      } else if (type === "email") {
+        user = await storage.getAppUserByEmail(value);
+      } else {
+        return res.status(400).json({ error: "Invalid type" });
+      }
+      
+      if (user) {
+        res.json({ exists: true, userId: user.id });
+      } else {
+        res.json({ exists: false });
+      }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to check user" });
+    }
+  });
+
+  // Seed test users on startup
+  app.post("/api/auth/seed-test-users", async (req, res) => {
+    try {
+      await storage.seedTestUsers();
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to seed test users" });
     }
   });
 

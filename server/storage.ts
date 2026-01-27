@@ -4,7 +4,8 @@ import {
   type PricingSettings, type InsertPricingSettings, type RideHistory, type InsertRideHistory,
   type Address, type InsertAddress, type InvoiceBranding, type InsertInvoiceBranding,
   type UserProfile, type InsertUserProfile,
-  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile
+  type AppUser, type InsertAppUser,
+  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -73,6 +74,16 @@ export interface IStorage {
   
   getUserProfile(): Promise<UserProfile | undefined>;
   updateUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
+  
+  // App Users (temporary auth system)
+  getAllAppUsers(): Promise<AppUser[]>;
+  getAppUser(id: string): Promise<AppUser | undefined>;
+  getAppUserByPhone(phone: string): Promise<AppUser | undefined>;
+  getAppUserByEmail(email: string): Promise<AppUser | undefined>;
+  createAppUser(user: InsertAppUser): Promise<AppUser>;
+  updateAppUser(id: string, user: Partial<InsertAppUser>): Promise<AppUser | undefined>;
+  deleteAppUser(id: string): Promise<boolean>;
+  seedTestUsers(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -823,6 +834,84 @@ export class DatabaseStorage implements IStorage {
         .values({ ...insertProfile, id })
         .returning();
       return created;
+    }
+  }
+
+  // App Users (temporary auth system)
+  async getAllAppUsers(): Promise<AppUser[]> {
+    return db.select().from(appUsers).orderBy(asc(appUsers.fullName));
+  }
+
+  async getAppUser(id: string): Promise<AppUser | undefined> {
+    const [user] = await db.select().from(appUsers).where(eq(appUsers.id, id));
+    return user || undefined;
+  }
+
+  async getAppUserByPhone(phone: string): Promise<AppUser | undefined> {
+    const [user] = await db.select().from(appUsers).where(eq(appUsers.phone, phone));
+    return user || undefined;
+  }
+
+  async getAppUserByEmail(email: string): Promise<AppUser | undefined> {
+    const [user] = await db.select().from(appUsers).where(eq(appUsers.email, email));
+    return user || undefined;
+  }
+
+  async createAppUser(insertUser: InsertAppUser): Promise<AppUser> {
+    const id = randomUUID();
+    const [user] = await db
+      .insert(appUsers)
+      .values({
+        id,
+        phone: insertUser.phone || null,
+        email: insertUser.email || null,
+        fullName: insertUser.fullName,
+        phoneVerified: insertUser.phoneVerified || false,
+        emailVerified: insertUser.emailVerified || false,
+      })
+      .returning();
+    return user;
+  }
+
+  async updateAppUser(id: string, updates: Partial<InsertAppUser>): Promise<AppUser | undefined> {
+    const [existing] = await db.select().from(appUsers).where(eq(appUsers.id, id));
+    if (!existing) return undefined;
+    
+    const [updated] = await db
+      .update(appUsers)
+      .set(updates)
+      .where(eq(appUsers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAppUser(id: string): Promise<boolean> {
+    const result = await db.delete(appUsers).where(eq(appUsers.id, id)).returning();
+    return result.length > 0;
+  }
+
+  async seedTestUsers(): Promise<void> {
+    const testUser1 = await this.getAppUserByPhone("555-1111");
+    const testUser2 = await this.getAppUserByPhone("555-2222");
+    
+    if (!testUser1) {
+      await this.createAppUser({
+        phone: "555-1111",
+        email: "testuser1@example.com",
+        fullName: "Test User One",
+        phoneVerified: true,
+        emailVerified: true,
+      });
+    }
+    
+    if (!testUser2) {
+      await this.createAppUser({
+        phone: "555-2222",
+        email: "testuser2@example.com",
+        fullName: "Test User Two",
+        phoneVerified: true,
+        emailVerified: true,
+      });
     }
   }
 }
