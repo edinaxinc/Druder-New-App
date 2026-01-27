@@ -600,7 +600,6 @@ export class DatabaseStorage implements IStorage {
     const durationMinutes = Math.round((finalDrivingSeconds + finalWaitingSeconds) / 60);
     
     // Add to ride history with full pricing breakdown
-    const stopCount = route.stops?.filter(s => s)?.length || 0;
     await db.insert(rideHistory).values({
       id: randomUUID(),
       routeId: route.id,
