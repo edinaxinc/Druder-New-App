@@ -4,16 +4,17 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useAuth } from "@/contexts/auth-context";
-import { Phone, Mail, ArrowRight, ArrowLeft, Check, Shield, User, Loader2 } from "lucide-react";
+import { Phone, Mail, ArrowRight, ArrowLeft, Check, Shield, User, Loader2, Home } from "lucide-react";
 
 type LoginMethod = "phone" | "email";
 type WizardStep = "contact" | "otp" | "register-name" | "register-alt-contact" | "register-alt-otp";
 
+// Note: This is a UI template for login. 
+// The developer should integrate a proper authentication provider (e.g., Replit Auth).
+// Test OTP code for demo purposes: 1234
 const TEST_OTP = "1234";
 
 export default function Login() {
-  const { login } = useAuth();
   const [, setLocation] = useLocation();
   
   const [loginMethod, setLoginMethod] = useState<LoginMethod>("phone");
@@ -29,7 +30,6 @@ export default function Login() {
   const [altOtp, setAltOtp] = useState("");
   
   const [isNewUser, setIsNewUser] = useState(false);
-  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
 
   const contactValue = loginMethod === "phone" ? phoneNumber : email;
 
@@ -42,117 +42,67 @@ export default function Login() {
     setError("");
     setIsLoading(true);
     
-    try {
-      const response = await fetch("/api/auth/check-user", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: loginMethod,
-          value: contactValue.trim(),
-        }),
-      });
-      
-      const data = await response.json();
-      
-      if (data.exists) {
-        setIsNewUser(false);
-        setPendingUserId(data.userId);
-        setStep("otp");
-      } else {
-        setIsNewUser(true);
-        setStep("otp");
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    // Demo: Simulate checking user - pretend user exists
+    await new Promise(resolve => setTimeout(resolve, 500));
+    setIsNewUser(false);
+    setStep("otp");
+    setIsLoading(false);
   };
 
   const handleOtpSubmit = async () => {
+    if (otp.length !== 4) {
+      setError("Please enter the 4-digit code");
+      return;
+    }
+    
+    setError("");
+    setIsLoading(true);
+    
+    // Demo: Simulate OTP verification with test code
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
     if (otp !== TEST_OTP) {
-      setError("Invalid verification code. Use 1234 for testing.");
-      return;
-    }
-    
-    setError("");
-    setIsLoading(true);
-    
-    try {
-      if (isNewUser) {
-        setStep("register-name");
-      } else if (pendingUserId) {
-        const response = await fetch(`/api/app-users/${pendingUserId}`);
-        if (response.ok) {
-          const user = await response.json();
-          login(user);
-          setLocation("/");
-        }
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
+      setError("Invalid code. Use 1234 for demo.");
       setIsLoading(false);
-    }
-  };
-
-  const handleNameSubmit = () => {
-    if (!fullName.trim()) {
-      setError("Please enter your full name");
-      return;
-    }
-    setError("");
-    setStep("register-alt-contact");
-  };
-
-  const handleAltContactSubmit = () => {
-    const altType = loginMethod === "phone" ? "email" : "phone";
-    if (!altContact.trim()) {
-      setError(altType === "phone" ? "Please enter your phone number" : "Please enter your email");
-      return;
-    }
-    setError("");
-    setStep("register-alt-otp");
-  };
-
-  const handleAltOtpSubmit = async () => {
-    if (altOtp !== TEST_OTP) {
-      setError("Invalid verification code. Use 1234 for testing.");
       return;
     }
     
-    setError("");
-    setIsLoading(true);
-    
-    try {
-      const response = await fetch("/api/app-users", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: loginMethod === "phone" ? phoneNumber.trim() : altContact.trim(),
-          email: loginMethod === "email" ? email.trim() : altContact.trim(),
-          fullName: fullName.trim(),
-          phoneVerified: true,
-          emailVerified: true,
-        }),
-      });
+    // Demo successful - redirect to home
+    setLocation("/");
+  };
+
+  const handleNewUserSubmit = async () => {
+    if (step === "register-name") {
+      if (!fullName.trim()) {
+        setError("Please enter your full name");
+        return;
+      }
+      setError("");
+      setStep("register-alt-contact");
+    } else if (step === "register-alt-contact") {
+      if (!altContact.trim()) {
+        setError(loginMethod === "phone" ? "Please enter your email" : "Please enter your phone number");
+        return;
+      }
+      setError("");
+      setStep("register-alt-otp");
+    } else if (step === "register-alt-otp") {
+      if (altOtp.length !== 4) {
+        setError("Please enter the 4-digit code");
+        return;
+      }
       
-      if (response.ok) {
-        const user = await response.json();
-        login(user);
-        setLocation("/");
-      } else {
-        const err = await response.json();
-        setError(err.message || "Failed to create account");
+      if (altOtp !== TEST_OTP) {
+        setError("Invalid code. Use 1234 for demo.");
+        return;
       }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
+      
+      // Demo successful - redirect to home
+      setLocation("/");
     }
   };
 
-  const handleBack = () => {
+  const goBack = () => {
     setError("");
     if (step === "otp") {
       setStep("contact");
@@ -167,346 +117,382 @@ export default function Login() {
     }
   };
 
-  const getStepNumber = (): number => {
-    if (step === "contact") return 1;
-    if (step === "otp") return 2;
-    if (step === "register-name") return 3;
-    if (step === "register-alt-contact") return 4;
-    if (step === "register-alt-otp") return 5;
-    return 1;
-  };
+  const renderStep = () => {
+    switch (step) {
+      case "contact":
+        return (
+          <div className="space-y-6">
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Shield className="h-8 w-8 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold">Welcome Back</h1>
+              <p className="text-muted-foreground">Enter your phone or email to continue</p>
+            </div>
 
-  const getTotalSteps = (): number => {
-    return isNewUser ? 5 : 2;
-  };
+            <div className="flex gap-2 p-1 bg-muted rounded-lg">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMethod("phone");
+                  setError("");
+                }}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md transition-colors ${
+                  loginMethod === "phone"
+                    ? "bg-background shadow-sm"
+                    : "hover:bg-background/50"
+                }`}
+                data-testid="tab-phone"
+              >
+                <Phone className="h-4 w-4" />
+                <span className="text-sm font-medium">Phone</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginMethod("email");
+                  setError("");
+                }}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md transition-colors ${
+                  loginMethod === "email"
+                    ? "bg-background shadow-sm"
+                    : "hover:bg-background/50"
+                }`}
+                data-testid="tab-email"
+              >
+                <Mail className="h-4 w-4" />
+                <span className="text-sm font-medium">Email</span>
+              </button>
+            </div>
 
-  return (
-    <div className="min-h-screen flex flex-col bg-background px-4 py-8">
-      <div className="flex-1 flex flex-col items-center justify-center max-w-md mx-auto w-full">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
-            <Shield className="h-8 w-8 text-primary" />
+            <div className="space-y-2">
+              <Label htmlFor="contact">
+                {loginMethod === "phone" ? "Phone Number" : "Email Address"}
+              </Label>
+              {loginMethod === "phone" ? (
+                <Input
+                  id="contact"
+                  type="tel"
+                  placeholder="555-123-4567"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  data-testid="input-phone"
+                />
+              ) : (
+                <Input
+                  id="contact"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  data-testid="input-email"
+                />
+              )}
+            </div>
+
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+
+            <Button
+              onClick={handleContactSubmit}
+              disabled={isLoading}
+              className="w-full"
+              size="lg"
+              data-testid="button-continue"
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  Continue
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </>
+              )}
+            </Button>
           </div>
-          <h1 className="text-2xl font-bold mb-2">Route Manager</h1>
-          <p className="text-muted-foreground">Manage your pickup and drop-off routes</p>
-        </div>
+        );
 
-        <Card className="w-full p-6">
-          {step !== "contact" && (
+      case "otp":
+        return (
+          <div className="space-y-6">
             <button
-              onClick={handleBack}
-              className="flex items-center gap-2 text-muted-foreground mb-4 hover:text-foreground transition-colors"
+              type="button"
+              onClick={goBack}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
               data-testid="button-back"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
             </button>
-          )}
 
-          <div className="flex items-center gap-2 mb-6">
-            <div className="text-sm text-muted-foreground">
-              Step {getStepNumber()} of {getTotalSteps()}
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="h-8 w-8 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold">Verify Your {loginMethod === "phone" ? "Phone" : "Email"}</h1>
+              <p className="text-muted-foreground">
+                Enter the 4-digit code sent to<br />
+                <span className="font-medium text-foreground">{contactValue}</span>
+              </p>
             </div>
-            <div className="flex-1 h-1 bg-muted rounded-full overflow-hidden">
-              <div 
-                className="h-full bg-primary transition-all duration-300"
-                style={{ width: `${(getStepNumber() / getTotalSteps()) * 100}%` }}
+
+            <div className="space-y-2">
+              <Label htmlFor="otp">Verification Code</Label>
+              <Input
+                id="otp"
+                type="text"
+                inputMode="numeric"
+                placeholder="1234"
+                maxLength={4}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-2xl tracking-widest"
+                data-testid="input-otp"
+              />
+              <p className="text-xs text-muted-foreground text-center">
+                Demo code: 1234
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+
+            <Button
+              onClick={handleOtpSubmit}
+              disabled={isLoading}
+              className="w-full"
+              size="lg"
+              data-testid="button-verify"
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  Verify & Continue
+                  <ArrowRight className="h-4 w-4 ml-2" />
+                </>
+              )}
+            </Button>
+
+            <button
+              type="button"
+              onClick={() => setIsNewUser(true)}
+              className="w-full text-sm text-muted-foreground hover:text-foreground"
+              data-testid="button-new-user"
+            >
+              Don't have an account? <span className="text-primary font-medium">Sign up</span>
+            </button>
+          </div>
+        );
+
+      case "register-name":
+        return (
+          <div className="space-y-6">
+            <button
+              type="button"
+              onClick={goBack}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <User className="h-8 w-8 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold">Create Your Account</h1>
+              <p className="text-muted-foreground">What should we call you?</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="fullName">Full Name</Label>
+              <Input
+                id="fullName"
+                type="text"
+                placeholder="John Doe"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                data-testid="input-name"
               />
             </div>
+
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+
+            <Button
+              onClick={handleNewUserSubmit}
+              className="w-full"
+              size="lg"
+              data-testid="button-next"
+            >
+              Next
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
           </div>
+        );
 
-          {step === "contact" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-1">Welcome back</h2>
-                <p className="text-sm text-muted-foreground">Sign in with your phone or email</p>
-              </div>
+      case "register-alt-contact":
+        return (
+          <div className="space-y-6">
+            <button
+              type="button"
+              onClick={goBack}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
 
-              <div className="flex gap-2 p-1 bg-muted rounded-lg">
-                <button
-                  onClick={() => {
-                    setLoginMethod("phone");
-                    setError("");
-                  }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                    loginMethod === "phone" 
-                      ? "bg-background shadow text-foreground" 
-                      : "text-muted-foreground"
-                  }`}
-                  data-testid="tab-phone"
-                >
-                  <Phone className="h-4 w-4" />
-                  Phone
-                </button>
-                <button
-                  onClick={() => {
-                    setLoginMethod("email");
-                    setError("");
-                  }}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                    loginMethod === "email" 
-                      ? "bg-background shadow text-foreground" 
-                      : "text-muted-foreground"
-                  }`}
-                  data-testid="tab-email"
-                >
-                  <Mail className="h-4 w-4" />
-                  Email
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="contact-input">
-                  {loginMethod === "phone" ? "Phone Number" : "Email Address"}
-                </Label>
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
                 {loginMethod === "phone" ? (
-                  <Input
-                    id="contact-input"
-                    type="tel"
-                    placeholder="(555) 123-4567"
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="h-12 text-lg"
-                    data-testid="input-phone"
-                  />
+                  <Mail className="h-8 w-8 text-primary" />
                 ) : (
-                  <Input
-                    id="contact-input"
-                    type="email"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-12 text-lg"
-                    data-testid="input-email"
-                  />
+                  <Phone className="h-8 w-8 text-primary" />
                 )}
               </div>
-
-              {error && (
-                <p className="text-sm text-destructive" data-testid="text-error">{error}</p>
-              )}
-
-              <Button 
-                onClick={handleContactSubmit}
-                disabled={isLoading || !contactValue.trim()}
-                className="w-full h-12"
-                data-testid="button-continue"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    Continue
-                    <ArrowRight className="h-5 w-5 ml-2" />
-                  </>
-                )}
-              </Button>
+              <h1 className="text-2xl font-bold">
+                Add Your {loginMethod === "phone" ? "Email" : "Phone"}
+              </h1>
+              <p className="text-muted-foreground">
+                For account recovery and notifications
+              </p>
             </div>
-          )}
 
-          {step === "otp" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-1">Enter verification code</h2>
-                <p className="text-sm text-muted-foreground">
-                  We sent a code to {loginMethod === "phone" ? phoneNumber : email}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="otp-input">Verification Code</Label>
+            <div className="space-y-2">
+              <Label htmlFor="altContact">
+                {loginMethod === "phone" ? "Email Address" : "Phone Number"}
+              </Label>
+              {loginMethod === "phone" ? (
                 <Input
-                  id="otp-input"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="1234"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="h-14 text-2xl text-center tracking-widest font-mono"
-                  maxLength={4}
-                  data-testid="input-otp"
+                  id="altContact"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={altContact}
+                  onChange={(e) => setAltContact(e.target.value)}
+                  data-testid="input-alt-contact"
                 />
-                <p className="text-xs text-muted-foreground text-center mt-2">
-                  Use <span className="font-mono font-bold">1234</span> for testing
-                </p>
-              </div>
-
-              {error && (
-                <p className="text-sm text-destructive" data-testid="text-error">{error}</p>
-              )}
-
-              <Button 
-                onClick={handleOtpSubmit}
-                disabled={isLoading || otp.length !== 4}
-                className="w-full h-12"
-                data-testid="button-verify-otp"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    <Check className="h-5 w-5 mr-2" />
-                    Verify
-                  </>
-                )}
-              </Button>
-            </div>
-          )}
-
-          {step === "register-name" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-1">Create your account</h2>
-                <p className="text-sm text-muted-foreground">What should we call you?</p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="name-input">Full Name</Label>
-                <div className="relative">
-                  <Input
-                    id="name-input"
-                    type="text"
-                    placeholder="John Smith"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="h-12 text-lg pl-12"
-                    data-testid="input-fullname"
-                  />
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                </div>
-              </div>
-
-              {error && (
-                <p className="text-sm text-destructive" data-testid="text-error">{error}</p>
-              )}
-
-              <Button 
-                onClick={handleNameSubmit}
-                disabled={!fullName.trim()}
-                className="w-full h-12"
-                data-testid="button-continue-name"
-              >
-                Continue
-                <ArrowRight className="h-5 w-5 ml-2" />
-              </Button>
-            </div>
-          )}
-
-          {step === "register-alt-contact" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-1">
-                  Add your {loginMethod === "phone" ? "email" : "phone number"}
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  For account recovery and notifications
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="alt-contact-input">
-                  {loginMethod === "phone" ? "Email Address" : "Phone Number"}
-                </Label>
-                <div className="relative">
-                  {loginMethod === "phone" ? (
-                    <Input
-                      id="alt-contact-input"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={altContact}
-                      onChange={(e) => setAltContact(e.target.value)}
-                      className="h-12 text-lg pl-12"
-                      data-testid="input-alt-contact"
-                    />
-                  ) : (
-                    <Input
-                      id="alt-contact-input"
-                      type="tel"
-                      placeholder="(555) 123-4567"
-                      value={altContact}
-                      onChange={(e) => setAltContact(e.target.value)}
-                      className="h-12 text-lg pl-12"
-                      data-testid="input-alt-contact"
-                    />
-                  )}
-                  {loginMethod === "phone" ? (
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  ) : (
-                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                  )}
-                </div>
-              </div>
-
-              {error && (
-                <p className="text-sm text-destructive" data-testid="text-error">{error}</p>
-              )}
-
-              <Button 
-                onClick={handleAltContactSubmit}
-                disabled={!altContact.trim()}
-                className="w-full h-12"
-                data-testid="button-continue-alt"
-              >
-                Continue
-                <ArrowRight className="h-5 w-5 ml-2" />
-              </Button>
-            </div>
-          )}
-
-          {step === "register-alt-otp" && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-lg font-semibold mb-1">Verify your {loginMethod === "phone" ? "email" : "phone"}</h2>
-                <p className="text-sm text-muted-foreground">
-                  We sent a code to {altContact}
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="alt-otp-input">Verification Code</Label>
+              ) : (
                 <Input
-                  id="alt-otp-input"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="1234"
-                  value={altOtp}
-                  onChange={(e) => setAltOtp(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                  className="h-14 text-2xl text-center tracking-widest font-mono"
-                  maxLength={4}
-                  data-testid="input-alt-otp"
+                  id="altContact"
+                  type="tel"
+                  placeholder="555-123-4567"
+                  value={altContact}
+                  onChange={(e) => setAltContact(e.target.value)}
+                  data-testid="input-alt-contact"
                 />
-                <p className="text-xs text-muted-foreground text-center mt-2">
-                  Use <span className="font-mono font-bold">1234</span> for testing
-                </p>
-              </div>
-
-              {error && (
-                <p className="text-sm text-destructive" data-testid="text-error">{error}</p>
               )}
-
-              <Button 
-                onClick={handleAltOtpSubmit}
-                disabled={isLoading || altOtp.length !== 4}
-                className="w-full h-12"
-                data-testid="button-create-account"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    <Check className="h-5 w-5 mr-2" />
-                    Create Account
-                  </>
-                )}
-              </Button>
             </div>
-          )}
-        </Card>
 
-        <p className="text-xs text-muted-foreground text-center mt-6">
-          By continuing, you agree to our Terms of Service and Privacy Policy
-        </p>
-      </div>
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+
+            <Button
+              onClick={handleNewUserSubmit}
+              className="w-full"
+              size="lg"
+              data-testid="button-next"
+            >
+              Next
+              <ArrowRight className="h-4 w-4 ml-2" />
+            </Button>
+          </div>
+        );
+
+      case "register-alt-otp":
+        return (
+          <div className="space-y-6">
+            <button
+              type="button"
+              onClick={goBack}
+              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+              data-testid="button-back"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back
+            </button>
+
+            <div className="text-center space-y-2">
+              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Check className="h-8 w-8 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold">
+                Verify Your {loginMethod === "phone" ? "Email" : "Phone"}
+              </h1>
+              <p className="text-muted-foreground">
+                Enter the 4-digit code sent to<br />
+                <span className="font-medium text-foreground">{altContact}</span>
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="altOtp">Verification Code</Label>
+              <Input
+                id="altOtp"
+                type="text"
+                inputMode="numeric"
+                placeholder="1234"
+                maxLength={4}
+                value={altOtp}
+                onChange={(e) => setAltOtp(e.target.value.replace(/\D/g, ""))}
+                className="text-center text-2xl tracking-widest"
+                data-testid="input-alt-otp"
+              />
+              <p className="text-xs text-muted-foreground text-center">
+                Demo code: 1234
+              </p>
+            </div>
+
+            {error && (
+              <p className="text-sm text-destructive">{error}</p>
+            )}
+
+            <Button
+              onClick={handleNewUserSubmit}
+              disabled={isLoading}
+              className="w-full"
+              size="lg"
+              data-testid="button-complete"
+            >
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  Complete Setup
+                  <Check className="h-4 w-4 ml-2" />
+                </>
+              )}
+            </Button>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+      <Card className="w-full max-w-md p-6">
+        {renderStep()}
+      </Card>
+      
+      <button
+        onClick={() => setLocation("/")}
+        className="mt-4 flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        data-testid="button-skip-login"
+      >
+        <Home className="h-4 w-4" />
+        Skip to App (Demo Mode)
+      </button>
+      
+      <p className="mt-4 text-xs text-muted-foreground text-center max-w-xs">
+        This is a login UI template. Implement proper authentication before production use.
+      </p>
     </div>
   );
 }

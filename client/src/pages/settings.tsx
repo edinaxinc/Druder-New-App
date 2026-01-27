@@ -3,15 +3,14 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
-import { useAuth } from "@/contexts/auth-context";
-import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile, AppUser } from "@shared/schema";
+import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, UserCircle, RefreshCw } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,8 +28,6 @@ type SheetView = "list" | "form";
 export default function SettingsPage() {
   const { toast } = useToast();
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const { currentUser, logout, switchUser } = useAuth();
-  const [userSwitchSheetOpen, setUserSwitchSheetOpen] = useState(false);
   
   const [clientsSheetOpen, setClientsSheetOpen] = useState(false);
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
@@ -100,10 +97,6 @@ export default function SettingsPage() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ["/api/profile"],
-  });
-
-  const { data: appUsers = [] } = useQuery<AppUser[]>({
-    queryKey: ["/api/app-users"],
   });
 
   useEffect(() => {
@@ -690,60 +683,6 @@ export default function SettingsPage() {
                 <span className="text-xs font-medium">Auto</span>
               </button>
             </div>
-          </Card>
-        </section>
-
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Account
-          </h2>
-          <Card className="divide-y divide-border">
-            <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                  <UserCircle className="h-5 w-5 text-blue-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">{currentUser?.fullName || "User"}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {currentUser?.phone || currentUser?.email || "No contact info"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setUserSwitchSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="button-switch-user"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                  <RefreshCw className="h-5 w-5 text-amber-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Switch Account</p>
-                  <p className="text-sm text-muted-foreground">Test with different user</p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
-
-            <button
-              onClick={logout}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors text-destructive"
-              data-testid="button-logout"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <LogOut className="h-5 w-5 text-destructive" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Log Out</p>
-                  <p className="text-sm text-muted-foreground/70">Sign out of your account</p>
-                </div>
-              </div>
-            </button>
           </Card>
         </section>
 
@@ -1601,53 +1540,6 @@ export default function SettingsPage() {
                 {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
               </Button>
             </div>
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Sheet open={userSwitchSheetOpen} onOpenChange={setUserSwitchSheetOpen}>
-        <SheetContent side="bottom" className="h-[50vh] rounded-t-3xl">
-          <SheetHeader className="pb-4">
-            <SheetTitle>Switch Account</SheetTitle>
-            <SheetDescription>Select an account to switch to (for testing)</SheetDescription>
-          </SheetHeader>
-          <div className="space-y-2 overflow-y-auto">
-            {appUsers.map((user) => (
-              <button
-                key={user.id}
-                onClick={async () => {
-                  await switchUser(user.id);
-                  setUserSwitchSheetOpen(false);
-                  toast({ title: `Switched to ${user.fullName}`, variant: "success" });
-                }}
-                className={`w-full flex items-center gap-3 p-4 rounded-lg transition-colors ${
-                  currentUser?.id === user.id 
-                    ? "bg-primary/10 border border-primary/30" 
-                    : "hover:bg-muted/50"
-                }`}
-                data-testid={`button-user-${user.id}`}
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <User className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex-1 text-left">
-                  <p className="font-medium">{user.fullName}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {user.phone || user.email}
-                  </p>
-                </div>
-                {currentUser?.id === user.id && (
-                  <span className="text-xs bg-primary/20 text-primary px-2 py-1 rounded-full font-medium">
-                    Current
-                  </span>
-                )}
-              </button>
-            ))}
-            {appUsers.length === 0 && (
-              <p className="text-center text-muted-foreground py-8">
-                No test users available
-              </p>
-            )}
           </div>
         </SheetContent>
       </Sheet>
