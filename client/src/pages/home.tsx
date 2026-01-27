@@ -197,6 +197,7 @@ export default function Home() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       setSelectedRoute(data);
       toast({ title: "Route completed - price calculated!", variant: "success" });
     },
