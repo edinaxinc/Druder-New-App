@@ -16,6 +16,28 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+export const appUsers = pgTable("app_users", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  phone: text("phone").unique(),
+  email: text("email").unique(),
+  fullName: text("full_name").notNull().default(""),
+  phoneVerified: boolean("phone_verified").notNull().default(false),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export type AppUser = typeof appUsers.$inferSelect;
+
+export const insertAppUserSchema = z.object({
+  phone: z.string().optional().nullable(),
+  email: z.string().email().optional().nullable(),
+  fullName: z.string().min(1, "Full name is required"),
+  phoneVerified: z.boolean().optional().default(false),
+  emailVerified: z.boolean().optional().default(false),
+});
+
+export type InsertAppUser = z.infer<typeof insertAppUserSchema>;
+
 export const clients = pgTable("clients", {
   id: varchar("id", { length: 36 }).primaryKey(),
   name: text("name").notNull(),
