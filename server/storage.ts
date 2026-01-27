@@ -596,6 +596,25 @@ export class DatabaseStorage implements IStorage {
     
     price = Math.round(price * 100) / 100;
     
+    // Calculate duration in minutes for history
+    const durationMinutes = Math.round((finalDrivingSeconds + finalWaitingSeconds) / 60);
+    
+    // Add to ride history
+    await db.insert(rideHistory).values({
+      id: randomUUID(),
+      routeId: route.id,
+      clientIds: route.clientIds,
+      clientNames: route.clientNames,
+      driverId: route.driverId,
+      driverName: route.driverName,
+      fromAddress: route.fromAddress,
+      toAddress: route.toAddress,
+      completedAt: now,
+      isRecurring: !route.isOneTime,
+      price: price,
+      duration: durationMinutes,
+    });
+    
     const [updatedRoute] = await db
       .update(routes)
       .set({ 
@@ -610,6 +629,12 @@ export class DatabaseStorage implements IStorage {
       })
       .where(eq(routes.id, id))
       .returning();
+    
+    // Delete one-time routes after completion (they're now in history)
+    if (route.isOneTime) {
+      await db.delete(routes).where(eq(routes.id, id));
+    }
+    
     return updatedRoute;
   }
 
