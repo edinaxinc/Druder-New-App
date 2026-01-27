@@ -4,7 +4,6 @@ import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver, UserProfile 
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
-import { useAuth } from "@/contexts/auth-context";
 import { TodaySection } from "@/components/today-section";
 import { DayAccordion } from "@/components/day-accordion";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
@@ -27,7 +26,6 @@ type ViewMode = "weekly" | "calendar";
 
 export default function Home() {
   const { openCreateSheet } = useCreateRoute();
-  const { currentUser } = useAuth();
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
@@ -56,12 +54,6 @@ export default function Home() {
 
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ["/api/profile"],
-  });
-
-  // Get the current user's linked driver
-  const { data: myDriver } = useQuery<Driver | null>({
-    queryKey: ["/api/drivers/by-user", currentUser?.id],
-    enabled: !!currentUser?.id,
   });
 
   const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
@@ -490,19 +482,17 @@ export default function Home() {
   // My routes: routes without a driver assigned
   const myRoutes = routes.filter(r => !r.driverId || r.driverId === "none");
   
-  // Assigned routes: routes I assigned to OTHER drivers (not to myself, not pending)
+  // Assigned routes: routes with a driver assigned (not pending)
   const assignedRoutes = routes.filter(r => 
     r.driverId && 
     r.driverId !== "none" && 
-    r.driverId !== myDriver?.id && // Not assigned to my driver
     r.assignmentStatus !== "pending"
   );
   
-  // Incoming routes: routes assigned TO ME (my driver) that need acceptance
+  // Incoming routes: routes with pending status (waiting for acceptance)
   const incomingRoutes = routes.filter(r => 
     r.driverId && 
     r.driverId !== "none" && 
-    r.driverId === myDriver?.id && // Assigned to my driver
     r.assignmentStatus === "pending"
   );
   
