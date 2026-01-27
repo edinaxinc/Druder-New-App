@@ -1320,7 +1320,7 @@ export function CreateRouteSheet({
                     <Repeat className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <Label htmlFor="pricing-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
-                      <p className="text-xs text-muted-foreground">Adds 50% to base price + waiting time</p>
+                      <p className="text-xs text-muted-foreground">Adds {pricing?.roundTripPercent || 50}% to base price + waiting time</p>
                     </div>
                   </div>
                   <Switch
