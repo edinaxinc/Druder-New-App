@@ -321,6 +321,7 @@ export class DatabaseStorage implements IStorage {
         stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
+        isRoundTrip: insertRoute.isRoundTrip || false,
         isCompleted: false,
         isDisabled: false,
         weekNumber: getWeekNumber(),
@@ -355,6 +356,7 @@ export class DatabaseStorage implements IStorage {
         stops: insertRoute.stops || null,
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
+        isRoundTrip: insertRoute.isRoundTrip || false,
         price: insertRoute.price || null,
         assignmentStatus: insertRoute.assignmentStatus || null,
       })

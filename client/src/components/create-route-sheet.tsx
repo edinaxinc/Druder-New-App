@@ -427,8 +427,6 @@ export function CreateRouteSheet({
     const effectivePickupTime = getEffectivePickupTime();
     const effectiveScheduledDate = routeType === "one-time" ? getEffectiveScheduledDate() : undefined;
     
-    console.log("DEBUG handleSubmit - isRoundTrip state value:", isRoundTrip);
-    
     const routeData: InsertRoute = {
       day: routeType === "recurring" ? day as any : undefined,
       scheduledDate: effectiveScheduledDate,
@@ -452,8 +450,6 @@ export function CreateRouteSheet({
       assignerPhone: actualDriverId ? assignerPhone : undefined,
       addToHistoryDirectly: false,
     };
-    
-    console.log("DEBUG handleSubmit - routeData.isRoundTrip:", routeData.isRoundTrip);
     
     if (isEditingRoute && onUpdateRoute && editingRoute) {
       onUpdateRoute(editingRoute.id, routeData);
@@ -1092,10 +1088,7 @@ export function CreateRouteSheet({
                   </div>
                   <Switch
                     checked={isRoundTrip}
-                    onCheckedChange={(checked) => {
-                      console.log("DEBUG Switch onCheckedChange - setting isRoundTrip to:", checked);
-                      setIsRoundTrip(checked);
-                    }}
+                    onCheckedChange={setIsRoundTrip}
                     data-testid="switch-round-trip"
                   />
                 </div>
