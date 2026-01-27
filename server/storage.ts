@@ -599,7 +599,8 @@ export class DatabaseStorage implements IStorage {
     // Calculate duration in minutes for history
     const durationMinutes = Math.round((finalDrivingSeconds + finalWaitingSeconds) / 60);
     
-    // Add to ride history
+    // Add to ride history with full pricing breakdown
+    const stopCount = route.stops?.filter(s => s)?.length || 0;
     await db.insert(rideHistory).values({
       id: randomUUID(),
       routeId: route.id,
@@ -608,11 +609,20 @@ export class DatabaseStorage implements IStorage {
       driverId: route.driverId,
       driverName: route.driverName,
       fromAddress: route.fromAddress,
+      fromAddressName: route.fromAddressName,
+      fromAddressIcon: route.fromAddressIcon,
       toAddress: route.toAddress,
+      toAddressName: route.toAddressName,
+      toAddressIcon: route.toAddressIcon,
+      stops: route.stops,
       completedAt: now,
       isRecurring: !route.isOneTime,
+      isRoundTrip: route.isRoundTrip,
       price: price,
       duration: durationMinutes,
+      drivingSeconds: finalDrivingSeconds,
+      waitingSeconds: finalWaitingSeconds,
+      stopsCount: stopCount,
     });
     
     const [updatedRoute] = await db
@@ -663,11 +673,20 @@ export class DatabaseStorage implements IStorage {
         driverId: insertRide.driverId || null,
         driverName: insertRide.driverName || null,
         fromAddress: insertRide.fromAddress,
+        fromAddressName: insertRide.fromAddressName || null,
+        fromAddressIcon: insertRide.fromAddressIcon || "other",
         toAddress: insertRide.toAddress,
+        toAddressName: insertRide.toAddressName || null,
+        toAddressIcon: insertRide.toAddressIcon || "other",
+        stops: insertRide.stops || null,
         completedAt: completedAtDate,
         isRecurring: insertRide.isRecurring || false,
+        isRoundTrip: insertRide.isRoundTrip || false,
         price: insertRide.price || null,
         duration: insertRide.duration || null,
+        drivingSeconds: insertRide.drivingSeconds || 0,
+        waitingSeconds: insertRide.waitingSeconds || 0,
+        stopsCount: insertRide.stopsCount || 0,
       })
       .returning();
     return ride;
@@ -688,11 +707,20 @@ export class DatabaseStorage implements IStorage {
         driverId: insertRide.driverId || null,
         driverName: insertRide.driverName || null,
         fromAddress: insertRide.fromAddress,
+        fromAddressName: insertRide.fromAddressName || null,
+        fromAddressIcon: insertRide.fromAddressIcon || "other",
         toAddress: insertRide.toAddress,
+        toAddressName: insertRide.toAddressName || null,
+        toAddressIcon: insertRide.toAddressIcon || "other",
+        stops: insertRide.stops || null,
         completedAt: completedAtDate,
         isRecurring: insertRide.isRecurring || false,
+        isRoundTrip: insertRide.isRoundTrip || false,
         price: insertRide.price || null,
         duration: insertRide.duration || null,
+        drivingSeconds: insertRide.drivingSeconds || 0,
+        waitingSeconds: insertRide.waitingSeconds || 0,
+        stopsCount: insertRide.stopsCount || 0,
       })
       .where(eq(rideHistory.id, id))
       .returning();

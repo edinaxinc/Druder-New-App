@@ -193,11 +193,20 @@ export const rideHistory = pgTable("ride_history", {
   driverId: varchar("driver_id", { length: 36 }),
   driverName: text("driver_name"),
   fromAddress: text("from_address").notNull(),
+  fromAddressName: text("from_address_name"),
+  fromAddressIcon: text("from_address_icon").default("other"),
   toAddress: text("to_address").notNull(),
+  toAddressName: text("to_address_name"),
+  toAddressIcon: text("to_address_icon").default("other"),
+  stops: text("stops").array(),
   completedAt: timestamp("completed_at").notNull(),
   isRecurring: boolean("is_recurring").notNull().default(false),
+  isRoundTrip: boolean("is_round_trip").notNull().default(false),
   price: real("price"),
   duration: integer("duration"),
+  drivingSeconds: integer("driving_seconds").default(0),
+  waitingSeconds: integer("waiting_seconds").default(0),
+  stopsCount: integer("stops_count").default(0),
 });
 
 export type RideHistory = typeof rideHistory.$inferSelect;
@@ -208,11 +217,20 @@ export const insertRideHistorySchema = z.object({
   driverId: z.string().optional().nullable(),
   driverName: z.string().optional().nullable(),
   fromAddress: z.string().min(1, "From address is required"),
+  fromAddressName: z.string().optional().nullable(),
+  fromAddressIcon: z.string().optional().nullable(),
   toAddress: z.string().min(1, "To address is required"),
+  toAddressName: z.string().optional().nullable(),
+  toAddressIcon: z.string().optional().nullable(),
+  stops: z.array(z.string()).optional().nullable(),
   completedAt: z.string().min(1, "Completion date is required"),
   isRecurring: z.boolean().default(false),
+  isRoundTrip: z.boolean().default(false),
   price: z.number().optional().nullable(),
   duration: z.number().optional().nullable(),
+  drivingSeconds: z.number().optional().nullable(),
+  waitingSeconds: z.number().optional().nullable(),
+  stopsCount: z.number().optional().nullable(),
 });
 
 export type InsertRideHistory = z.infer<typeof insertRideHistorySchema>;
