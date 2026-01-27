@@ -70,6 +70,9 @@ export function CreateRouteSheet({
 }: CreateRouteSheetProps) {
   const isEditingHistory = !!editingRide;
   const isEditingRoute = !!editingRoute;
+  const isEditingCompletedRoute = isEditingRoute && editingRoute?.isCompleted;
+  // Use 4-step wizard for history or completed routes (needs pricing), 3-step for new/incomplete
+  const needsPricingStep = isEditingHistory || isEditingCompletedRoute;
   
   // Wizard step state
   const [step, setStep] = useState<WizardStep>(1);
@@ -532,7 +535,24 @@ export function CreateRouteSheet({
     };
     
     if (isEditingRoute && onUpdateRoute && editingRoute) {
-      onUpdateRoute(editingRoute.id, routeData);
+      // For completed routes, include pricing data
+      if (isEditingCompletedRoute) {
+        const totalDurationMinutes = Math.round((historyDrivingSeconds + historyWaitingSeconds) / 60);
+        const finalPrice = priceOverride && price ? parseFloat(price) : calculatedHistoryPrice;
+        
+        const completedRouteData: InsertRoute = {
+          ...routeData,
+          duration: totalDurationMinutes || undefined,
+          drivingSeconds: historyDrivingSeconds,
+          waitingSeconds: historyWaitingSeconds,
+          stopsCount: historyStopsCount,
+          price: finalPrice,
+          isRoundTrip: historyIsRoundTrip,
+        };
+        onUpdateRoute(editingRoute.id, completedRouteData);
+      } else {
+        onUpdateRoute(editingRoute.id, routeData);
+      }
       resetForm();
       return;
     }
@@ -723,7 +743,7 @@ export function CreateRouteSheet({
           {/* Header with back button */}
           <SheetHeader className="text-left flex-shrink-0 pb-4">
             <div className="flex items-center gap-3">
-              {step > 1 && !isEditingRoute && (
+              {step > 1 && (
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -735,25 +755,23 @@ export function CreateRouteSheet({
               )}
               <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
             </div>
-            {!isEditingRoute && (
-              <div className="flex items-center gap-2 pt-2">
-                {(isEditingHistory ? [1, 2, 3, 4] : [1, 2, 3]).map((s) => (
-                  <div 
-                    key={s} 
-                    className={`h-1 flex-1 rounded-full transition-colors ${s <= step ? 'bg-primary' : 'bg-muted'}`}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="flex items-center gap-2 pt-2">
+              {(needsPricingStep ? [1, 2, 3, 4] : [1, 2, 3]).map((s) => (
+                <div 
+                  key={s} 
+                  className={`h-1 flex-1 rounded-full transition-colors ${s <= step ? 'bg-primary' : 'bg-muted'}`}
+                />
+              ))}
+            </div>
           </SheetHeader>
 
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
             {/* STEP 1: Schedule, Client, Driver */}
-            {step === 1 && !isEditingRoute && (
+            {step === 1 && (
               <div className="space-y-6 pb-8">
-                {/* Collapsible Schedule Section */}
-                {!isEditingHistory ? (
+                {/* Collapsible Schedule Section - collapsible for new routes, expanded for editing */}
+                {!needsPricingStep && !isEditingRoute ? (
                   <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
                     <CollapsibleTrigger asChild>
                       <Button 
@@ -852,25 +870,72 @@ export function CreateRouteSheet({
                     </CollapsibleContent>
                   </Collapsible>
                 ) : (
-                  /* Ride history editing - show full schedule */
+                  /* Editing mode - show full schedule (history shows date/time, route editing shows recurring toggle) */
                   <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
-                        Date
-                      </Label>
-                      <Input
-                        type="date"
-                        value={scheduledDate}
-                        onChange={(e) => setScheduledDate(e.target.value)}
-                        className="h-12"
-                        data-testid="input-date"
-                      />
-                    </div>
+                    {/* Show recurring toggle only for incomplete route editing */}
+                    {isEditingRoute && !isEditingCompletedRoute && (
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
+                          <Repeat className="h-4 w-4 text-muted-foreground" />
+                          Recurring route
+                        </Label>
+                        <Switch 
+                          id="recurring-toggle-edit"
+                          checked={routeType === "recurring"}
+                          onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                          data-testid="switch-recurring"
+                        />
+                      </div>
+                    )}
+
+                    {/* For completed routes, show read-only route type indicator */}
+                    {isEditingCompletedRoute && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Repeat className="h-4 w-4" />
+                        <span>{routeType === "recurring" ? "Recurring Route" : "One-Time Ride"}</span>
+                      </div>
+                    )}
+
+                    {/* For recurring routes (incomplete or completed), show day picker; otherwise show date picker */}
+                    {routeType === "recurring" && !isEditingHistory ? (
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          Day of Week
+                        </Label>
+                        <Select value={day} onValueChange={setDay} disabled={isEditingCompletedRoute}>
+                          <SelectTrigger className="h-12" data-testid="select-day">
+                            <SelectValue placeholder="Select day" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {DAYS_OF_WEEK.map((d) => (
+                              <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                                {DAY_LABELS[d]}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-muted-foreground" />
+                          Date
+                        </Label>
+                        <Input
+                          type="date"
+                          value={scheduledDate}
+                          onChange={(e) => setScheduledDate(e.target.value)}
+                          className="h-12"
+                          data-testid="input-date"
+                        />
+                      </div>
+                    )}
+                    
                     <div className="space-y-2">
                       <Label className="flex items-center gap-2">
                         <Clock className="h-4 w-4 text-muted-foreground" />
-                        Time
+                        {needsPricingStep ? "Time" : "Pickup Time"}
                       </Label>
                       <Input
                         type="time"
@@ -904,7 +969,7 @@ export function CreateRouteSheet({
                 </div>
 
                 {/* Driver Selection */}
-                {drivers.length > 0 && !isEditingHistory && (
+                {drivers.length > 0 && !needsPricingStep && (
                   <div className="space-y-3">
                     <Label className="flex items-center gap-2 text-base">
                       <Car className="h-5 w-5 text-muted-foreground" />
@@ -966,7 +1031,7 @@ export function CreateRouteSheet({
             )}
 
             {/* STEP 2: Addresses (Uber/Lyft style) */}
-            {step === 2 && !isEditingRoute && (
+            {step === 2 && (
               <div className="space-y-4 pb-8">
                 {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
                 <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
@@ -1176,7 +1241,7 @@ export function CreateRouteSheet({
             )}
 
             {/* STEP 3: Note and Summary */}
-            {step === 3 && !isEditingRoute && (
+            {step === 3 && (
               <div className="space-y-6 pb-8">
                 <div className="space-y-3">
                   <Label className="flex items-center gap-2 text-base">
@@ -1221,7 +1286,7 @@ export function CreateRouteSheet({
                   >
                     Cancel
                   </Button>
-                  {isEditingHistory ? (
+                  {needsPricingStep ? (
                     <Button
                       type="button"
                       className="flex-1 h-12"
@@ -1245,8 +1310,8 @@ export function CreateRouteSheet({
               </div>
             )}
 
-            {/* STEP 4: Pricing Adjustment - History Editing Only */}
-            {step === 4 && isEditingHistory && (
+            {/* STEP 4: Pricing Adjustment - History and Completed Routes */}
+            {step === 4 && needsPricingStep && (
               <div className="space-y-6 pb-8">
                 {/* Round Trip Toggle */}
                 <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
@@ -1418,7 +1483,7 @@ export function CreateRouteSheet({
                 
                 {/* Save Button */}
                 <div className="flex gap-3 pt-4">
-                  {onDeleteRide && (
+                  {isEditingHistory && onDeleteRide && (
                     <Button
                       type="button"
                       variant="destructive"
@@ -1446,362 +1511,12 @@ export function CreateRouteSheet({
                     onClick={handleSubmit}
                     data-testid="button-save-ride"
                   >
-                    {isPending ? "Saving..." : "Save Ride"}
+                    {isPending ? "Saving..." : (isEditingHistory ? "Save Ride" : "Update Route")}
                   </Button>
                 </div>
               </div>
             )}
 
-            {/* Edit Mode - Show all fields at once */}
-            {isEditingRoute && (
-              <div className="space-y-6 pb-8">
-                {/* Schedule Section */}
-                <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
-                  <CollapsibleTrigger asChild>
-                    <Button 
-                      variant="outline" 
-                      className="w-full h-14 justify-between px-4"
-                      data-testid="button-schedule-toggle"
-                    >
-                      <div className="flex items-center gap-3">
-                        <Clock className="h-5 w-5 text-muted-foreground" />
-                        <span className="font-medium">Schedule</span>
-                      </div>
-                      {scheduleExpanded ? (
-                        <ChevronDown className="h-5 w-5 text-muted-foreground" />
-                      ) : (
-                        <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                      )}
-                    </Button>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="space-y-4 pt-4">
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
-                        <Repeat className="h-4 w-4 text-muted-foreground" />
-                        Recurring route
-                      </Label>
-                      <Switch 
-                        id="recurring-toggle-edit"
-                        checked={routeType === "recurring"}
-                        onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
-                        data-testid="switch-recurring"
-                      />
-                    </div>
-
-                    {routeType === "recurring" ? (
-                      <div className="space-y-2">
-                        <Label className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          Day of Week
-                        </Label>
-                        <Select value={day} onValueChange={setDay}>
-                          <SelectTrigger className="h-12" data-testid="select-day">
-                            <SelectValue placeholder="Select day" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DAYS_OF_WEEK.map((d) => (
-                              <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                                {DAY_LABELS[d]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          Date
-                        </Label>
-                        <Input
-                          type="date"
-                          value={scheduledDate}
-                          onChange={(e) => setScheduledDate(e.target.value)}
-                          className="h-12"
-                          data-testid="input-date"
-                        />
-                      </div>
-                    )}
-
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        Pickup Time
-                      </Label>
-                      <Input
-                        type="time"
-                        value={pickupTime}
-                        onChange={(e) => setPickupTime(e.target.value)}
-                        className="h-12"
-                        data-testid="input-pickup-time"
-                      />
-                    </div>
-                  </CollapsibleContent>
-                </Collapsible>
-
-                {/* Client Selection */}
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 text-base">
-                    <User className="h-5 w-5 text-muted-foreground" />
-                    Clients
-                  </Label>
-                  <ClientMultiSelect
-                    clients={clients}
-                    selectedClientIds={selectedClientIds}
-                    onSelectionChange={setSelectedClientIds}
-                    manualClientName={manualClientName}
-                    onManualClientNameChange={setManualClientName}
-                    showManualInput={true}
-                    data-testid="select-clients"
-                  />
-                </div>
-
-                {/* Driver Selection */}
-                {drivers.length > 0 && (
-                  <div className="space-y-3">
-                    <Label className="flex items-center gap-2 text-base">
-                      <Car className="h-5 w-5 text-muted-foreground" />
-                      Driver
-                    </Label>
-                    <Select value={driverId} onValueChange={setDriverId}>
-                      <SelectTrigger className="h-12" data-testid="select-driver">
-                        <SelectValue placeholder="No driver assigned" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No driver (route goes to me)</SelectItem>
-                        {drivers.map((driver) => (
-                          <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
-                            {driver.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    
-                    {driverId && driverId !== "none" && (
-                      <div className="flex items-center gap-3 pt-1">
-                        <Checkbox
-                          id="share-client-info-edit"
-                          checked={shareClientInfo}
-                          onCheckedChange={(checked) => setShareClientInfo(checked === true)}
-                          data-testid="checkbox-share-client-info"
-                        />
-                        <Label htmlFor="share-client-info-edit" className="text-sm font-normal cursor-pointer">
-                          Share client contact info with driver
-                        </Label>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Addresses - Uber/Lyft style for edit mode with connecting line */}
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 text-base">
-                    <MapPin className="h-5 w-5 text-muted-foreground" />
-                    Addresses
-                  </Label>
-                  
-                  {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
-                  <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
-                    <div className="flex">
-                      {/* Left column: indicators with connecting line */}
-                      <div className="flex flex-col items-center py-3 pl-4 pr-2">
-                        {/* Pickup circle */}
-                        {getAddressIndicator("from", "md")}
-                        {/* Connecting line */}
-                        <div className="flex-1 w-0.5 bg-border my-1 min-h-[16px]" />
-                        {/* Drop-off square */}
-                        {getAddressIndicator("to", "md")}
-                      </div>
-
-                      {/* Middle column: inputs */}
-                      <div className="flex-1 flex flex-col min-w-0">
-                        {/* Pickup Input */}
-                        <div 
-                          className={`flex-1 flex items-center py-3 pr-4 border-b transition-colors ${
-                            focusedAddressField === "from" ? "bg-muted/50" : ""
-                          }`}
-                        >
-                          <div className="flex-1 min-w-0 pl-1">
-                            {fromAddressName && focusedAddressField !== "from" ? (
-                              <div 
-                                onClick={() => setFocusedAddressField("from")}
-                                className="cursor-pointer"
-                              >
-                                <p className="text-sm font-bold text-foreground truncate">{fromAddressName}</p>
-                                <p className="text-xs text-muted-foreground truncate">{fromAddress}</p>
-                              </div>
-                            ) : (
-                              <input
-                                type="text"
-                                value={focusedAddressField === "from" ? addressSearchValue : (fromAddressName || fromAddress)}
-                                onChange={(e) => handleAddressInputChange(e.target.value, "from")}
-                                onFocus={() => {
-                                  setFocusedAddressField("from");
-                                  setAddressSearchValue(fromAddressName || fromAddress);
-                                }}
-                                placeholder="Pickup location"
-                                className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
-                                data-testid="input-from-address"
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Display stops if any */}
-                        {stops.length > 0 && (
-                          <div className="border-b">
-                            {stops.map((stop, idx) => (
-                              <div key={idx} className="flex items-center py-2 pr-4 pl-1 text-sm">
-                                <span className="truncate text-muted-foreground">{stop}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* Drop-off Input */}
-                        <div 
-                          className={`flex items-center py-3 pr-4 transition-colors ${
-                            focusedAddressField === "to" ? "bg-muted/50" : ""
-                          }`}
-                        >
-                          <div className="flex-1 min-w-0 pl-1">
-                            {toAddressName && focusedAddressField !== "to" ? (
-                              <div 
-                                onClick={() => setFocusedAddressField("to")}
-                                className="cursor-pointer"
-                              >
-                                <p className="text-sm font-bold text-foreground truncate">{toAddressName}</p>
-                                <p className="text-xs text-muted-foreground truncate">{toAddress}</p>
-                              </div>
-                            ) : (
-                              <input
-                                type="text"
-                                value={focusedAddressField === "to" ? addressSearchValue : (toAddressName || toAddress)}
-                                onChange={(e) => handleAddressInputChange(e.target.value, "to")}
-                                onFocus={() => {
-                                  setFocusedAddressField("to");
-                                  setAddressSearchValue(toAddressName || toAddress);
-                                }}
-                                placeholder="Drop-off location"
-                                className="w-full bg-transparent border-none outline-none text-sm placeholder:text-muted-foreground"
-                                data-testid="input-to-address"
-                              />
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right column: (+) button centered vertically across both rows - Lyft style */}
-                      <div className="flex items-center pr-3">
-                        <button
-                          type="button"
-                          className="w-8 h-8 rounded-full border border-border flex items-center justify-center hover:bg-muted/50 transition-colors"
-                          onClick={handleOpenStopsSheet}
-                          data-testid="button-add-stops"
-                        >
-                          <Plus className="h-4 w-4 text-muted-foreground" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Inline address suggestions - saved addresses first, then Google results */}
-                  {focusedAddressField && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
-                    <div className="space-y-3">
-                      {/* Saved addresses section */}
-                      {filteredSavedAddresses.length > 0 && (
-                        <div className="space-y-1">
-                          <p className="text-xs text-muted-foreground px-1">Saved locations</p>
-                          <div className="space-y-1">
-                            {filteredSavedAddresses.map((addr) => (
-                              <button
-                                key={addr.id}
-                                type="button"
-                                className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                                onClick={() => handleSelectSavedAddress(addr, focusedAddressField)}
-                                data-testid={`suggestion-${addr.id}`}
-                              >
-                                <div className="shrink-0">
-                                  {getAddressIcon(addr.icon, "h-5 w-5 text-muted-foreground")}
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-sm">{addr.name}</p>
-                                  <p className="text-xs text-muted-foreground truncate">{addr.address}</p>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Google Places suggestions */}
-                      {googlePredictions.length > 0 && (
-                        <div className="space-y-1">
-                          <p className="text-xs text-muted-foreground px-1">Suggestions</p>
-                          <div className="space-y-1">
-                            {googlePredictions.map((prediction) => (
-                              <button
-                                key={prediction.placeId}
-                                type="button"
-                                className="w-full flex items-center gap-3 px-3 py-3 rounded-lg hover:bg-muted/50 transition-colors text-left"
-                                onClick={() => handleSelectGooglePlace(prediction, focusedAddressField)}
-                                data-testid={`google-suggestion-${prediction.placeId}`}
-                              >
-                                <div className="shrink-0">
-                                  <MapPin className="h-5 w-5 text-muted-foreground" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-sm">{prediction.mainText}</p>
-                                  <p className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</p>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Note */}
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 text-base">
-                    <FileText className="h-5 w-5 text-muted-foreground" />
-                    Note
-                  </Label>
-                  <Textarea
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    placeholder="Any special instructions..."
-                    rows={3}
-                    className="resize-none"
-                    data-testid="input-note"
-                  />
-                </div>
-
-                {/* Update Button */}
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => handleOpenChange(false)}
-                    data-testid="button-cancel"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    className="flex-1 h-12"
-                    disabled={isPending || !fromAddress || !toAddress}
-                    onClick={handleSubmit}
-                    data-testid="button-save-route"
-                  >
-                    {getButtonText()}
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
         </SheetContent>
       </Sheet>
