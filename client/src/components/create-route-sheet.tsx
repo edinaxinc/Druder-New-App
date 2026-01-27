@@ -121,6 +121,11 @@ export function CreateRouteSheet({
   const [duration, setDuration] = useState<string>("");
   const [price, setPrice] = useState<string>("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [historyDrivingSeconds, setHistoryDrivingSeconds] = useState(0);
+  const [historyWaitingSeconds, setHistoryWaitingSeconds] = useState(0);
+  const [historyStopsCount, setHistoryStopsCount] = useState(0);
+  const [historyIsRoundTrip, setHistoryIsRoundTrip] = useState(false);
+  const [priceOverride, setPriceOverride] = useState(false);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -293,13 +298,32 @@ export function CreateRouteSheet({
       setManualClientName("");
       setDriverId(editingRide.driverId || "none");
       setFromAddress(editingRide.fromAddress);
+      setFromAddressName(editingRide.fromAddressName || null);
+      setFromAddressIcon(editingRide.fromAddressIcon || "other");
       setToAddress(editingRide.toAddress);
+      setToAddressName(editingRide.toAddressName || null);
+      setToAddressIcon(editingRide.toAddressIcon || "other");
       setRouteType(editingRide.isRecurring ? "recurring" : "one-time");
       setDuration(editingRide.duration?.toString() || "");
       setPrice(editingRide.price?.toString() || "");
       setFromAddressId("manual");
       setToAddressId("manual");
       setScheduleExpanded(true);
+      // New pricing breakdown fields - backfill from duration if no breakdown exists
+      const hasPricingBreakdown = editingRide.drivingSeconds && editingRide.drivingSeconds > 0;
+      if (hasPricingBreakdown) {
+        setHistoryDrivingSeconds(editingRide.drivingSeconds || 0);
+        setHistoryWaitingSeconds(editingRide.waitingSeconds || 0);
+      } else {
+        // Legacy ride without breakdown - estimate from duration (assume all driving)
+        const durationSeconds = (editingRide.duration || 0) * 60;
+        setHistoryDrivingSeconds(durationSeconds);
+        setHistoryWaitingSeconds(0);
+      }
+      setHistoryStopsCount(editingRide.stopsCount || 0);
+      setHistoryIsRoundTrip(editingRide.isRoundTrip || false);
+      // Price override is opt-in, not default - user must explicitly choose to override
+      setPriceOverride(false);
     }
   }, [editingRide, open]);
 
@@ -343,6 +367,48 @@ export function CreateRouteSheet({
     setDuration("");
     setPrice("");
     setFocusedAddressField(null);
+    setHistoryDrivingSeconds(0);
+    setHistoryWaitingSeconds(0);
+    setHistoryStopsCount(0);
+    setHistoryIsRoundTrip(false);
+    setPriceOverride(false);
+  };
+
+  // Calculate price for history editing based on pricing breakdown
+  const calculatedHistoryPrice = useMemo(() => {
+    if (!pricing) return 0;
+    
+    const drivingHours = historyDrivingSeconds / 3600;
+    const waitingHours = historyWaitingSeconds / 3600;
+    const { hourlyDrivingRate, hourlyWaitingRate, pricePerStop, roundTripPercent } = pricing;
+    
+    let price: number;
+    
+    if (historyIsRoundTrip) {
+      // Round-trip: driving × (1 + bonus%) + waiting × rate + stops × price
+      price = (drivingHours * hourlyDrivingRate * (1 + roundTripPercent / 100)) +
+              (waitingHours * hourlyWaitingRate) +
+              (historyStopsCount * pricePerStop);
+    } else {
+      // One-way: driving × 2 × rate + stops × price (driver needs to return)
+      price = (drivingHours * 2 * hourlyDrivingRate) +
+              (historyStopsCount * pricePerStop);
+    }
+    
+    return Math.round(price * 100) / 100;
+  }, [historyDrivingSeconds, historyWaitingSeconds, historyStopsCount, historyIsRoundTrip, pricing]);
+
+  // Format seconds as HH:MM
+  const formatTime = (totalSeconds: number) => {
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    return `${hours}h ${minutes}m`;
+  };
+
+  // Increment/decrement time by minutes
+  const adjustTime = (setter: (v: number) => void, current: number, deltaMinutes: number) => {
+    const newValue = Math.max(0, current + (deltaMinutes * 60));
+    setter(newValue);
   };
 
   const isPastDate = (dateStr: string): boolean => {
@@ -403,17 +469,31 @@ export function CreateRouteSheet({
       const localDate = new Date(year, month - 1, day, hours, minutes, 0);
       const completedAtISO = localDate.toISOString();
       
+      // Calculate total duration in minutes
+      const totalDurationMinutes = Math.round((historyDrivingSeconds + historyWaitingSeconds) / 60);
+      
+      // Use override price if set, otherwise use calculated price
+      const finalPrice = priceOverride && price ? parseFloat(price) : calculatedHistoryPrice;
+      
       const rideData: InsertRideHistory = {
         clientIds: clientIds,
         clientNames: clientNames,
         driverId: actualDriverId || undefined,
         driverName: selectedDriver?.name || undefined,
         fromAddress,
+        fromAddressName,
+        fromAddressIcon,
         toAddress,
+        toAddressName,
+        toAddressIcon,
         completedAt: completedAtISO,
         isRecurring: routeType === "recurring",
-        price: price ? parseFloat(price) : undefined,
-        duration: duration ? parseInt(duration) : undefined,
+        isRoundTrip: historyIsRoundTrip,
+        price: finalPrice,
+        duration: totalDurationMinutes || undefined,
+        drivingSeconds: historyDrivingSeconds,
+        waitingSeconds: historyWaitingSeconds,
+        stopsCount: historyStopsCount,
       };
       onUpdateRide(rideData);
       resetForm();
@@ -861,65 +941,303 @@ export function CreateRouteSheet({
                   </div>
                 )}
 
-                {/* Duration and Price for ride history editing */}
+                {/* Pricing and Addresses for ride history editing */}
                 {isEditingHistory && (
                   <>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Timer className="h-4 w-4 text-muted-foreground" />
-                        Duration (minutes)
-                      </Label>
-                      <Input
-                        type="number"
-                        value={duration}
-                        onChange={(e) => handleDurationChange(e.target.value)}
-                        placeholder="Enter trip duration"
-                        className="h-12"
-                        data-testid="input-duration"
-                      />
-                      {pricing?.hourlyDrivingRate && (
-                        <p className="text-xs text-muted-foreground">
-                          Price will be calculated at ${pricing.hourlyDrivingRate}/hour
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                        Price
-                      </Label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        placeholder="Auto-calculated or enter manually"
-                        className="h-12"
-                        data-testid="input-price"
-                      />
-                    </div>
-                    
-                    {/* Addresses for ride history */}
+                    {/* Addresses with Google Places autocomplete */}
                     <div className="space-y-3">
                       <Label className="flex items-center gap-2 text-base">
                         <MapPin className="h-5 w-5 text-muted-foreground" />
                         Addresses
                       </Label>
-                      <Input
-                        value={fromAddress}
-                        onChange={(e) => setFromAddress(e.target.value)}
-                        placeholder="From address"
-                        className="h-12"
-                        data-testid="input-from-address"
+                      
+                      {/* From Address */}
+                      <div className="relative">
+                        <div className="relative">
+                          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                            {getAddressIcon(fromAddressIcon, "h-4 w-4")}
+                          </div>
+                          <Input
+                            value={fromAddressName || fromAddress}
+                            onChange={(e) => handleAddressInputChange(e.target.value, "from")}
+                            onFocus={() => setFocusedAddressField("from")}
+                            placeholder="Pickup location"
+                            className="h-12 pl-10"
+                            data-testid="input-from-address-history"
+                          />
+                        </div>
+                        {focusedAddressField === "from" && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
+                          <div className="absolute z-50 w-full mt-1 bg-background border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            {filteredSavedAddresses.map(addr => (
+                              <button
+                                key={addr.id}
+                                type="button"
+                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
+                                onClick={() => {
+                                  setFromAddressId(addr.id);
+                                  setFromAddress(addr.address);
+                                  setFromAddressName(addr.name);
+                                  setFromAddressIcon(addr.icon);
+                                  setFocusedAddressField(null);
+                                  setAddressSearchValue("");
+                                }}
+                                data-testid={`saved-from-${addr.id}`}
+                              >
+                                {getAddressIcon(addr.icon, "h-4 w-4 text-muted-foreground")}
+                                <div>
+                                  <div className="font-medium text-sm">{addr.name}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{addr.address}</div>
+                                </div>
+                              </button>
+                            ))}
+                            {googlePredictions.map(prediction => (
+                              <button
+                                key={prediction.placeId}
+                                type="button"
+                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
+                                onClick={() => handleSelectGooglePlace(prediction, "from")}
+                                data-testid={`google-from-${prediction.placeId}`}
+                              >
+                                <MapPin className="h-4 w-4 text-muted-foreground" />
+                                <div>
+                                  <div className="font-medium text-sm">{prediction.mainText}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* To Address */}
+                      <div className="relative">
+                        <div className="relative">
+                          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+                            {getAddressIcon(toAddressIcon, "h-4 w-4")}
+                          </div>
+                          <Input
+                            value={toAddressName || toAddress}
+                            onChange={(e) => handleAddressInputChange(e.target.value, "to")}
+                            onFocus={() => setFocusedAddressField("to")}
+                            placeholder="Drop-off location"
+                            className="h-12 pl-10"
+                            data-testid="input-to-address-history"
+                          />
+                        </div>
+                        {focusedAddressField === "to" && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
+                          <div className="absolute z-50 w-full mt-1 bg-background border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                            {filteredSavedAddresses.map(addr => (
+                              <button
+                                key={addr.id}
+                                type="button"
+                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
+                                onClick={() => {
+                                  setToAddressId(addr.id);
+                                  setToAddress(addr.address);
+                                  setToAddressName(addr.name);
+                                  setToAddressIcon(addr.icon);
+                                  setFocusedAddressField(null);
+                                  setAddressSearchValue("");
+                                }}
+                                data-testid={`saved-to-${addr.id}`}
+                              >
+                                {getAddressIcon(addr.icon, "h-4 w-4 text-muted-foreground")}
+                                <div>
+                                  <div className="font-medium text-sm">{addr.name}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{addr.address}</div>
+                                </div>
+                              </button>
+                            ))}
+                            {googlePredictions.map(prediction => (
+                              <button
+                                key={prediction.placeId}
+                                type="button"
+                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
+                                onClick={() => handleSelectGooglePlace(prediction, "to")}
+                                data-testid={`google-to-${prediction.placeId}`}
+                              >
+                                <MapPin className="h-4 w-4 text-muted-foreground" />
+                                <div>
+                                  <div className="font-medium text-sm">{prediction.mainText}</div>
+                                  <div className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</div>
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    {/* Round Trip Toggle */}
+                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
+                      <div className="flex items-center gap-2">
+                        <Repeat className="h-4 w-4 text-muted-foreground" />
+                        <Label htmlFor="history-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
+                      </div>
+                      <Switch
+                        id="history-round-trip"
+                        checked={historyIsRoundTrip}
+                        onCheckedChange={(checked) => {
+                          setHistoryIsRoundTrip(checked);
+                          // Clear waiting time when switching to one-way (not applicable)
+                          if (!checked) {
+                            setHistoryWaitingSeconds(0);
+                          }
+                        }}
+                        data-testid="switch-history-round-trip"
                       />
-                      <Input
-                        value={toAddress}
-                        onChange={(e) => setToAddress(e.target.value)}
-                        placeholder="To address"
-                        className="h-12"
-                        data-testid="input-to-address"
-                      />
+                    </div>
+                    
+                    {/* Time Breakdown */}
+                    <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
+                      <Label className="flex items-center gap-2 text-base font-medium">
+                        <Timer className="h-5 w-5 text-muted-foreground" />
+                        Time Breakdown
+                      </Label>
+                      
+                      {/* Driving Time */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Driving Time</span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8"
+                            onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, -5)}
+                            data-testid="btn-driving-minus"
+                          >
+                            -
+                          </Button>
+                          <span className="w-16 text-center font-mono text-sm">{formatTime(historyDrivingSeconds)}</span>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8"
+                            onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, 5)}
+                            data-testid="btn-driving-plus"
+                          >
+                            +
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      {/* Waiting Time - only for round trips */}
+                      {historyIsRoundTrip && (
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm">Waiting Time</span>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8"
+                              onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, -5)}
+                              data-testid="btn-waiting-minus"
+                            >
+                              -
+                            </Button>
+                            <span className="w-16 text-center font-mono text-sm">{formatTime(historyWaitingSeconds)}</span>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              className="h-8 w-8"
+                              onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, 5)}
+                              data-testid="btn-waiting-plus"
+                            >
+                              +
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Stops Count */}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">Extra Stops</span>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8"
+                            onClick={() => setHistoryStopsCount(Math.max(0, historyStopsCount - 1))}
+                            data-testid="btn-stops-minus"
+                          >
+                            -
+                          </Button>
+                          <span className="w-16 text-center font-mono text-sm">{historyStopsCount}</span>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="outline"
+                            className="h-8 w-8"
+                            onClick={() => setHistoryStopsCount(historyStopsCount + 1)}
+                            data-testid="btn-stops-plus"
+                          >
+                            +
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    {/* Price Section */}
+                    <div className="space-y-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                      <div className="flex items-center justify-between">
+                        <Label className="flex items-center gap-2 text-base font-medium">
+                          <DollarSign className="h-5 w-5 text-primary" />
+                          Price
+                        </Label>
+                        <span className="text-2xl font-bold text-primary">
+                          ${priceOverride && price ? parseFloat(price).toFixed(2) : calculatedHistoryPrice.toFixed(2)}
+                        </span>
+                      </div>
+                      
+                      {/* Pricing breakdown */}
+                      {pricing && (
+                        <div className="text-xs text-muted-foreground space-y-1">
+                          {historyIsRoundTrip ? (
+                            <>
+                              <p>Driving: {formatTime(historyDrivingSeconds)} × ${pricing.hourlyDrivingRate}/hr × {(1 + pricing.roundTripPercent/100).toFixed(2)}</p>
+                              {historyWaitingSeconds > 0 && (
+                                <p>Waiting: {formatTime(historyWaitingSeconds)} × ${pricing.hourlyWaitingRate}/hr</p>
+                              )}
+                            </>
+                          ) : (
+                            <p>Driving: {formatTime(historyDrivingSeconds)} × 2 (return) × ${pricing.hourlyDrivingRate}/hr</p>
+                          )}
+                          {historyStopsCount > 0 && (
+                            <p>Stops: {historyStopsCount} × ${pricing.pricePerStop}</p>
+                          )}
+                        </div>
+                      )}
+                      
+                      {/* Price override */}
+                      <div className="flex items-center gap-2 pt-2 border-t border-primary/10">
+                        <Checkbox
+                          id="price-override"
+                          checked={priceOverride}
+                          onCheckedChange={(checked) => {
+                            setPriceOverride(checked === true);
+                            if (!checked) setPrice("");
+                          }}
+                          data-testid="checkbox-price-override"
+                        />
+                        <Label htmlFor="price-override" className="text-sm cursor-pointer">Override calculated price</Label>
+                      </div>
+                      
+                      {priceOverride && (
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={price}
+                          onChange={(e) => setPrice(e.target.value)}
+                          placeholder="Enter custom price"
+                          className="h-10"
+                          data-testid="input-price-override"
+                        />
+                      )}
                     </div>
                   </>
                 )}
