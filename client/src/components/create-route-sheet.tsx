@@ -53,7 +53,7 @@ interface CreateRouteSheetProps {
   userProfile?: UserProfile | null;
 }
 
-type WizardStep = 1 | 2 | 3;
+type WizardStep = 1 | 2 | 3 | 4;
 
 export function CreateRouteSheet({ 
   open, 
@@ -720,10 +720,10 @@ export function CreateRouteSheet({
           className="rounded-t-xl overflow-hidden flex flex-col h-[85vh]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
-          {/* Header with back button for steps 2 and 3 */}
+          {/* Header with back button */}
           <SheetHeader className="text-left flex-shrink-0 pb-4">
             <div className="flex items-center gap-3">
-              {step > 1 && !isEditingHistory && (
+              {step > 1 && !isEditingRoute && (
                 <Button 
                   variant="ghost" 
                   size="icon" 
@@ -735,9 +735,9 @@ export function CreateRouteSheet({
               )}
               <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
             </div>
-            {!isEditingHistory && !isEditingRoute && (
+            {!isEditingRoute && (
               <div className="flex items-center gap-2 pt-2">
-                {[1, 2, 3].map((s) => (
+                {(isEditingHistory ? [1, 2, 3, 4] : [1, 2, 3]).map((s) => (
                   <div 
                     key={s} 
                     className={`h-1 flex-1 rounded-full transition-colors ${s <= step ? 'bg-primary' : 'bg-muted'}`}
@@ -749,8 +749,8 @@ export function CreateRouteSheet({
 
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
-            {/* STEP 1: Schedule, Client, Driver (New Route Only) */}
-            {((step === 1 && !isEditingRoute) || isEditingHistory) && (
+            {/* STEP 1: Schedule, Client, Driver */}
+            {step === 1 && !isEditingRoute && (
               <div className="space-y-6 pb-8">
                 {/* Collapsible Schedule Section */}
                 {!isEditingHistory ? (
@@ -941,321 +941,8 @@ export function CreateRouteSheet({
                   </div>
                 )}
 
-                {/* Pricing and Addresses for ride history editing */}
-                {isEditingHistory && (
-                  <>
-                    {/* Addresses with Google Places autocomplete */}
-                    <div className="space-y-3">
-                      <Label className="flex items-center gap-2 text-base">
-                        <MapPin className="h-5 w-5 text-muted-foreground" />
-                        Addresses
-                      </Label>
-                      
-                      {/* From Address */}
-                      <div className="relative">
-                        <div className="relative">
-                          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                            {getAddressIcon(fromAddressIcon, "h-4 w-4")}
-                          </div>
-                          <Input
-                            value={fromAddressName || fromAddress}
-                            onChange={(e) => handleAddressInputChange(e.target.value, "from")}
-                            onFocus={() => setFocusedAddressField("from")}
-                            placeholder="Pickup location"
-                            className="h-12 pl-10"
-                            data-testid="input-from-address-history"
-                          />
-                        </div>
-                        {focusedAddressField === "from" && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
-                          <div className="absolute z-50 w-full mt-1 bg-background border rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                            {filteredSavedAddresses.map(addr => (
-                              <button
-                                key={addr.id}
-                                type="button"
-                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
-                                onClick={() => {
-                                  setFromAddressId(addr.id);
-                                  setFromAddress(addr.address);
-                                  setFromAddressName(addr.name);
-                                  setFromAddressIcon(addr.icon);
-                                  setFocusedAddressField(null);
-                                  setAddressSearchValue("");
-                                }}
-                                data-testid={`saved-from-${addr.id}`}
-                              >
-                                {getAddressIcon(addr.icon, "h-4 w-4 text-muted-foreground")}
-                                <div>
-                                  <div className="font-medium text-sm">{addr.name}</div>
-                                  <div className="text-xs text-muted-foreground truncate">{addr.address}</div>
-                                </div>
-                              </button>
-                            ))}
-                            {googlePredictions.map(prediction => (
-                              <button
-                                key={prediction.placeId}
-                                type="button"
-                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
-                                onClick={() => handleSelectGooglePlace(prediction, "from")}
-                                data-testid={`google-from-${prediction.placeId}`}
-                              >
-                                <MapPin className="h-4 w-4 text-muted-foreground" />
-                                <div>
-                                  <div className="font-medium text-sm">{prediction.mainText}</div>
-                                  <div className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</div>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      
-                      {/* To Address */}
-                      <div className="relative">
-                        <div className="relative">
-                          <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                            {getAddressIcon(toAddressIcon, "h-4 w-4")}
-                          </div>
-                          <Input
-                            value={toAddressName || toAddress}
-                            onChange={(e) => handleAddressInputChange(e.target.value, "to")}
-                            onFocus={() => setFocusedAddressField("to")}
-                            placeholder="Drop-off location"
-                            className="h-12 pl-10"
-                            data-testid="input-to-address-history"
-                          />
-                        </div>
-                        {focusedAddressField === "to" && (filteredSavedAddresses.length > 0 || googlePredictions.length > 0) && (
-                          <div className="absolute z-50 w-full mt-1 bg-background border rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                            {filteredSavedAddresses.map(addr => (
-                              <button
-                                key={addr.id}
-                                type="button"
-                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
-                                onClick={() => {
-                                  setToAddressId(addr.id);
-                                  setToAddress(addr.address);
-                                  setToAddressName(addr.name);
-                                  setToAddressIcon(addr.icon);
-                                  setFocusedAddressField(null);
-                                  setAddressSearchValue("");
-                                }}
-                                data-testid={`saved-to-${addr.id}`}
-                              >
-                                {getAddressIcon(addr.icon, "h-4 w-4 text-muted-foreground")}
-                                <div>
-                                  <div className="font-medium text-sm">{addr.name}</div>
-                                  <div className="text-xs text-muted-foreground truncate">{addr.address}</div>
-                                </div>
-                              </button>
-                            ))}
-                            {googlePredictions.map(prediction => (
-                              <button
-                                key={prediction.placeId}
-                                type="button"
-                                className="w-full px-3 py-2.5 text-left hover-elevate flex items-center gap-3"
-                                onClick={() => handleSelectGooglePlace(prediction, "to")}
-                                data-testid={`google-to-${prediction.placeId}`}
-                              >
-                                <MapPin className="h-4 w-4 text-muted-foreground" />
-                                <div>
-                                  <div className="font-medium text-sm">{prediction.mainText}</div>
-                                  <div className="text-xs text-muted-foreground truncate">{prediction.secondaryText}</div>
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                    
-                    {/* Round Trip Toggle */}
-                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg">
-                      <div className="flex items-center gap-2">
-                        <Repeat className="h-4 w-4 text-muted-foreground" />
-                        <Label htmlFor="history-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
-                      </div>
-                      <Switch
-                        id="history-round-trip"
-                        checked={historyIsRoundTrip}
-                        onCheckedChange={(checked) => {
-                          setHistoryIsRoundTrip(checked);
-                          // Clear waiting time when switching to one-way (not applicable)
-                          if (!checked) {
-                            setHistoryWaitingSeconds(0);
-                          }
-                        }}
-                        data-testid="switch-history-round-trip"
-                      />
-                    </div>
-                    
-                    {/* Time Breakdown */}
-                    <div className="space-y-3 p-4 bg-muted/30 rounded-lg">
-                      <Label className="flex items-center gap-2 text-base font-medium">
-                        <Timer className="h-5 w-5 text-muted-foreground" />
-                        Time Breakdown
-                      </Label>
-                      
-                      {/* Driving Time */}
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Driving Time</span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-8 w-8"
-                            onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, -5)}
-                            data-testid="btn-driving-minus"
-                          >
-                            -
-                          </Button>
-                          <span className="w-16 text-center font-mono text-sm">{formatTime(historyDrivingSeconds)}</span>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-8 w-8"
-                            onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, 5)}
-                            data-testid="btn-driving-plus"
-                          >
-                            +
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      {/* Waiting Time - only for round trips */}
-                      {historyIsRoundTrip && (
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm">Waiting Time</span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8"
-                              onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, -5)}
-                              data-testid="btn-waiting-minus"
-                            >
-                              -
-                            </Button>
-                            <span className="w-16 text-center font-mono text-sm">{formatTime(historyWaitingSeconds)}</span>
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="outline"
-                              className="h-8 w-8"
-                              onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, 5)}
-                              data-testid="btn-waiting-plus"
-                            >
-                              +
-                            </Button>
-                          </div>
-                        </div>
-                      )}
-                      
-                      {/* Stops Count */}
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm">Extra Stops</span>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-8 w-8"
-                            onClick={() => setHistoryStopsCount(Math.max(0, historyStopsCount - 1))}
-                            data-testid="btn-stops-minus"
-                          >
-                            -
-                          </Button>
-                          <span className="w-16 text-center font-mono text-sm">{historyStopsCount}</span>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-8 w-8"
-                            onClick={() => setHistoryStopsCount(historyStopsCount + 1)}
-                            data-testid="btn-stops-plus"
-                          >
-                            +
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    {/* Price Section */}
-                    <div className="space-y-3 p-4 bg-primary/5 rounded-lg border border-primary/20">
-                      <div className="flex items-center justify-between">
-                        <Label className="flex items-center gap-2 text-base font-medium">
-                          <DollarSign className="h-5 w-5 text-primary" />
-                          Price
-                        </Label>
-                        <span className="text-2xl font-bold text-primary">
-                          ${priceOverride && price ? parseFloat(price).toFixed(2) : calculatedHistoryPrice.toFixed(2)}
-                        </span>
-                      </div>
-                      
-                      {/* Pricing breakdown */}
-                      {pricing && (
-                        <div className="text-xs text-muted-foreground space-y-1">
-                          {historyIsRoundTrip ? (
-                            <>
-                              <p>Driving: {formatTime(historyDrivingSeconds)} × ${pricing.hourlyDrivingRate}/hr × {(1 + pricing.roundTripPercent/100).toFixed(2)}</p>
-                              {historyWaitingSeconds > 0 && (
-                                <p>Waiting: {formatTime(historyWaitingSeconds)} × ${pricing.hourlyWaitingRate}/hr</p>
-                              )}
-                            </>
-                          ) : (
-                            <p>Driving: {formatTime(historyDrivingSeconds)} × 2 (return) × ${pricing.hourlyDrivingRate}/hr</p>
-                          )}
-                          {historyStopsCount > 0 && (
-                            <p>Stops: {historyStopsCount} × ${pricing.pricePerStop}</p>
-                          )}
-                        </div>
-                      )}
-                      
-                      {/* Price override */}
-                      <div className="flex items-center gap-2 pt-2 border-t border-primary/10">
-                        <Checkbox
-                          id="price-override"
-                          checked={priceOverride}
-                          onCheckedChange={(checked) => {
-                            setPriceOverride(checked === true);
-                            if (!checked) setPrice("");
-                          }}
-                          data-testid="checkbox-price-override"
-                        />
-                        <Label htmlFor="price-override" className="text-sm cursor-pointer">Override calculated price</Label>
-                      </div>
-                      
-                      {priceOverride && (
-                        <Input
-                          type="number"
-                          step="0.01"
-                          value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          placeholder="Enter custom price"
-                          className="h-10"
-                          data-testid="input-price-override"
-                        />
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {/* Next Step or Submit Button */}
+                {/* Next Step Button */}
                 <div className="flex gap-3 pt-4">
-                  {isEditingHistory && onDeleteRide && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="h-12"
-                      onClick={handleDelete}
-                      disabled={isDeleting}
-                      data-testid="button-delete-ride"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -1265,33 +952,21 @@ export function CreateRouteSheet({
                   >
                     Cancel
                   </Button>
-                  {isEditingHistory ? (
-                    <Button
-                      type="button"
-                      className="flex-1 h-12"
-                      disabled={isPending || !scheduledDate || !pickupTime || !fromAddress || !toAddress}
-                      onClick={handleSubmit}
-                      data-testid="button-save-route"
-                    >
-                      {isPending ? "Saving..." : "Update Ride"}
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      className="flex-1 h-12"
-                      disabled={!isStep1Valid}
-                      onClick={() => setStep(2)}
-                      data-testid="button-next-step"
-                    >
-                      Next Step
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    className="flex-1 h-12"
+                    disabled={!isStep1Valid}
+                    onClick={() => setStep(2)}
+                    data-testid="button-next-step"
+                  >
+                    Next Step
+                  </Button>
                 </div>
               </div>
             )}
 
-            {/* STEP 2: Addresses (Uber/Lyft style) - New Route Only */}
-            {step === 2 && !isEditingHistory && !isEditingRoute && (
+            {/* STEP 2: Addresses (Uber/Lyft style) */}
+            {step === 2 && !isEditingRoute && (
               <div className="space-y-4 pb-8">
                 {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
                 <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
@@ -1500,8 +1175,8 @@ export function CreateRouteSheet({
               </div>
             )}
 
-            {/* STEP 3: Note and Save - New Route Only */}
-            {step === 3 && !isEditingHistory && !isEditingRoute && (
+            {/* STEP 3: Note and Summary */}
+            {step === 3 && !isEditingRoute && (
               <div className="space-y-6 pb-8">
                 <div className="space-y-3">
                   <Label className="flex items-center gap-2 text-base">
@@ -1535,8 +1210,226 @@ export function CreateRouteSheet({
                   </div>
                 </div>
 
+                {/* Save Button - for new routes, save here; for history, go to Step 4 */}
+                <div className="flex gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="flex-1 h-12"
+                    onClick={() => handleOpenChange(false)}
+                    data-testid="button-cancel"
+                  >
+                    Cancel
+                  </Button>
+                  {isEditingHistory ? (
+                    <Button
+                      type="button"
+                      className="flex-1 h-12"
+                      onClick={() => setStep(4)}
+                      data-testid="button-next-pricing"
+                    >
+                      Set Pricing
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      className="flex-1 h-12"
+                      disabled={isPending}
+                      onClick={handleSubmit}
+                      data-testid="button-save-route"
+                    >
+                      {getButtonText()}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* STEP 4: Pricing Adjustment - History Editing Only */}
+            {step === 4 && isEditingHistory && (
+              <div className="space-y-6 pb-8">
+                {/* Round Trip Toggle */}
+                <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <Repeat className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <Label htmlFor="history-round-trip" className="font-medium cursor-pointer">Round Trip</Label>
+                      <p className="text-xs text-muted-foreground">Includes return journey</p>
+                    </div>
+                  </div>
+                  <Switch
+                    id="history-round-trip"
+                    checked={historyIsRoundTrip}
+                    onCheckedChange={(checked) => {
+                      setHistoryIsRoundTrip(checked);
+                      if (!checked) {
+                        setHistoryWaitingSeconds(0);
+                      }
+                    }}
+                    data-testid="switch-history-round-trip"
+                  />
+                </div>
+                
+                {/* Time Breakdown */}
+                <div className="space-y-4 p-4 bg-muted/30 rounded-lg">
+                  <Label className="flex items-center gap-2 text-base font-medium">
+                    <Timer className="h-5 w-5 text-muted-foreground" />
+                    Time Breakdown
+                  </Label>
+                  
+                  {/* Driving Time */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Driving Time</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, -5)}
+                        data-testid="btn-driving-minus"
+                      >
+                        -
+                      </Button>
+                      <span className="w-20 text-center font-mono text-base font-medium">{formatTime(historyDrivingSeconds)}</span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        onClick={() => adjustTime(setHistoryDrivingSeconds, historyDrivingSeconds, 5)}
+                        data-testid="btn-driving-plus"
+                      >
+                        +
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  {/* Waiting Time - only for round trips */}
+                  {historyIsRoundTrip && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Waiting Time</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, -5)}
+                          data-testid="btn-waiting-minus"
+                        >
+                          -
+                        </Button>
+                        <span className="w-20 text-center font-mono text-base font-medium">{formatTime(historyWaitingSeconds)}</span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          onClick={() => adjustTime(setHistoryWaitingSeconds, historyWaitingSeconds, 5)}
+                          data-testid="btn-waiting-plus"
+                        >
+                          +
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Stops Count */}
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium">Extra Stops</span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        onClick={() => setHistoryStopsCount(Math.max(0, historyStopsCount - 1))}
+                        data-testid="btn-stops-minus"
+                      >
+                        -
+                      </Button>
+                      <span className="w-20 text-center font-mono text-base font-medium">{historyStopsCount}</span>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="outline"
+                        onClick={() => setHistoryStopsCount(historyStopsCount + 1)}
+                        data-testid="btn-stops-plus"
+                      >
+                        +
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* Price Section */}
+                <div className="space-y-4 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-2 text-base font-medium">
+                      <DollarSign className="h-5 w-5 text-primary" />
+                      Total Price
+                    </Label>
+                    <span className="text-3xl font-bold text-primary">
+                      ${priceOverride && price ? parseFloat(price).toFixed(2) : calculatedHistoryPrice.toFixed(2)}
+                    </span>
+                  </div>
+                  
+                  {/* Pricing breakdown */}
+                  {pricing && (
+                    <div className="text-sm text-muted-foreground space-y-1 pt-2 border-t border-primary/10">
+                      {historyIsRoundTrip ? (
+                        <>
+                          <p>Driving: {formatTime(historyDrivingSeconds)} × ${pricing.hourlyDrivingRate}/hr × {(1 + pricing.roundTripPercent/100).toFixed(2)}</p>
+                          {historyWaitingSeconds > 0 && (
+                            <p>Waiting: {formatTime(historyWaitingSeconds)} × ${pricing.hourlyWaitingRate}/hr</p>
+                          )}
+                        </>
+                      ) : (
+                        <p>Driving: {formatTime(historyDrivingSeconds)} × 2 (return) × ${pricing.hourlyDrivingRate}/hr</p>
+                      )}
+                      {historyStopsCount > 0 && (
+                        <p>Stops: {historyStopsCount} × ${pricing.pricePerStop}</p>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Price override */}
+                  <div className="flex items-center gap-2 pt-2 border-t border-primary/10">
+                    <Checkbox
+                      id="price-override"
+                      checked={priceOverride}
+                      onCheckedChange={(checked) => {
+                        setPriceOverride(checked === true);
+                        if (!checked) setPrice("");
+                      }}
+                      data-testid="checkbox-price-override"
+                    />
+                    <Label htmlFor="price-override" className="text-sm cursor-pointer">Override calculated price</Label>
+                  </div>
+                  
+                  {priceOverride && (
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder="Enter custom price"
+                      className="h-12"
+                      data-testid="input-price-override"
+                    />
+                  )}
+                </div>
+                
                 {/* Save Button */}
                 <div className="flex gap-3 pt-4">
+                  {onDeleteRide && (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="h-12"
+                      onClick={handleDelete}
+                      disabled={isDeleting}
+                      data-testid="button-delete-ride"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="outline"
@@ -1551,9 +1444,9 @@ export function CreateRouteSheet({
                     className="flex-1 h-12"
                     disabled={isPending}
                     onClick={handleSubmit}
-                    data-testid="button-save-route"
+                    data-testid="button-save-ride"
                   >
-                    {getButtonText()}
+                    {isPending ? "Saving..." : "Save Ride"}
                   </Button>
                 </div>
               </div>
