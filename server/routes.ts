@@ -110,6 +110,15 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/drivers/by-user/:userId", async (req, res) => {
+    try {
+      const driver = await storage.getDriverByUserId(req.params.userId);
+      res.json(driver || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch driver by user" });
+    }
+  });
+
   // Pricing settings endpoints
   app.get("/api/pricing", async (req, res) => {
     try {
