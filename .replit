@@ -44,3 +44,4 @@ integrations = ["javascript_mem_db:1.0.0", "javascript_database:1.0.0"]
 [userenv]
 
 [userenv.shared]
+VITE_ADMIN_API_URL = "https://central-admin-panel.replit.app"
