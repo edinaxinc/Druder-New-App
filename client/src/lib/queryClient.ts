@@ -10,7 +10,10 @@ async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     if (res.status === 401) {
       localStorage.removeItem("auth_token");
-      window.location.href = "/login";
+      // Only redirect if not already on login page to prevent infinite loop
+      if (!window.location.pathname.includes("/login")) {
+        window.location.href = "/login";
+      }
     }
     const text = (await res.text()) || res.statusText;
     throw new Error(`${res.status}: ${text}`);

@@ -90,9 +90,9 @@ function AppContent() {
         <>
           <Fab onClick={openCreateSheet} />
           <BottomNavbar onAddRoute={openCreateSheet} />
+          <GlobalCreateRouteSheet />
         </>
       )}
-      <GlobalCreateRouteSheet />
       <Toaster />
     </>
   );
