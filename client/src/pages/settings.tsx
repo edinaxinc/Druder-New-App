@@ -502,25 +502,32 @@ export default function SettingsPage() {
       <div className="p-4 space-y-6">
         <section>
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Profile
+            Account
           </h2>
           <Card className="divide-y divide-border">
-            <button
-              onClick={() => setProfileSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-profile"
-            >
+            <div className="flex items-center justify-between p-4">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center">
                   <User className="h-5 w-5 text-purple-500" />
                 </div>
                 <div className="text-left">
-                  <p className="font-medium">My Profile</p>
-                  <p className="text-sm text-muted-foreground">
-                    {profile?.firstName && profile?.lastName 
-                      ? `${profile.firstName} ${profile.lastName}`
-                      : "Set up your profile"}
-                  </p>
+                  <p className="font-medium">{user?.fullName || "User"}</p>
+                  <p className="text-sm text-muted-foreground">{user?.email || "Not logged in"}</p>
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={logout}
+              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors text-destructive"
+              data-testid="button-logout"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
+                  <LogOut className="h-5 w-5 text-destructive" />
+                </div>
+                <div className="text-left">
+                  <p className="font-medium">Sign Out</p>
+                  <p className="text-sm text-muted-foreground/70">Log out of your account</p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -685,41 +692,6 @@ export default function SettingsPage() {
                 <span className="text-xs font-medium">Auto</span>
               </button>
             </div>
-          </Card>
-        </section>
-
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Account
-          </h2>
-          <Card className="divide-y divide-border">
-            <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center">
-                  <User className="h-5 w-5 text-muted-foreground" />
-                </div>
-                <div>
-                  <p className="font-medium">{user?.fullName || "User"}</p>
-                  <p className="text-sm text-muted-foreground">{user?.email || "Not logged in"}</p>
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={logout}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors text-destructive"
-              data-testid="button-logout"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <LogOut className="h-5 w-5 text-destructive" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Sign Out</p>
-                  <p className="text-sm text-muted-foreground/70">Log out of your account</p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
           </Card>
         </section>
 
