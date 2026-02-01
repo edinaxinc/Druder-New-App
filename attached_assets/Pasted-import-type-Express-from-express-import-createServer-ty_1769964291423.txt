@@ -1,0 +1,601 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { 
+  registerSchema, loginSchema, 
+  insertClientSchema, insertDriverSchema, insertAddressSchema,
+  insertRouteSchema, insertRideHistorySchema,
+  insertPricingSettingsSchema, insertUserProfileSchema, insertInvoiceBrandingSchema
+} from "@shared/schema";
+import { generateToken, hashPassword, comparePassword, authMiddleware, type AuthenticatedRequest } from "./auth";
+import { z } from "zod";
+
+export async function registerRoutes(
+  httpServer: Server,
+  app: Express
+): Promise<Server> {
+  // ==================== Authentication API ====================
+
+  // POST /api/auth/register
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const data = registerSchema.parse(req.body);
+      
+      const existingUser = await storage.getUserByEmail(data.email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
+
+      const passwordHash = await hashPassword(data.password);
+      const user = await storage.createUser({
+        email: data.email,
+        phone: data.phone || null,
+        passwordHash,
+        fullName: data.fullName,
+        role: "user",
+      });
+
+      const token = generateToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+      });
+
+      res.json({
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Registration error:", error);
+      res.status(500).json({ error: "Failed to register" });
+    }
+  });
+
+  // POST /api/auth/login
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const data = loginSchema.parse(req.body);
+      
+      const user = await storage.getUserByEmail(data.email);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      const validPassword = await comparePassword(data.password, user.passwordHash);
+      if (!validPassword) {
+        return res.status(401).json({ error: "Invalid email or password" });
+      }
+
+      const token = generateToken({
+        userId: user.id,
+        email: user.email,
+        role: user.role,
+      });
+
+      res.json({
+        token,
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          role: user.role,
+        },
+      });
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  // GET /api/auth/me
+  app.get("/api/auth/me", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const user = await storage.getUser(req.user!.userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.json({
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      });
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(500).json({ error: "Failed to get user" });
+    }
+  });
+
+  // ==================== Admin API ====================
+
+  // GET /api/admin/users - List all users (admin only, or returns just self for non-admins)
+  app.get("/api/admin/users", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      // For admin role, return all users. For regular users, return only themselves.
+      if (req.user!.role === "admin") {
+        const allUsers = await storage.getAllUsers();
+        res.json(allUsers.map(u => ({
+          id: u.id,
+          email: u.email,
+          fullName: u.fullName,
+          role: u.role,
+          createdAt: u.createdAt,
+        })));
+      } else {
+        // Non-admin users only see themselves
+        const user = await storage.getUser(req.user!.userId);
+        if (user) {
+          res.json([{
+            id: user.id,
+            email: user.email,
+            fullName: user.fullName,
+            role: user.role,
+            createdAt: user.createdAt,
+          }]);
+        } else {
+          res.json([]);
+        }
+      }
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ error: "Failed to get users" });
+    }
+  });
+
+  // ==================== Stats API ====================
+
+  app.get("/api/stats", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const stats = await storage.getStats(req.user!.userId);
+      res.json(stats);
+    } catch (error) {
+      console.error("Get stats error:", error);
+      res.status(500).json({ error: "Failed to get stats" });
+    }
+  });
+
+  // ==================== Clients API ====================
+
+  app.get("/api/clients", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const clients = await storage.getClients(req.user!.userId);
+      res.json(clients);
+    } catch (error) {
+      console.error("Get clients error:", error);
+      res.status(500).json({ error: "Failed to get clients" });
+    }
+  });
+
+  app.post("/api/clients", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertClientSchema.omit({ ownerId: true }).parse(req.body);
+      const client = await storage.createClient({
+        ...validatedData,
+        ownerId: req.user!.userId,
+      });
+      res.json(client);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create client error:", error);
+      res.status(500).json({ error: "Failed to create client" });
+    }
+  });
+
+  app.patch("/api/clients/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertClientSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const updated = await storage.updateClient(req.params.id, req.user!.userId, validatedData);
+      if (!updated) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update client error:", error);
+      res.status(500).json({ error: "Failed to update client" });
+    }
+  });
+
+  app.delete("/api/clients/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const deleted = await storage.deleteClient(req.params.id, req.user!.userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Client not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete client error:", error);
+      res.status(500).json({ error: "Failed to delete client" });
+    }
+  });
+
+  // ==================== Drivers API ====================
+
+  app.get("/api/drivers", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const drivers = await storage.getDrivers(req.user!.userId);
+      res.json(drivers);
+    } catch (error) {
+      console.error("Get drivers error:", error);
+      res.status(500).json({ error: "Failed to get drivers" });
+    }
+  });
+
+  app.post("/api/drivers", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertDriverSchema.omit({ ownerId: true }).parse(req.body);
+      const driver = await storage.createDriver({
+        ...validatedData,
+        ownerId: req.user!.userId,
+      });
+      res.json(driver);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create driver error:", error);
+      res.status(500).json({ error: "Failed to create driver" });
+    }
+  });
+
+  app.patch("/api/drivers/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertDriverSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const updated = await storage.updateDriver(req.params.id, req.user!.userId, validatedData);
+      if (!updated) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update driver error:", error);
+      res.status(500).json({ error: "Failed to update driver" });
+    }
+  });
+
+  app.delete("/api/drivers/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const deleted = await storage.deleteDriver(req.params.id, req.user!.userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete driver error:", error);
+      res.status(500).json({ error: "Failed to delete driver" });
+    }
+  });
+
+  // ==================== Addresses API ====================
+
+  app.get("/api/addresses", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const addresses = await storage.getAddresses(req.user!.userId);
+      res.json(addresses);
+    } catch (error) {
+      console.error("Get addresses error:", error);
+      res.status(500).json({ error: "Failed to get addresses" });
+    }
+  });
+
+  app.post("/api/addresses", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertAddressSchema.omit({ ownerId: true }).parse(req.body);
+      const address = await storage.createAddress({
+        ...validatedData,
+        ownerId: req.user!.userId,
+      });
+      res.json(address);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create address error:", error);
+      res.status(500).json({ error: "Failed to create address" });
+    }
+  });
+
+  app.patch("/api/addresses/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertAddressSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const updated = await storage.updateAddress(req.params.id, req.user!.userId, validatedData);
+      if (!updated) {
+        return res.status(404).json({ error: "Address not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update address error:", error);
+      res.status(500).json({ error: "Failed to update address" });
+    }
+  });
+
+  app.delete("/api/addresses/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const deleted = await storage.deleteAddress(req.params.id, req.user!.userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Address not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete address error:", error);
+      res.status(500).json({ error: "Failed to delete address" });
+    }
+  });
+
+  // ==================== Routes API ====================
+
+  app.get("/api/routes", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const routes = await storage.getRoutes(req.user!.userId);
+      res.json(routes);
+    } catch (error) {
+      console.error("Get routes error:", error);
+      res.status(500).json({ error: "Failed to get routes" });
+    }
+  });
+
+  app.post("/api/routes", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertRouteSchema.omit({ ownerId: true }).parse(req.body);
+      const route = await storage.createRoute({
+        ...validatedData,
+        ownerId: req.user!.userId,
+      });
+      res.json(route);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create route error:", error);
+      res.status(500).json({ error: "Failed to create route" });
+    }
+  });
+
+  app.patch("/api/routes/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertRouteSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const updated = await storage.updateRoute(req.params.id, req.user!.userId, validatedData);
+      if (!updated) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update route error:", error);
+      res.status(500).json({ error: "Failed to update route" });
+    }
+  });
+
+  app.delete("/api/routes/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const deleted = await storage.deleteRoute(req.params.id, req.user!.userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Route not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete route error:", error);
+      res.status(500).json({ error: "Failed to delete route" });
+    }
+  });
+
+  // ==================== Driver Assignment API ====================
+
+  // GET /api/assigned-routes - Returns routes assigned to the logged-in driver
+  app.get("/api/assigned-routes", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const routes = await storage.getAssignedRoutes(req.user!.userId);
+      res.json(routes);
+    } catch (error) {
+      console.error("Get assigned routes error:", error);
+      res.status(500).json({ error: "Failed to get assigned routes" });
+    }
+  });
+
+  // PATCH /api/routes/:id/assignment - Accept or reject an assignment
+  app.patch("/api/routes/:id/assignment", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const assignmentSchema = z.object({
+        status: z.enum(["accepted", "rejected"]),
+      });
+      const { status } = assignmentSchema.parse(req.body);
+
+      // Find the driver linked to this user
+      const driver = await storage.getDriverByUserId(req.user!.userId);
+      if (!driver) {
+        return res.status(404).json({ error: "Driver not found for this user" });
+      }
+
+      // Get the route and verify the driver is assigned
+      const routes = await storage.getAssignedRoutes(req.user!.userId);
+      const route = routes.find(r => r.id === req.params.id);
+      
+      if (!route) {
+        return res.status(404).json({ error: "Route not found or not assigned to you" });
+      }
+
+      const updated = await storage.updateRoute(req.params.id, route.ownerId, {
+        assignmentStatus: status,
+      });
+
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update assignment error:", error);
+      res.status(500).json({ error: "Failed to update assignment" });
+    }
+  });
+
+  // ==================== Ride History API ====================
+
+  app.get("/api/ride-history", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const limit = req.query.limit ? parseInt(req.query.limit as string) : undefined;
+      const history = await storage.getRideHistory(req.user!.userId, limit);
+      res.json(history);
+    } catch (error) {
+      console.error("Get ride history error:", error);
+      res.status(500).json({ error: "Failed to get ride history" });
+    }
+  });
+
+  app.post("/api/ride-history", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertRideHistorySchema.omit({ ownerId: true }).parse(req.body);
+      const history = await storage.createRideHistory({
+        ...validatedData,
+        ownerId: req.user!.userId,
+      });
+      res.json(history);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Create ride history error:", error);
+      res.status(500).json({ error: "Failed to create ride history" });
+    }
+  });
+
+  app.patch("/api/ride-history/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertRideHistorySchema.omit({ ownerId: true }).partial().parse(req.body);
+      const updated = await storage.updateRideHistory(req.params.id, req.user!.userId, validatedData);
+      if (!updated) {
+        return res.status(404).json({ error: "Ride history not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update ride history error:", error);
+      res.status(500).json({ error: "Failed to update ride history" });
+    }
+  });
+
+  app.delete("/api/ride-history/:id", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const deleted = await storage.deleteRideHistory(req.params.id, req.user!.userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Ride history not found" });
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete ride history error:", error);
+      res.status(500).json({ error: "Failed to delete ride history" });
+    }
+  });
+
+  // ==================== Pricing Settings API ====================
+
+  app.get("/api/pricing", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      let settings = await storage.getPricingSettings(req.user!.userId);
+      if (!settings) {
+        settings = await storage.upsertPricingSettings(req.user!.userId, {});
+      }
+      res.json(settings);
+    } catch (error) {
+      console.error("Get pricing error:", error);
+      res.status(500).json({ error: "Failed to get pricing settings" });
+    }
+  });
+
+  app.patch("/api/pricing", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertPricingSettingsSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const settings = await storage.upsertPricingSettings(req.user!.userId, validatedData);
+      res.json(settings);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update pricing error:", error);
+      res.status(500).json({ error: "Failed to update pricing settings" });
+    }
+  });
+
+  // ==================== User Profile API ====================
+
+  app.get("/api/profile", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      let profile = await storage.getUserProfile(req.user!.userId);
+      if (!profile) {
+        profile = await storage.upsertUserProfile(req.user!.userId, {});
+      }
+      res.json(profile);
+    } catch (error) {
+      console.error("Get profile error:", error);
+      res.status(500).json({ error: "Failed to get profile" });
+    }
+  });
+
+  app.patch("/api/profile", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertUserProfileSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const profile = await storage.upsertUserProfile(req.user!.userId, validatedData);
+      res.json(profile);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update profile error:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  // ==================== Invoice Branding API ====================
+
+  app.get("/api/invoice-branding", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      let branding = await storage.getInvoiceBranding(req.user!.userId);
+      if (!branding) {
+        branding = await storage.upsertInvoiceBranding(req.user!.userId, {});
+      }
+      res.json(branding);
+    } catch (error) {
+      console.error("Get branding error:", error);
+      res.status(500).json({ error: "Failed to get invoice branding" });
+    }
+  });
+
+  app.patch("/api/invoice-branding", authMiddleware, async (req: AuthenticatedRequest, res) => {
+    try {
+      const validatedData = insertInvoiceBrandingSchema.omit({ ownerId: true }).partial().parse(req.body);
+      const branding = await storage.upsertInvoiceBranding(req.user!.userId, validatedData);
+      res.json(branding);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: error.errors[0].message });
+      }
+      console.error("Update branding error:", error);
+      res.status(500).json({ error: "Failed to update invoice branding" });
+    }
+  });
+
+  return httpServer;
+}
