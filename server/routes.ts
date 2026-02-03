@@ -611,6 +611,60 @@ export async function registerRoutes(
     }
   });
 
+  // Login endpoint - creates session
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { userId } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ error: "User ID is required" });
+      }
+      
+      const user = await storage.getAppUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      // Store user in session (simple cookie-based session)
+      res.cookie("userId", userId, { 
+        httpOnly: true, 
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+        sameSite: "lax"
+      });
+      
+      res.json({ success: true, user });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to login" });
+    }
+  });
+
+  // Logout endpoint
+  app.post("/api/auth/logout", async (req, res) => {
+    res.clearCookie("userId");
+    res.json({ success: true });
+  });
+
+  // Get current session user
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      const userId = req.cookies?.userId;
+      
+      if (!userId) {
+        return res.json({ user: null });
+      }
+      
+      const user = await storage.getAppUser(userId);
+      if (!user) {
+        res.clearCookie("userId");
+        return res.json({ user: null });
+      }
+      
+      res.json({ user });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get session" });
+    }
+  });
+
   // Seed test users on startup
   app.post("/api/auth/seed-test-users", async (req, res) => {
     try {

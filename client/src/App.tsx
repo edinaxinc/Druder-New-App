@@ -2,12 +2,14 @@ import { Switch, Route, useLocation } from "wouter";
 import { useRef, useEffect } from "react";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { BottomNavbar } from "@/components/bottom-navbar";
 import { Fab } from "@/components/fab";
 import { CreateRouteProvider, useCreateRoute } from "@/contexts/create-route-context";
+import { AuthProvider, useAuth } from "@/contexts/auth-context";
 import { GlobalCreateRouteSheet } from "@/components/global-create-route-sheet";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -15,12 +17,37 @@ import Settings from "@/pages/settings";
 import History from "@/pages/history";
 import Login from "@/pages/login";
 
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      setLocation("/login");
+    }
+  }, [isAuthenticated, isLoading, setLocation]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return <Component />;
+}
+
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/history" component={History} />
+      <Route path="/" component={() => <ProtectedRoute component={Home} />} />
+      <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
+      <Route path="/history" component={() => <ProtectedRoute component={History} />} />
       <Route path="/login" component={Login} />
       <Route component={NotFound} />
     </Switch>
@@ -29,6 +56,7 @@ function Router() {
 
 function AppContent() {
   const { openCreateSheet } = useCreateRoute();
+  const { isAuthenticated } = useAuth();
   const [location] = useLocation();
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -41,8 +69,7 @@ function AppContent() {
     document.body.scrollTop = 0;
   }, [location]);
 
-  // Hide FAB and navbar on login page
-  const showNavigation = location !== "/login";
+  const showNavigation = location !== "/login" && isAuthenticated;
 
   return (
     <>
@@ -65,16 +92,34 @@ function AppContent() {
   );
 }
 
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
+
+function GoogleWrapper({ children }: { children: React.ReactNode }) {
+  if (hasGoogleAuth) {
+    return (
+      <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+        {children}
+      </GoogleOAuthProvider>
+    );
+  }
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <TooltipProvider>
-          <CreateRouteProvider>
-            <AppContent />
-          </CreateRouteProvider>
-        </TooltipProvider>
-      </ThemeProvider>
+      <GoogleWrapper>
+        <ThemeProvider>
+          <TooltipProvider>
+            <AuthProvider>
+              <CreateRouteProvider>
+                <AppContent />
+              </CreateRouteProvider>
+            </AuthProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </GoogleWrapper>
     </QueryClientProvider>
   );
 }
