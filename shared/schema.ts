@@ -43,6 +43,7 @@ export const clients = pgTable("clients", {
   name: text("name").notNull(),
   color: text("color").notNull(),
   phone: text("phone").notNull().default(""),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type Client = typeof clients.$inferSelect;
@@ -60,6 +61,7 @@ export const drivers = pgTable("drivers", {
   name: text("name").notNull(),
   phone: text("phone").notNull().default(""),
   userId: varchar("user_id", { length: 36 }),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type Driver = typeof drivers.$inferSelect;
@@ -79,6 +81,7 @@ export const pricingSettings = pgTable("pricing_settings", {
   hourlyWaitingRate: real("hourly_waiting_rate").notNull().default(0),
   pricePerStop: real("price_per_stop").notNull().default(0),
   roundTripPercent: real("round_trip_percent").notNull().default(50),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type PricingSettings = typeof pricingSettings.$inferSelect;
@@ -99,6 +102,7 @@ export const userProfile = pgTable("user_profile", {
   lastName: text("last_name").notNull().default(""),
   email: text("email").notNull().default(""),
   phone: text("phone").notNull().default(""),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type UserProfile = typeof userProfile.$inferSelect;
@@ -176,6 +180,7 @@ export const routes = pgTable("routes", {
   assignerName: text("assigner_name"),
   assignerPhone: text("assigner_phone"),
   assignerClientId: varchar("assigner_client_id", { length: 36 }),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -235,6 +240,7 @@ export const rideHistory = pgTable("ride_history", {
   drivingSeconds: integer("driving_seconds").default(0),
   waitingSeconds: integer("waiting_seconds").default(0),
   stopsCount: integer("stops_count").default(0),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type RideHistory = typeof rideHistory.$inferSelect;
@@ -282,6 +288,7 @@ export const addresses = pgTable("addresses", {
   name: text("name").notNull(),
   address: text("address").notNull(),
   icon: text("icon").notNull().default("other"),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type Address = typeof addresses.$inferSelect;
@@ -305,6 +312,7 @@ export const invoiceBranding = pgTable("invoice_branding", {
   taxId: text("tax_id"),
   paymentDetails: text("payment_details"),
   invoiceNote: text("invoice_note"),
+  ownerId: varchar("owner_id", { length: 36 }),
 });
 
 export type InvoiceBranding = typeof invoiceBranding.$inferSelect;
