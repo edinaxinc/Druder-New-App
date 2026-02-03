@@ -8,7 +8,7 @@ import {
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, asc, desc } from "drizzle-orm";
+import { eq, asc, desc, and } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 function getWeekNumber(): number {
@@ -24,57 +24,57 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   
-  getAllClients(): Promise<Client[]>;
-  getClient(id: string): Promise<Client | undefined>;
-  createClient(client: InsertClient): Promise<Client>;
-  updateClient(id: string, client: InsertClient): Promise<Client | undefined>;
-  deleteClient(id: string): Promise<boolean>;
+  getAllClients(ownerId?: string): Promise<Client[]>;
+  getClient(id: string, ownerId?: string): Promise<Client | undefined>;
+  createClient(client: InsertClient, ownerId?: string): Promise<Client>;
+  updateClient(id: string, client: InsertClient, ownerId?: string): Promise<Client | undefined>;
+  deleteClient(id: string, ownerId?: string): Promise<boolean>;
   
-  getAllDrivers(): Promise<Driver[]>;
-  getDriver(id: string): Promise<Driver | undefined>;
+  getAllDrivers(ownerId?: string): Promise<Driver[]>;
+  getDriver(id: string, ownerId?: string): Promise<Driver | undefined>;
   getDriverByUserId(userId: string): Promise<Driver | undefined>;
-  createDriver(driver: InsertDriver): Promise<Driver>;
-  updateDriver(id: string, driver: InsertDriver): Promise<Driver | undefined>;
-  deleteDriver(id: string): Promise<boolean>;
+  createDriver(driver: InsertDriver, ownerId?: string): Promise<Driver>;
+  updateDriver(id: string, driver: InsertDriver, ownerId?: string): Promise<Driver | undefined>;
+  deleteDriver(id: string, ownerId?: string): Promise<boolean>;
   
-  getPricingSettings(): Promise<PricingSettings | undefined>;
-  updatePricingSettings(settings: InsertPricingSettings): Promise<PricingSettings>;
+  getPricingSettings(ownerId?: string): Promise<PricingSettings | undefined>;
+  updatePricingSettings(settings: InsertPricingSettings, ownerId?: string): Promise<PricingSettings>;
   
-  getAllRoutes(): Promise<Route[]>;
-  getRoute(id: string): Promise<Route | undefined>;
-  createRoute(route: InsertRoute): Promise<Route>;
-  updateRoute(id: string, route: InsertRoute): Promise<Route | undefined>;
-  toggleRouteComplete(id: string, durationMinutes?: number): Promise<Route | undefined>;
-  toggleRouteDisable(id: string): Promise<Route | undefined>;
-  deleteRoute(id: string): Promise<boolean>;
-  startRouteTimer(id: string): Promise<Route | undefined>;
-  stopRouteTimer(id: string): Promise<Route | undefined>;
-  updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected"): Promise<Route | undefined>;
+  getAllRoutes(ownerId?: string): Promise<Route[]>;
+  getRoute(id: string, ownerId?: string): Promise<Route | undefined>;
+  createRoute(route: InsertRoute, ownerId?: string): Promise<Route>;
+  updateRoute(id: string, route: InsertRoute, ownerId?: string): Promise<Route | undefined>;
+  toggleRouteComplete(id: string, durationMinutes?: number, ownerId?: string): Promise<Route | undefined>;
+  toggleRouteDisable(id: string, ownerId?: string): Promise<Route | undefined>;
+  deleteRoute(id: string, ownerId?: string): Promise<boolean>;
+  startRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
+  stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
+  updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected", ownerId?: string): Promise<Route | undefined>;
   
   // Multi-state timer methods
-  startDriving(id: string): Promise<Route | undefined>;
-  arrivedAtLocation(id: string): Promise<Route | undefined>;
-  resumeDriving(id: string): Promise<Route | undefined>;
-  completeRoute(id: string): Promise<Route | undefined>;
+  startDriving(id: string, ownerId?: string): Promise<Route | undefined>;
+  arrivedAtLocation(id: string, ownerId?: string): Promise<Route | undefined>;
+  resumeDriving(id: string, ownerId?: string): Promise<Route | undefined>;
+  completeRoute(id: string, ownerId?: string): Promise<Route | undefined>;
   
-  getRideHistory(): Promise<RideHistory[]>;
-  getRideHistoryById(id: string): Promise<RideHistory | undefined>;
-  createRideHistory(ride: InsertRideHistory): Promise<RideHistory>;
-  updateRideHistory(id: string, ride: InsertRideHistory): Promise<RideHistory | undefined>;
-  deleteRideHistory(id: string): Promise<boolean>;
-  resetAllData(): Promise<void>;
+  getRideHistory(ownerId?: string): Promise<RideHistory[]>;
+  getRideHistoryById(id: string, ownerId?: string): Promise<RideHistory | undefined>;
+  createRideHistory(ride: InsertRideHistory, ownerId?: string): Promise<RideHistory>;
+  updateRideHistory(id: string, ride: InsertRideHistory, ownerId?: string): Promise<RideHistory | undefined>;
+  deleteRideHistory(id: string, ownerId?: string): Promise<boolean>;
+  resetAllData(ownerId?: string): Promise<void>;
   
-  getAllAddresses(): Promise<Address[]>;
-  getAddress(id: string): Promise<Address | undefined>;
-  createAddress(address: InsertAddress): Promise<Address>;
-  updateAddress(id: string, address: InsertAddress): Promise<Address | undefined>;
-  deleteAddress(id: string): Promise<boolean>;
+  getAllAddresses(ownerId?: string): Promise<Address[]>;
+  getAddress(id: string, ownerId?: string): Promise<Address | undefined>;
+  createAddress(address: InsertAddress, ownerId?: string): Promise<Address>;
+  updateAddress(id: string, address: InsertAddress, ownerId?: string): Promise<Address | undefined>;
+  deleteAddress(id: string, ownerId?: string): Promise<boolean>;
   
-  getInvoiceBranding(): Promise<InvoiceBranding | undefined>;
-  updateInvoiceBranding(branding: InsertInvoiceBranding): Promise<InvoiceBranding>;
+  getInvoiceBranding(ownerId?: string): Promise<InvoiceBranding | undefined>;
+  updateInvoiceBranding(branding: InsertInvoiceBranding, ownerId?: string): Promise<InvoiceBranding>;
   
-  getUserProfile(): Promise<UserProfile | undefined>;
-  updateUserProfile(profile: InsertUserProfile): Promise<UserProfile>;
+  getUserProfile(ownerId?: string): Promise<UserProfile | undefined>;
+  updateUserProfile(profile: InsertUserProfile, ownerId?: string): Promise<UserProfile>;
   
   // App Users (temporary auth system)
   getAllAppUsers(): Promise<AppUser[]>;
@@ -132,46 +132,66 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async getAllClients(): Promise<Client[]> {
+  async getAllClients(ownerId?: string): Promise<Client[]> {
+    if (ownerId) {
+      return db.select().from(clients).where(eq(clients.ownerId, ownerId)).orderBy(asc(clients.name));
+    }
     return db.select().from(clients).orderBy(asc(clients.name));
   }
 
-  async getClient(id: string): Promise<Client | undefined> {
+  async getClient(id: string, ownerId?: string): Promise<Client | undefined> {
+    if (ownerId) {
+      const [client] = await db.select().from(clients).where(and(eq(clients.id, id), eq(clients.ownerId, ownerId)));
+      return client || undefined;
+    }
     const [client] = await db.select().from(clients).where(eq(clients.id, id));
     return client || undefined;
   }
 
-  async createClient(insertClient: InsertClient): Promise<Client> {
+  async createClient(insertClient: InsertClient, ownerId?: string): Promise<Client> {
     const id = randomUUID();
     const [client] = await db
       .insert(clients)
-      .values({ ...insertClient, id })
+      .values({ ...insertClient, id, ownerId: ownerId || null })
       .returning();
     return client;
   }
 
-  async updateClient(id: string, insertClient: InsertClient): Promise<Client | undefined> {
-    const [existingClient] = await db.select().from(clients).where(eq(clients.id, id));
+  async updateClient(id: string, insertClient: InsertClient, ownerId?: string): Promise<Client | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(clients.id, id), eq(clients.ownerId, ownerId))
+      : eq(clients.id, id);
+    const [existingClient] = await db.select().from(clients).where(whereClause);
     if (!existingClient) return undefined;
     
     const [updatedClient] = await db
       .update(clients)
       .set(insertClient)
-      .where(eq(clients.id, id))
+      .where(whereClause)
       .returning();
     return updatedClient;
   }
 
-  async deleteClient(id: string): Promise<boolean> {
-    const result = await db.delete(clients).where(eq(clients.id, id)).returning();
+  async deleteClient(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId 
+      ? and(eq(clients.id, id), eq(clients.ownerId, ownerId))
+      : eq(clients.id, id);
+    const result = await db.delete(clients).where(whereClause).returning();
     return result.length > 0;
   }
 
-  async getAllDrivers(): Promise<Driver[]> {
+  async getAllDrivers(ownerId?: string): Promise<Driver[]> {
+    if (ownerId) {
+      return db.select().from(drivers).where(eq(drivers.ownerId, ownerId)).orderBy(asc(drivers.name));
+    }
     return db.select().from(drivers).orderBy(asc(drivers.name));
   }
 
-  async getDriver(id: string): Promise<Driver | undefined> {
+  async getDriver(id: string, ownerId?: string): Promise<Driver | undefined> {
+    if (ownerId) {
+      const [driver] = await db.select().from(drivers).where(and(eq(drivers.id, id), eq(drivers.ownerId, ownerId)));
+      return driver || undefined;
+    }
     const [driver] = await db.select().from(drivers).where(eq(drivers.id, id));
     return driver || undefined;
   }
@@ -181,39 +201,49 @@ export class DatabaseStorage implements IStorage {
     return driver || undefined;
   }
 
-  async createDriver(insertDriver: InsertDriver): Promise<Driver> {
+  async createDriver(insertDriver: InsertDriver, ownerId?: string): Promise<Driver> {
     const id = randomUUID();
     const [driver] = await db
       .insert(drivers)
-      .values({ ...insertDriver, id })
+      .values({ ...insertDriver, id, ownerId: ownerId || null })
       .returning();
     return driver;
   }
 
-  async updateDriver(id: string, insertDriver: InsertDriver): Promise<Driver | undefined> {
-    const [existingDriver] = await db.select().from(drivers).where(eq(drivers.id, id));
+  async updateDriver(id: string, insertDriver: InsertDriver, ownerId?: string): Promise<Driver | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(drivers.id, id), eq(drivers.ownerId, ownerId))
+      : eq(drivers.id, id);
+    const [existingDriver] = await db.select().from(drivers).where(whereClause);
     if (!existingDriver) return undefined;
     
     const [updatedDriver] = await db
       .update(drivers)
       .set(insertDriver)
-      .where(eq(drivers.id, id))
+      .where(whereClause)
       .returning();
     return updatedDriver;
   }
 
-  async deleteDriver(id: string): Promise<boolean> {
-    const result = await db.delete(drivers).where(eq(drivers.id, id)).returning();
+  async deleteDriver(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId 
+      ? and(eq(drivers.id, id), eq(drivers.ownerId, ownerId))
+      : eq(drivers.id, id);
+    const result = await db.delete(drivers).where(whereClause).returning();
     return result.length > 0;
   }
 
-  async getPricingSettings(): Promise<PricingSettings | undefined> {
+  async getPricingSettings(ownerId?: string): Promise<PricingSettings | undefined> {
+    if (ownerId) {
+      const [settings] = await db.select().from(pricingSettings).where(eq(pricingSettings.ownerId, ownerId));
+      return settings || undefined;
+    }
     const [settings] = await db.select().from(pricingSettings);
     return settings || undefined;
   }
 
-  async updatePricingSettings(settings: InsertPricingSettings): Promise<PricingSettings> {
-    const existing = await this.getPricingSettings();
+  async updatePricingSettings(settings: InsertPricingSettings, ownerId?: string): Promise<PricingSettings> {
+    const existing = await this.getPricingSettings(ownerId);
     
     if (existing) {
       const [updated] = await db
@@ -226,24 +256,31 @@ export class DatabaseStorage implements IStorage {
       const id = randomUUID();
       const [created] = await db
         .insert(pricingSettings)
-        .values({ ...settings, id })
+        .values({ ...settings, id, ownerId: ownerId || null })
         .returning();
       return created;
     }
   }
 
-  async getAllRoutes(): Promise<Route[]> {
+  async getAllRoutes(ownerId?: string): Promise<Route[]> {
     await this.resetWeeklyCompletions();
+    if (ownerId) {
+      return db.select().from(routes).where(eq(routes.ownerId, ownerId)).orderBy(asc(routes.pickupTime));
+    }
     return db.select().from(routes).orderBy(asc(routes.pickupTime));
   }
 
-  async getRoute(id: string): Promise<Route | undefined> {
+  async getRoute(id: string, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
+    if (ownerId) {
+      const [route] = await db.select().from(routes).where(and(eq(routes.id, id), eq(routes.ownerId, ownerId)));
+      return route || undefined;
+    }
     const [route] = await db.select().from(routes).where(eq(routes.id, id));
     return route || undefined;
   }
 
-  async createRoute(insertRoute: InsertRoute): Promise<Route> {
+  async createRoute(insertRoute: InsertRoute, ownerId?: string): Promise<Route> {
     const id = randomUUID();
     
     // Check if client explicitly requested to add to history (past date confirmed by user)
@@ -251,7 +288,7 @@ export class DatabaseStorage implements IStorage {
     
     // If client explicitly requested to add to history, do so
     if (addToHistoryDirectly) {
-      const pricing = await this.getPricingSettings();
+      const pricing = await this.getPricingSettings(ownerId);
       const weeklyRate = pricing?.weeklyRate || 0;
       
       // Create the ride history entry with the scheduled date as completion time
@@ -275,6 +312,7 @@ export class DatabaseStorage implements IStorage {
         isRecurring: false,
         price: insertRoute.price || null,
         duration: null,
+        ownerId: ownerId || null,
       });
       
       // Return a "virtual" route object to indicate success
@@ -315,6 +353,7 @@ export class DatabaseStorage implements IStorage {
         assignerName: null,
         assignerPhone: null,
         assignerClientId: null,
+        ownerId: ownerId || null,
       };
     }
     
@@ -344,14 +383,18 @@ export class DatabaseStorage implements IStorage {
         weekNumber: getWeekNumber(),
         price: insertRoute.price || null,
         assignmentStatus: insertRoute.assignmentStatus || null,
+        ownerId: ownerId || null,
       })
       .returning();
     return route;
   }
 
-  async updateRoute(id: string, insertRoute: InsertRoute): Promise<Route | undefined> {
+  async updateRoute(id: string, insertRoute: InsertRoute, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    const [existingRoute] = await db.select().from(routes).where(eq(routes.id, id));
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [existingRoute] = await db.select().from(routes).where(whereClause);
     if (!existingRoute) return undefined;
     
     const [updatedRoute] = await db
@@ -377,26 +420,32 @@ export class DatabaseStorage implements IStorage {
         price: insertRoute.price || null,
         assignmentStatus: insertRoute.assignmentStatus || null,
       })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
   
-  async updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected"): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected", ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
     const [updatedRoute] = await db
       .update(routes)
       .set({ assignmentStatus: status })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async toggleRouteComplete(id: string, durationMinutes?: number): Promise<Route | undefined> {
+  async toggleRouteComplete(id: string, durationMinutes?: number, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route || route.isDisabled) return undefined;
     
     const newCompleted = !route.isCompleted;
@@ -410,7 +459,7 @@ export class DatabaseStorage implements IStorage {
       duration = Math.floor((timerEndedDate.getTime() - timerStartedDate.getTime()) / 1000 / 60);
     } else if (durationMinutes !== undefined && route.isOneTime) {
       duration = durationMinutes;
-      const pricing = await this.getPricingSettings();
+      const pricing = await this.getPricingSettings(ownerId);
       const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
       price = Math.round((durationMinutes / 60) * hourlyDrivingRate * 100) / 100;
     }
@@ -429,58 +478,71 @@ export class DatabaseStorage implements IStorage {
         isRecurring: !route.isOneTime,
         price: price,
         duration: duration,
+        ownerId: ownerId || route.ownerId || null,
       });
     }
     
     if (route.isOneTime && newCompleted) {
-      await db.delete(routes).where(eq(routes.id, id));
+      await db.delete(routes).where(whereClause);
       return { ...route, isCompleted: true };
     }
     
     const [updatedRoute] = await db
       .update(routes)
       .set({ isCompleted: newCompleted, timerStarted: null, timerEnded: null })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async toggleRouteDisable(id: string): Promise<Route | undefined> {
+  async toggleRouteDisable(id: string, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
     const [updatedRoute] = await db
       .update(routes)
       .set({ isDisabled: !route.isDisabled })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async deleteRoute(id: string): Promise<boolean> {
-    const result = await db.delete(routes).where(eq(routes.id, id)).returning();
+  async deleteRoute(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const result = await db.delete(routes).where(whereClause).returning();
     return result.length > 0;
   }
 
-  async startRouteTimer(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async startRouteTimer(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
     const [updatedRoute] = await db
       .update(routes)
       .set({ timerStarted: new Date(), timerEnded: null })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async stopRouteTimer(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route || !route.timerStarted) return undefined;
     
     const timerEnded = new Date();
-    const pricing = await this.getPricingSettings();
+    const pricing = await this.getPricingSettings(ownerId);
     const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
     
     const timerStartedDate = new Date(route.timerStarted);
@@ -491,14 +553,17 @@ export class DatabaseStorage implements IStorage {
     const [updatedRoute] = await db
       .update(routes)
       .set({ timerEnded, price })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
   // Multi-state timer methods
-  async startDriving(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async startDriving(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
     const now = new Date();
@@ -514,13 +579,16 @@ export class DatabaseStorage implements IStorage {
         totalWaitingSeconds: 0,
         currentStopIndex: 0,
       })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async arrivedAtLocation(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async arrivedAtLocation(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route || route.timerState !== "driving" || !route.drivingStartTime) return undefined;
     
     const now = new Date();
@@ -538,13 +606,16 @@ export class DatabaseStorage implements IStorage {
         totalDrivingSeconds: newTotalDrivingSeconds,
         currentStopIndex: newStopIndex,
       })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async resumeDriving(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async resumeDriving(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route || route.timerState !== "waiting" || !route.waitingStartTime) return undefined;
     
     const now = new Date();
@@ -563,17 +634,20 @@ export class DatabaseStorage implements IStorage {
         waitingStartTime: null,
         totalWaitingSeconds: newTotalWaitingSeconds,
       })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     return updatedRoute;
   }
 
-  async completeRoute(id: string): Promise<Route | undefined> {
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+  async completeRoute(id: string, ownerId?: string): Promise<Route | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
+      : eq(routes.id, id);
+    const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
     const now = new Date();
-    const pricing = await this.getPricingSettings();
+    const pricing = await this.getPricingSettings(ownerId);
     const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
     const hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
     const pricePerStop = pricing?.pricePerStop || 0;
@@ -639,6 +713,7 @@ export class DatabaseStorage implements IStorage {
       drivingSeconds: finalDrivingSeconds,
       waitingSeconds: finalWaitingSeconds,
       stopsCount: stopCount,
+      ownerId: ownerId || route.ownerId || null,
     });
     
     const [updatedRoute] = await db
@@ -653,27 +728,34 @@ export class DatabaseStorage implements IStorage {
         price,
         isCompleted: true,
       })
-      .where(eq(routes.id, id))
+      .where(whereClause)
       .returning();
     
     // Delete one-time routes after completion (they're now in history)
     if (route.isOneTime) {
-      await db.delete(routes).where(eq(routes.id, id));
+      await db.delete(routes).where(whereClause);
     }
     
     return updatedRoute;
   }
 
-  async getRideHistory(): Promise<RideHistory[]> {
+  async getRideHistory(ownerId?: string): Promise<RideHistory[]> {
+    if (ownerId) {
+      return db.select().from(rideHistory).where(eq(rideHistory.ownerId, ownerId)).orderBy(desc(rideHistory.completedAt));
+    }
     return db.select().from(rideHistory).orderBy(desc(rideHistory.completedAt));
   }
 
-  async getRideHistoryById(id: string): Promise<RideHistory | undefined> {
+  async getRideHistoryById(id: string, ownerId?: string): Promise<RideHistory | undefined> {
+    if (ownerId) {
+      const [ride] = await db.select().from(rideHistory).where(and(eq(rideHistory.id, id), eq(rideHistory.ownerId, ownerId)));
+      return ride || undefined;
+    }
     const [ride] = await db.select().from(rideHistory).where(eq(rideHistory.id, id));
     return ride || undefined;
   }
 
-  async createRideHistory(insertRide: InsertRideHistory): Promise<RideHistory> {
+  async createRideHistory(insertRide: InsertRideHistory, ownerId?: string): Promise<RideHistory> {
     const id = randomUUID();
     
     // Client sends ISO string with proper timezone info
@@ -703,13 +785,17 @@ export class DatabaseStorage implements IStorage {
         drivingSeconds: insertRide.drivingSeconds || 0,
         waitingSeconds: insertRide.waitingSeconds || 0,
         stopsCount: insertRide.stopsCount || 0,
+        ownerId: ownerId || null,
       })
       .returning();
     return ride;
   }
 
-  async updateRideHistory(id: string, insertRide: InsertRideHistory): Promise<RideHistory | undefined> {
-    const [existing] = await db.select().from(rideHistory).where(eq(rideHistory.id, id));
+  async updateRideHistory(id: string, insertRide: InsertRideHistory, ownerId?: string): Promise<RideHistory | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(rideHistory.id, id), eq(rideHistory.ownerId, ownerId))
+      : eq(rideHistory.id, id);
+    const [existing] = await db.select().from(rideHistory).where(whereClause);
     if (!existing) return undefined;
 
     // Client sends ISO string with proper timezone info
@@ -738,68 +824,97 @@ export class DatabaseStorage implements IStorage {
         waitingSeconds: insertRide.waitingSeconds || 0,
         stopsCount: insertRide.stopsCount || 0,
       })
-      .where(eq(rideHistory.id, id))
+      .where(whereClause)
       .returning();
     return updated;
   }
 
-  async deleteRideHistory(id: string): Promise<boolean> {
-    const result = await db.delete(rideHistory).where(eq(rideHistory.id, id)).returning();
+  async deleteRideHistory(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId 
+      ? and(eq(rideHistory.id, id), eq(rideHistory.ownerId, ownerId))
+      : eq(rideHistory.id, id);
+    const result = await db.delete(rideHistory).where(whereClause).returning();
     return result.length > 0;
   }
 
-  async resetAllData(): Promise<void> {
-    await db.delete(rideHistory);
-    await db.delete(routes);
-    await db.delete(clients);
-    await db.delete(drivers);
-    await db.delete(pricingSettings);
-    await db.delete(addresses);
+  async resetAllData(ownerId?: string): Promise<void> {
+    if (ownerId) {
+      await db.delete(rideHistory).where(eq(rideHistory.ownerId, ownerId));
+      await db.delete(routes).where(eq(routes.ownerId, ownerId));
+      await db.delete(clients).where(eq(clients.ownerId, ownerId));
+      await db.delete(drivers).where(eq(drivers.ownerId, ownerId));
+      await db.delete(pricingSettings).where(eq(pricingSettings.ownerId, ownerId));
+      await db.delete(addresses).where(eq(addresses.ownerId, ownerId));
+    } else {
+      await db.delete(rideHistory);
+      await db.delete(routes);
+      await db.delete(clients);
+      await db.delete(drivers);
+      await db.delete(pricingSettings);
+      await db.delete(addresses);
+    }
     this.currentWeek = getWeekNumber();
   }
 
-  async getAllAddresses(): Promise<Address[]> {
+  async getAllAddresses(ownerId?: string): Promise<Address[]> {
+    if (ownerId) {
+      return db.select().from(addresses).where(eq(addresses.ownerId, ownerId)).orderBy(asc(addresses.name));
+    }
     return db.select().from(addresses).orderBy(asc(addresses.name));
   }
 
-  async getAddress(id: string): Promise<Address | undefined> {
+  async getAddress(id: string, ownerId?: string): Promise<Address | undefined> {
+    if (ownerId) {
+      const [address] = await db.select().from(addresses).where(and(eq(addresses.id, id), eq(addresses.ownerId, ownerId)));
+      return address || undefined;
+    }
     const [address] = await db.select().from(addresses).where(eq(addresses.id, id));
     return address || undefined;
   }
 
-  async createAddress(insertAddress: InsertAddress): Promise<Address> {
+  async createAddress(insertAddress: InsertAddress, ownerId?: string): Promise<Address> {
     const id = randomUUID();
     const [address] = await db
       .insert(addresses)
-      .values({ ...insertAddress, id })
+      .values({ ...insertAddress, id, ownerId: ownerId || null })
       .returning();
     return address;
   }
 
-  async updateAddress(id: string, insertAddress: InsertAddress): Promise<Address | undefined> {
-    const [existing] = await db.select().from(addresses).where(eq(addresses.id, id));
+  async updateAddress(id: string, insertAddress: InsertAddress, ownerId?: string): Promise<Address | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(addresses.id, id), eq(addresses.ownerId, ownerId))
+      : eq(addresses.id, id);
+    const [existing] = await db.select().from(addresses).where(whereClause);
     if (!existing) return undefined;
     
     const [updated] = await db
       .update(addresses)
       .set(insertAddress)
-      .where(eq(addresses.id, id))
+      .where(whereClause)
       .returning();
     return updated;
   }
 
-  async deleteAddress(id: string): Promise<boolean> {
-    const result = await db.delete(addresses).where(eq(addresses.id, id)).returning();
+  async deleteAddress(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId 
+      ? and(eq(addresses.id, id), eq(addresses.ownerId, ownerId))
+      : eq(addresses.id, id);
+    const result = await db.delete(addresses).where(whereClause).returning();
     return result.length > 0;
   }
 
-  async getInvoiceBranding(): Promise<InvoiceBranding | undefined> {
+  async getInvoiceBranding(ownerId?: string): Promise<InvoiceBranding | undefined> {
+    if (ownerId) {
+      const [branding] = await db.select().from(invoiceBranding).where(eq(invoiceBranding.ownerId, ownerId));
+      return branding || undefined;
+    }
     const [branding] = await db.select().from(invoiceBranding);
     return branding || undefined;
   }
 
-  async updateInvoiceBranding(insertBranding: InsertInvoiceBranding): Promise<InvoiceBranding> {
-    const existing = await this.getInvoiceBranding();
+  async updateInvoiceBranding(insertBranding: InsertInvoiceBranding, ownerId?: string): Promise<InvoiceBranding> {
+    const existing = await this.getInvoiceBranding(ownerId);
     
     if (existing) {
       const [updated] = await db
@@ -812,19 +927,23 @@ export class DatabaseStorage implements IStorage {
       const id = randomUUID();
       const [created] = await db
         .insert(invoiceBranding)
-        .values({ ...insertBranding, id })
+        .values({ ...insertBranding, id, ownerId: ownerId || null })
         .returning();
       return created;
     }
   }
 
-  async getUserProfile(): Promise<UserProfile | undefined> {
+  async getUserProfile(ownerId?: string): Promise<UserProfile | undefined> {
+    if (ownerId) {
+      const [profile] = await db.select().from(userProfile).where(eq(userProfile.ownerId, ownerId));
+      return profile || undefined;
+    }
     const [profile] = await db.select().from(userProfile);
     return profile || undefined;
   }
 
-  async updateUserProfile(insertProfile: InsertUserProfile): Promise<UserProfile> {
-    const existing = await this.getUserProfile();
+  async updateUserProfile(insertProfile: InsertUserProfile, ownerId?: string): Promise<UserProfile> {
+    const existing = await this.getUserProfile(ownerId);
     
     if (existing) {
       const [updated] = await db
@@ -837,7 +956,7 @@ export class DatabaseStorage implements IStorage {
       const id = randomUUID();
       const [created] = await db
         .insert(userProfile)
-        .values({ ...insertProfile, id })
+        .values({ ...insertProfile, id, ownerId: ownerId || null })
         .returning();
       return created;
     }
