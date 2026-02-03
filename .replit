@@ -44,4 +44,3 @@ integrations = ["javascript_mem_db:1.0.0", "javascript_database:1.0.0"]
 [userenv]
 
 [userenv.shared]
-VITE_ADMIN_API_URL = "https://d493c9f9-4ddc-41c5-b008-8e0cd00bd906-00-3glvn4ey4no6u.riker.replit.dev"
