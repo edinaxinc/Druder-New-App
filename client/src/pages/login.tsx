@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Phone, Mail, ArrowRight, ArrowLeft, Check, User, Loader2, Car } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
@@ -105,6 +105,9 @@ export default function Login() {
     mutationFn: async (data: { userId: string }) => {
       const res = await apiRequest("POST", "/api/auth/login", data);
       return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
     },
   });
 
