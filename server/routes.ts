@@ -8,10 +8,14 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
+  // Helper to get current user ID from session cookie
+  const getUserId = (req: any): string | undefined => req.cookies?.userId;
+
   // Clients endpoints
   app.get("/api/clients", async (req, res) => {
     try {
-      const clients = await storage.getAllClients();
+      const userId = getUserId(req);
+      const clients = await storage.getAllClients(userId);
       res.json(clients);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch clients" });
@@ -20,11 +24,12 @@ export async function registerRoutes(
 
   app.post("/api/clients", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertClientSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const client = await storage.createClient(parsed.data);
+      const client = await storage.createClient(parsed.data, userId);
       res.status(201).json(client);
     } catch (error) {
       res.status(500).json({ error: "Failed to create client" });
@@ -33,11 +38,12 @@ export async function registerRoutes(
 
   app.put("/api/clients/:id", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertClientSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const client = await storage.updateClient(req.params.id, parsed.data);
+      const client = await storage.updateClient(req.params.id, parsed.data, userId);
       if (!client) {
         return res.status(404).json({ error: "Client not found" });
       }
@@ -49,7 +55,8 @@ export async function registerRoutes(
 
   app.delete("/api/clients/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteClient(req.params.id);
+      const userId = getUserId(req);
+      const deleted = await storage.deleteClient(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ error: "Client not found" });
       }
@@ -62,7 +69,8 @@ export async function registerRoutes(
   // Drivers endpoints
   app.get("/api/drivers", async (req, res) => {
     try {
-      const drivers = await storage.getAllDrivers();
+      const userId = getUserId(req);
+      const drivers = await storage.getAllDrivers(userId);
       res.json(drivers);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch drivers" });
@@ -71,11 +79,12 @@ export async function registerRoutes(
 
   app.post("/api/drivers", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertDriverSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const driver = await storage.createDriver(parsed.data);
+      const driver = await storage.createDriver(parsed.data, userId);
       res.status(201).json(driver);
     } catch (error) {
       res.status(500).json({ error: "Failed to create driver" });
@@ -84,11 +93,12 @@ export async function registerRoutes(
 
   app.put("/api/drivers/:id", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertDriverSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const driver = await storage.updateDriver(req.params.id, parsed.data);
+      const driver = await storage.updateDriver(req.params.id, parsed.data, userId);
       if (!driver) {
         return res.status(404).json({ error: "Driver not found" });
       }
@@ -100,7 +110,8 @@ export async function registerRoutes(
 
   app.delete("/api/drivers/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteDriver(req.params.id);
+      const userId = getUserId(req);
+      const deleted = await storage.deleteDriver(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ error: "Driver not found" });
       }
@@ -112,7 +123,8 @@ export async function registerRoutes(
 
   app.get("/api/drivers/by-user/:userId", async (req, res) => {
     try {
-      const driver = await storage.getDriverByUserId(req.params.userId);
+      const ownerId = getUserId(req);
+      const driver = await storage.getDriverByUserId(req.params.userId, ownerId);
       res.json(driver || null);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch driver by user" });
@@ -122,7 +134,8 @@ export async function registerRoutes(
   // Pricing settings endpoints
   app.get("/api/pricing", async (req, res) => {
     try {
-      const pricing = await storage.getPricingSettings();
+      const userId = getUserId(req);
+      const pricing = await storage.getPricingSettings(userId);
       res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pricing settings" });
@@ -131,11 +144,12 @@ export async function registerRoutes(
 
   app.put("/api/pricing", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertPricingSettingsSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const pricing = await storage.updatePricingSettings(parsed.data);
+      const pricing = await storage.updatePricingSettings(parsed.data, userId);
       res.json(pricing);
     } catch (error) {
       res.status(500).json({ error: "Failed to update pricing settings" });
@@ -145,7 +159,8 @@ export async function registerRoutes(
   // Routes endpoints
   app.get("/api/routes", async (req, res) => {
     try {
-      const routes = await storage.getAllRoutes();
+      const userId = getUserId(req);
+      const routes = await storage.getAllRoutes(userId);
       res.json(routes);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch routes" });
@@ -154,7 +169,8 @@ export async function registerRoutes(
 
   app.get("/api/routes/:id", async (req, res) => {
     try {
-      const route = await storage.getRoute(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.getRoute(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -166,13 +182,14 @@ export async function registerRoutes(
 
   app.post("/api/routes", async (req, res) => {
     try {
+      const userId = getUserId(req);
       console.log("Creating route with body:", JSON.stringify(req.body, null, 2));
       const parsed = insertRouteSchema.safeParse(req.body);
       if (!parsed.success) {
         console.error("Validation error:", parsed.error.errors);
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const route = await storage.createRoute(parsed.data);
+      const route = await storage.createRoute(parsed.data, userId);
       res.status(201).json(route);
     } catch (error) {
       console.error("Failed to create route:", error);
@@ -182,11 +199,12 @@ export async function registerRoutes(
 
   app.put("/api/routes/:id", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertRouteSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const route = await storage.updateRoute(req.params.id, parsed.data);
+      const route = await storage.updateRoute(req.params.id, parsed.data, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -198,9 +216,10 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/toggle-complete", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const durationMinutes = req.body?.durationMinutes;
       console.log("Toggle complete for route:", req.params.id, "durationMinutes:", durationMinutes);
-      const route = await storage.toggleRouteComplete(req.params.id, durationMinutes);
+      const route = await storage.toggleRouteComplete(req.params.id, durationMinutes, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found or is disabled" });
       }
@@ -213,7 +232,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/toggle-disable", async (req, res) => {
     try {
-      const route = await storage.toggleRouteDisable(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.toggleRouteDisable(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -225,7 +245,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/start-timer", async (req, res) => {
     try {
-      const route = await storage.startRouteTimer(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.startRouteTimer(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -237,7 +258,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/stop-timer", async (req, res) => {
     try {
-      const route = await storage.stopRouteTimer(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.stopRouteTimer(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -250,7 +272,8 @@ export async function registerRoutes(
   // Multi-state timer endpoints
   app.patch("/api/routes/:id/start-driving", async (req, res) => {
     try {
-      const route = await storage.startDriving(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.startDriving(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -262,7 +285,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/arrived", async (req, res) => {
     try {
-      const route = await storage.arrivedAtLocation(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.arrivedAtLocation(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found or not in driving state" });
       }
@@ -274,7 +298,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/resume-driving", async (req, res) => {
     try {
-      const route = await storage.resumeDriving(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.resumeDriving(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found or not in waiting state" });
       }
@@ -286,7 +311,8 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/complete-route", async (req, res) => {
     try {
-      const route = await storage.completeRoute(req.params.id);
+      const userId = getUserId(req);
+      const route = await storage.completeRoute(req.params.id, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -298,7 +324,8 @@ export async function registerRoutes(
 
   app.delete("/api/routes/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteRoute(req.params.id);
+      const userId = getUserId(req);
+      const deleted = await storage.deleteRoute(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -310,13 +337,14 @@ export async function registerRoutes(
 
   app.patch("/api/routes/:id/assignment-status", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const { status } = req.body;
       if (!status || !["accepted", "rejected"].includes(status)) {
         return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
       }
       
       // Get the route first to access assigner info
-      const existingRoute = await storage.getRoute(req.params.id);
+      const existingRoute = await storage.getRoute(req.params.id, userId);
       if (!existingRoute) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -326,7 +354,7 @@ export async function registerRoutes(
       // If accepting route and there's assigner info, auto-create client for the assigner
       if (status === "accepted" && existingRoute.assignerName && !existingRoute.assignerClientId) {
         // Check if a client with this name already exists
-        const existingClients = await storage.getAllClients();
+        const existingClients = await storage.getAllClients(userId);
         const existingClient = existingClients.find((c: { name: string }) => c.name === existingRoute.assignerName);
         
         if (existingClient) {
@@ -344,7 +372,7 @@ export async function registerRoutes(
             name: existingRoute.assignerName,
             color: availableColor,
             phone: existingRoute.assignerPhone || "",
-          });
+          }, userId);
           assignerClientId = newClient.id;
         }
         
@@ -352,10 +380,10 @@ export async function registerRoutes(
         await storage.updateRoute(req.params.id, {
           ...existingRoute,
           assignerClientId,
-        } as any);
+        } as any, userId);
       }
       
-      const route = await storage.updateRouteAssignmentStatus(req.params.id, status);
+      const route = await storage.updateRouteAssignmentStatus(req.params.id, status, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -369,7 +397,8 @@ export async function registerRoutes(
   // Ride history endpoints
   app.get("/api/ride-history", async (req, res) => {
     try {
-      const history = await storage.getRideHistory();
+      const userId = getUserId(req);
+      const history = await storage.getRideHistory(userId);
       res.json(history);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch ride history" });
@@ -378,7 +407,8 @@ export async function registerRoutes(
 
   app.get("/api/ride-history/:id", async (req, res) => {
     try {
-      const ride = await storage.getRideHistoryById(req.params.id);
+      const userId = getUserId(req);
+      const ride = await storage.getRideHistoryById(req.params.id, userId);
       if (!ride) {
         return res.status(404).json({ error: "Ride history not found" });
       }
@@ -390,11 +420,12 @@ export async function registerRoutes(
 
   app.post("/api/ride-history", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertRideHistorySchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const ride = await storage.createRideHistory(parsed.data);
+      const ride = await storage.createRideHistory(parsed.data, userId);
       res.status(201).json(ride);
     } catch (error) {
       res.status(500).json({ error: "Failed to create ride history" });
@@ -403,11 +434,12 @@ export async function registerRoutes(
 
   app.put("/api/ride-history/:id", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertRideHistorySchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const ride = await storage.updateRideHistory(req.params.id, parsed.data);
+      const ride = await storage.updateRideHistory(req.params.id, parsed.data, userId);
       if (!ride) {
         return res.status(404).json({ error: "Ride history not found" });
       }
@@ -419,7 +451,8 @@ export async function registerRoutes(
 
   app.delete("/api/ride-history/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteRideHistory(req.params.id);
+      const userId = getUserId(req);
+      const deleted = await storage.deleteRideHistory(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ error: "Ride history not found" });
       }
@@ -432,7 +465,8 @@ export async function registerRoutes(
   // Reset all data endpoint
   app.delete("/api/reset-all", async (req, res) => {
     try {
-      await storage.resetAllData();
+      const userId = getUserId(req);
+      await storage.resetAllData(userId);
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to reset data" });
@@ -442,7 +476,8 @@ export async function registerRoutes(
   // Addresses endpoints
   app.get("/api/addresses", async (req, res) => {
     try {
-      const addressList = await storage.getAllAddresses();
+      const userId = getUserId(req);
+      const addressList = await storage.getAllAddresses(userId);
       res.json(addressList);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch addresses" });
@@ -451,11 +486,12 @@ export async function registerRoutes(
 
   app.post("/api/addresses", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertAddressSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const address = await storage.createAddress(parsed.data);
+      const address = await storage.createAddress(parsed.data, userId);
       res.status(201).json(address);
     } catch (error) {
       res.status(500).json({ error: "Failed to create address" });
@@ -464,11 +500,12 @@ export async function registerRoutes(
 
   app.put("/api/addresses/:id", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertAddressSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const address = await storage.updateAddress(req.params.id, parsed.data);
+      const address = await storage.updateAddress(req.params.id, parsed.data, userId);
       if (!address) {
         return res.status(404).json({ error: "Address not found" });
       }
@@ -480,7 +517,8 @@ export async function registerRoutes(
 
   app.delete("/api/addresses/:id", async (req, res) => {
     try {
-      const deleted = await storage.deleteAddress(req.params.id);
+      const userId = getUserId(req);
+      const deleted = await storage.deleteAddress(req.params.id, userId);
       if (!deleted) {
         return res.status(404).json({ error: "Address not found" });
       }
@@ -493,7 +531,8 @@ export async function registerRoutes(
   // Invoice branding endpoints
   app.get("/api/invoice-branding", async (req, res) => {
     try {
-      const branding = await storage.getInvoiceBranding();
+      const userId = getUserId(req);
+      const branding = await storage.getInvoiceBranding(userId);
       res.json(branding || {});
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch invoice branding" });
@@ -502,11 +541,12 @@ export async function registerRoutes(
 
   app.put("/api/invoice-branding", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertInvoiceBrandingSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const branding = await storage.updateInvoiceBranding(parsed.data);
+      const branding = await storage.updateInvoiceBranding(parsed.data, userId);
       res.json(branding);
     } catch (error) {
       res.status(500).json({ error: "Failed to update invoice branding" });
@@ -516,7 +556,8 @@ export async function registerRoutes(
   // User profile endpoints
   app.get("/api/profile", async (req, res) => {
     try {
-      const profile = await storage.getUserProfile();
+      const userId = getUserId(req);
+      const profile = await storage.getUserProfile(userId);
       res.json(profile || {});
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch profile" });
@@ -525,11 +566,12 @@ export async function registerRoutes(
 
   app.put("/api/profile", async (req, res) => {
     try {
+      const userId = getUserId(req);
       const parsed = insertUserProfileSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const profile = await storage.updateUserProfile(parsed.data);
+      const profile = await storage.updateUserProfile(parsed.data, userId);
       res.json(profile);
     } catch (error) {
       res.status(500).json({ error: "Failed to update profile" });
