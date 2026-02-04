@@ -123,8 +123,7 @@ export async function registerRoutes(
 
   app.get("/api/drivers/by-user/:userId", async (req, res) => {
     try {
-      const ownerId = getUserId(req);
-      const driver = await storage.getDriverByUserId(req.params.userId, ownerId);
+      const driver = await storage.getDriverByUserId(req.params.userId);
       res.json(driver || null);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch driver by user" });
@@ -700,6 +699,32 @@ export async function registerRoutes(
   app.post("/api/auth/logout", async (req, res) => {
     res.clearCookie("userId");
     res.json({ success: true });
+  });
+
+  // Lookup user by phone number (for driver linking)
+  app.get("/api/users/lookup-by-phone", async (req, res) => {
+    try {
+      const phone = req.query.phone as string;
+      if (!phone) {
+        return res.json({ user: null });
+      }
+      
+      const user = await storage.getAppUserByPhone(phone);
+      if (!user) {
+        return res.json({ user: null });
+      }
+      
+      // Return limited user info for privacy
+      res.json({ 
+        user: {
+          id: user.id,
+          fullName: user.fullName,
+          phone: user.phone
+        }
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to lookup user" });
+    }
   });
 
   // Get current session user
