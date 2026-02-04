@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -76,6 +76,32 @@ export default function SettingsPage() {
   const [profileLastName, setProfileLastName] = useState("");
   const [profileEmail, setProfileEmail] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
+  
+  // Driver phone lookup state
+  const [matchedUser, setMatchedUser] = useState<{ id: string; fullName: string; phone: string } | null>(null);
+  const [isLookingUpPhone, setIsLookingUpPhone] = useState(false);
+
+  // Debounced phone lookup for driver linking
+  useEffect(() => {
+    if (!driverPhone.trim() || driverPhone.length < 3) {
+      setMatchedUser(null);
+      return;
+    }
+
+    const timeout = setTimeout(async () => {
+      setIsLookingUpPhone(true);
+      try {
+        const res = await fetch(`/api/users/lookup-by-phone?phone=${encodeURIComponent(driverPhone.trim())}`);
+        const data = await res.json();
+        setMatchedUser(data.user || null);
+      } catch (error) {
+        setMatchedUser(null);
+      }
+      setIsLookingUpPhone(false);
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [driverPhone]);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -333,6 +359,7 @@ export default function SettingsPage() {
     setDriverName("");
     setDriverPhone("");
     setEditingDriver(null);
+    setMatchedUser(null);
   };
 
   const resetAddressForm = () => {
@@ -393,11 +420,21 @@ export default function SettingsPage() {
 
   const handleSaveDriver = () => {
     if (!driverName.trim()) return;
-    const driverData = { name: driverName.trim(), phone: driverPhone.trim() };
+    const driverData: InsertDriver = { 
+      name: driverName.trim(), 
+      phone: driverPhone.trim(),
+      userId: matchedUser?.id || null
+    };
     if (editingDriver) {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
     } else {
       createDriverMutation.mutate(driverData);
+    }
+  };
+  
+  const useMatchedUserName = () => {
+    if (matchedUser) {
+      setDriverName(matchedUser.fullName);
     }
   };
 
@@ -1030,6 +1067,36 @@ export default function SettingsPage() {
                       className="h-12"
                       data-testid="input-driver-phone"
                     />
+                    {/* Driver match indicator */}
+                    {isLookingUpPhone && driverPhone.length >= 3 && (
+                      <p className="text-sm text-muted-foreground">Checking...</p>
+                    )}
+                    {matchedUser && !isLookingUpPhone && (
+                      <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
+                        <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span className="text-sm font-medium">Driver found in system!</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          Registered as: {matchedUser.fullName}
+                        </p>
+                        {matchedUser.fullName !== driverName.trim() && driverName.trim() && (
+                          <button 
+                            type="button"
+                            className="text-sm underline mt-1 text-green-600 dark:text-green-400"
+                            onClick={useMatchedUserName}
+                            data-testid="button-use-matched-name"
+                          >
+                            Use "{matchedUser.fullName}" as name
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!matchedUser && !isLookingUpPhone && driverPhone.length >= 3 && (
+                      <p className="text-sm text-muted-foreground">
+                        No registered user found with this phone number
+                      </p>
+                    )}
                   </div>
                   <div className="flex gap-3 pt-4">
                     <Button variant="outline" onClick={handleDriversBack} className="flex-1 h-12" data-testid="button-cancel-driver">
