@@ -351,11 +351,14 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
       }
       
-      // Get the route first to access assigner info
-      const existingRoute = await storage.getRoute(req.params.id, userId);
+      // Get the route - allow access if user is owner OR driver
+      // First get without owner check to see if route exists
+      const existingRoute = await storage.getRoute(req.params.id);
       if (!existingRoute) {
         return res.status(404).json({ error: "Route not found" });
       }
+      
+      // Verify user has access (will be checked again in updateRouteAssignmentStatus)
       
       let assignerClientId = existingRoute.assignerClientId;
       
