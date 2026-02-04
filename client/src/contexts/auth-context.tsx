@@ -28,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Clear all cached data and refetch for the new user
+      queryClient.clear();
+      queryClient.invalidateQueries();
     },
   });
 
@@ -37,7 +39,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiRequest("POST", "/api/auth/logout");
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+      // Clear ALL cached data to ensure new user gets fresh data
+      queryClient.clear();
       setLocation("/login");
     },
   });
