@@ -674,6 +674,22 @@ export async function registerRoutes(
         sameSite: "lax"
       });
       
+      // Auto-create user profile if it doesn't exist
+      const existingProfile = await storage.getUserProfile(userId);
+      if (!existingProfile) {
+        // Split full name into first and last name
+        const nameParts = (user.fullName || "").trim().split(" ");
+        const firstName = nameParts[0] || "";
+        const lastName = nameParts.slice(1).join(" ") || "";
+        
+        await storage.updateUserProfile({
+          firstName,
+          lastName,
+          email: user.email || "",
+          phone: user.phone || "",
+        }, userId);
+      }
+      
       res.json({ success: true, user });
     } catch (error) {
       res.status(500).json({ error: "Failed to login" });
