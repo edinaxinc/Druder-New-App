@@ -159,8 +159,17 @@ export async function registerRoutes(
   app.get("/api/routes", async (req, res) => {
     try {
       const userId = getUserId(req);
-      const routes = await storage.getAllRoutes(userId);
-      res.json(routes);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const { routes, myDriverIds } = await storage.getRoutesForUser(userId);
+      // Add isAssignedToMe flag to each route
+      const routesWithFlags = routes.map(route => ({
+        ...route,
+        isAssignedToMe: route.driverId ? myDriverIds.includes(route.driverId) : false,
+        isMyRoute: route.ownerId === userId
+      }));
+      res.json(routesWithFlags);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch routes" });
     }

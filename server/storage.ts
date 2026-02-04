@@ -8,7 +8,7 @@ import {
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, asc, desc, and } from "drizzle-orm";
+import { eq, asc, desc, and, or, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 function getWeekNumber(): number {
@@ -41,6 +41,7 @@ export interface IStorage {
   updatePricingSettings(settings: InsertPricingSettings, ownerId?: string): Promise<PricingSettings>;
   
   getAllRoutes(ownerId?: string): Promise<Route[]>;
+  getRoutesForUser(userId: string): Promise<{ routes: Route[]; myDriverIds: string[] }>;
   getRoute(id: string, ownerId?: string): Promise<Route | undefined>;
   createRoute(route: InsertRoute, ownerId?: string): Promise<Route>;
   updateRoute(id: string, route: InsertRoute, ownerId?: string): Promise<Route | undefined>;
@@ -268,6 +269,29 @@ export class DatabaseStorage implements IStorage {
       return db.select().from(routes).where(eq(routes.ownerId, ownerId)).orderBy(asc(routes.pickupTime));
     }
     return db.select().from(routes).orderBy(asc(routes.pickupTime));
+  }
+
+  async getRoutesForUser(userId: string): Promise<{ routes: Route[]; myDriverIds: string[] }> {
+    await this.resetWeeklyCompletions();
+    
+    // Find all driver records that are linked to this user
+    const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
+    const myDriverIds = myDrivers.map(d => d.id);
+    
+    // Get routes where user is owner OR user is the assigned driver
+    let allRoutes: Route[];
+    if (myDriverIds.length > 0) {
+      allRoutes = await db.select().from(routes).where(
+        or(
+          eq(routes.ownerId, userId),
+          inArray(routes.driverId, myDriverIds)
+        )
+      ).orderBy(asc(routes.pickupTime));
+    } else {
+      allRoutes = await db.select().from(routes).where(eq(routes.ownerId, userId)).orderBy(asc(routes.pickupTime));
+    }
+    
+    return { routes: allRoutes, myDriverIds };
   }
 
   async getRoute(id: string, ownerId?: string): Promise<Route | undefined> {
