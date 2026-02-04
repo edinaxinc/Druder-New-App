@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { Route, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver, UserProfile } from "@shared/schema";
+import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, Client, Driver, UserProfile } from "@shared/schema";
+
+// Extended Route type with assignment flags from API
+type Route = BaseRoute & {
+  isAssignedToMe?: boolean;
+  isMyRoute?: boolean;
+};
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useCreateRoute } from "@/contexts/create-route-context";
@@ -478,25 +484,31 @@ export default function Home() {
   // Get routes for the selected calendar date
   const selectedDateRoutes = selectedDate ? getRoutesForDate(selectedDate) : [];
 
-  // Filter routes by driver assignment
-  // My routes: routes without a driver assigned
-  const myRoutes = routes.filter(r => !r.driverId || r.driverId === "none");
+  // Filter routes by ownership and assignment
+  // My routes: Routes I own with no driver assigned, OR routes assigned TO ME that I accepted
+  const myRoutes = routes.filter(r => {
+    // My own routes with no driver assigned
+    const isMyUnassignedRoute = r.isMyRoute && (!r.driverId || r.driverId === "none");
+    // Routes assigned to me that I've accepted
+    const isAcceptedAssignedToMe = r.isAssignedToMe && r.assignmentStatus === "accepted";
+    return isMyUnassignedRoute || isAcceptedAssignedToMe;
+  });
   
-  // Assigned routes: routes with a driver assigned (not pending)
+  // Assigned routes: Routes I own that are assigned to someone else
   const assignedRoutes = routes.filter(r => 
+    r.isMyRoute && 
     r.driverId && 
     r.driverId !== "none" && 
-    r.assignmentStatus !== "pending"
+    !r.isAssignedToMe // Assigned to someone else, not to me
   );
   
-  // Incoming routes: routes with pending status (waiting for acceptance)
+  // Incoming routes: Routes assigned to me with pending status (or null status, which means newly assigned)
   const incomingRoutes = routes.filter(r => 
-    r.driverId && 
-    r.driverId !== "none" && 
-    r.assignmentStatus === "pending"
+    r.isAssignedToMe && 
+    (r.assignmentStatus === "pending" || r.assignmentStatus === null)
   );
   
-  // Group assigned routes by driver
+  // Group assigned routes by driver (routes I sent to others)
   const routesByDriver = assignedRoutes.reduce((acc, route) => {
     const driverId = route.driverId || "unknown";
     const driverName = route.driverName || "Unknown Driver";
@@ -507,14 +519,14 @@ export default function Home() {
     return acc;
   }, {} as Record<string, { name: string; routes: Route[] }>);
   
-  // Group incoming routes by who sent them (for now we don't track sender, so just group by driver)
-  const routesByUser = incomingRoutes.reduce((acc, route) => {
-    const driverId = route.driverId || "unknown";
-    const driverName = route.driverName || "Unknown Driver";
-    if (!acc[driverId]) {
-      acc[driverId] = { name: driverName, routes: [] };
+  // Group incoming routes by who sent them (use assignerName if available)
+  const routesBySender = incomingRoutes.reduce((acc, route) => {
+    const senderId = route.ownerId || "unknown";
+    const senderName = route.assignerName || "Unknown Sender";
+    if (!acc[senderId]) {
+      acc[senderId] = { name: senderName, routes: [] };
     }
-    acc[driverId].routes.push(route);
+    acc[senderId].routes.push(route);
     return acc;
   }, {} as Record<string, { name: string; routes: Route[] }>);
   
@@ -620,7 +632,7 @@ export default function Home() {
   // Incoming tab - shows user cards with routes they sent you
   const renderIncomingTab = () => (
     <div className="space-y-3">
-      {Object.keys(routesByUser).length === 0 ? (
+      {Object.keys(routesBySender).length === 0 ? (
         <Card className="p-6 text-center">
           <Inbox className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
           <p className="text-muted-foreground">No incoming route requests</p>
@@ -629,15 +641,15 @@ export default function Home() {
           </p>
         </Card>
       ) : (
-        Object.entries(routesByUser).map(([userId, { name, routes: userRoutes }]) => {
-          const isExpanded = expandedUserId === userId;
+        Object.entries(routesBySender).map(([senderId, { name, routes: senderRoutes }]) => {
+          const isExpanded = expandedUserId === senderId;
           
           return (
-            <Card key={userId} className="overflow-hidden">
+            <Card key={senderId} className="overflow-hidden">
               <button
-                onClick={() => setExpandedUserId(isExpanded ? null : userId)}
+                onClick={() => setExpandedUserId(isExpanded ? null : senderId)}
                 className="w-full p-4 flex items-center justify-between gap-3 hover-elevate"
-                data-testid={`card-user-${userId}`}
+                data-testid={`card-sender-${senderId}`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
@@ -645,11 +657,11 @@ export default function Home() {
                   </div>
                   <div className="text-left">
                     <p className="font-medium">{name}</p>
-                    <p className="text-sm text-muted-foreground">{userRoutes.length} route requests</p>
+                    <p className="text-sm text-muted-foreground">{senderRoutes.length} route requests</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary">{userRoutes.length}</Badge>
+                  <Badge variant="secondary">{senderRoutes.length}</Badge>
                   <ChevronDown className={cn(
                     "h-5 w-5 text-muted-foreground transition-transform",
                     isExpanded && "rotate-180"
@@ -659,7 +671,7 @@ export default function Home() {
               
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
-                  {userRoutes.map((route) => (
+                  {senderRoutes.map((route) => (
                     <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <span className="font-medium text-sm">{route.pickupTime}</span>
