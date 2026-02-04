@@ -351,27 +351,22 @@ export async function registerRoutes(
         return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
       }
       
-      // Get the route - allow access if user is owner OR driver
-      // First get without owner check to see if route exists
-      const existingRoute = await storage.getRoute(req.params.id);
-      if (!existingRoute) {
-        return res.status(404).json({ error: "Route not found" });
+      // First, verify access via updateRouteAssignmentStatus - this checks owner OR driver
+      const route = await storage.updateRouteAssignmentStatus(req.params.id, status, userId);
+      if (!route) {
+        return res.status(404).json({ error: "Route not found or access denied" });
       }
       
-      // Verify user has access (will be checked again in updateRouteAssignmentStatus)
-      
-      let assignerClientId = existingRoute.assignerClientId;
-      
-      // If accepting route and there's assigner info, auto-create client for the assigner
-      if (status === "accepted" && existingRoute.assignerName && !existingRoute.assignerClientId) {
-        // Check if a client with this name already exists
+      // Now that access is verified and status is updated, 
+      // if accepting and there's assigner info, auto-create client for the assigner
+      if (status === "accepted" && route.assignerName && !route.assignerClientId) {
         const existingClients = await storage.getAllClients(userId);
-        const existingClient = existingClients.find((c: { name: string }) => c.name === existingRoute.assignerName);
+        const existingClient = existingClients.find((c: { name: string }) => c.name === route.assignerName);
         
+        let assignerClientId: string;
         if (existingClient) {
           assignerClientId = existingClient.id;
         } else {
-          // Create new client for the assigner with a unique color
           const usedColors = new Set(existingClients.map((c: { color: string }) => c.color));
           const CLIENT_COLORS = [
             "#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6",
@@ -380,24 +375,17 @@ export async function registerRoutes(
           const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
           
           const newClient = await storage.createClient({
-            name: existingRoute.assignerName,
+            name: route.assignerName,
             color: availableColor,
-            phone: existingRoute.assignerPhone || "",
+            phone: route.assignerPhone || "",
           }, userId);
           assignerClientId = newClient.id;
         }
         
-        // Update the route with the assigner client ID
-        await storage.updateRoute(req.params.id, {
-          ...existingRoute,
-          assignerClientId,
-        } as any, userId);
+        // Update route with assigner client ID - driver can update assigned route
+        await storage.updateRouteAssignerClientId(req.params.id, assignerClientId, userId);
       }
       
-      const route = await storage.updateRouteAssignmentStatus(req.params.id, status, userId);
-      if (!route) {
-        return res.status(404).json({ error: "Route not found" });
-      }
       res.json(route);
     } catch (error) {
       console.error("Failed to update assignment status:", error);

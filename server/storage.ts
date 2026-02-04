@@ -425,23 +425,30 @@ export class DatabaseStorage implements IStorage {
     if (!existingRoute) return undefined;
     
     // Determine assignment status:
-    // - If driver is being removed, clear status
-    // - If driver is being added/changed and no explicit status, set to pending
-    // - If explicit status provided, use it
+    // - If driver is being removed (explicit null or "none"), clear status
+    // - If driver is being added/changed, set to pending
+    // - If driverId unchanged or undefined (not part of update), keep existing status
     type AssignmentStatusType = "pending" | "accepted" | "rejected" | null;
-    let newAssignmentStatus: AssignmentStatusType = null;
-    const hasDriver = insertRoute.driverId && insertRoute.driverId !== "none";
-    if (hasDriver) {
-      // If driver is changing, reset to pending
-      const driverChanged = existingRoute.driverId !== insertRoute.driverId;
-      if (insertRoute.assignmentStatus) {
+    let newAssignmentStatus: AssignmentStatusType = existingRoute.assignmentStatus as AssignmentStatusType;
+    
+    // Check if driverId is explicitly being changed vs just not provided
+    const driverIdProvided = 'driverId' in insertRoute;
+    if (driverIdProvided) {
+      const newDriverId = insertRoute.driverId === "none" ? null : insertRoute.driverId;
+      const driverBeingRemoved = !newDriverId;
+      const driverBeingAdded = newDriverId && !existingRoute.driverId;
+      const driverBeingChanged = newDriverId && existingRoute.driverId && newDriverId !== existingRoute.driverId;
+      
+      if (driverBeingRemoved) {
+        newAssignmentStatus = null;
+      } else if (driverBeingAdded || driverBeingChanged) {
+        // New driver or changed driver - reset to pending
+        newAssignmentStatus = insertRoute.assignmentStatus as AssignmentStatusType || "pending";
+      } else if (insertRoute.assignmentStatus) {
+        // Driver same, but explicit status provided
         newAssignmentStatus = insertRoute.assignmentStatus as AssignmentStatusType;
-      } else if (driverChanged) {
-        newAssignmentStatus = "pending";
-      } else {
-        // Keep existing status if driver not changing
-        newAssignmentStatus = existingRoute.assignmentStatus as AssignmentStatusType;
       }
+      // else: driver same and no explicit status - keep existing (already set above)
     }
     
     const [updatedRoute] = await db
@@ -452,8 +459,8 @@ export class DatabaseStorage implements IStorage {
         pickupTime: insertRoute.pickupTime,
         clientIds: insertRoute.clientIds || null,
         clientNames: insertRoute.clientNames || null,
-        driverId: insertRoute.driverId || null,
-        driverName: insertRoute.driverName || null,
+        driverId: driverIdProvided ? (insertRoute.driverId === "none" ? null : insertRoute.driverId || null) : existingRoute.driverId,
+        driverName: insertRoute.driverName !== undefined ? insertRoute.driverName || null : existingRoute.driverName,
         fromAddress: insertRoute.fromAddress,
         fromAddressName: insertRoute.fromAddressName || null,
         fromAddressIcon: insertRoute.fromAddressIcon || "other",
@@ -498,6 +505,33 @@ export class DatabaseStorage implements IStorage {
     const [updatedRoute] = await db
       .update(routes)
       .set({ assignmentStatus: status })
+      .where(eq(routes.id, id))
+      .returning();
+    return updatedRoute;
+  }
+  
+  async updateRouteAssignerClientId(id: string, assignerClientId: string, userId?: string): Promise<Route | undefined> {
+    // Get the route first
+    const [route] = await db.select().from(routes).where(eq(routes.id, id));
+    if (!route) return undefined;
+    
+    // Verify user has access (owner or driver)
+    if (userId) {
+      const isOwner = route.ownerId === userId;
+      let isDriver = false;
+      if (route.driverId) {
+        const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
+        const myDriverIds = myDrivers.map(d => d.id);
+        isDriver = myDriverIds.includes(route.driverId);
+      }
+      if (!isOwner && !isDriver) {
+        return undefined;
+      }
+    }
+    
+    const [updatedRoute] = await db
+      .update(routes)
+      .set({ assignerClientId })
       .where(eq(routes.id, id))
       .returning();
     return updatedRoute;
