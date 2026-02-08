@@ -16,6 +16,13 @@ import Home from "@/pages/home";
 import Settings from "@/pages/settings";
 import History from "@/pages/history";
 import Login from "@/pages/login";
+import AdminLayout from "@/pages/admin/admin-layout";
+import AdminDashboard from "@/pages/admin/dashboard";
+import AdminUsers from "@/pages/admin/users";
+import AdminRoutes from "@/pages/admin/routes";
+import AdminClients from "@/pages/admin/clients";
+import AdminDrivers from "@/pages/admin/drivers";
+import AdminApiReference from "@/pages/admin/api-reference";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -42,6 +49,14 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   return <Component />;
 }
 
+function AdminPage({ component: Component }: { component: React.ComponentType }) {
+  return (
+    <AdminLayout>
+      <Component />
+    </AdminLayout>
+  );
+}
+
 function Router() {
   return (
     <Switch>
@@ -49,6 +64,12 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/history" component={() => <ProtectedRoute component={History} />} />
       <Route path="/login" component={Login} />
+      <Route path="/admin" component={() => <AdminPage component={AdminDashboard} />} />
+      <Route path="/admin/users" component={() => <AdminPage component={AdminUsers} />} />
+      <Route path="/admin/routes" component={() => <AdminPage component={AdminRoutes} />} />
+      <Route path="/admin/clients" component={() => <AdminPage component={AdminClients} />} />
+      <Route path="/admin/drivers" component={() => <AdminPage component={AdminDrivers} />} />
+      <Route path="/admin/api" component={() => <AdminPage component={AdminApiReference} />} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -69,7 +90,7 @@ function AppContent() {
     document.body.scrollTop = 0;
   }, [location]);
 
-  const showNavigation = location !== "/login" && isAuthenticated;
+  const showNavigation = location !== "/login" && !location.startsWith("/admin") && isAuthenticated;
 
   return (
     <>
