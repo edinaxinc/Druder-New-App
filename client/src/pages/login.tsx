@@ -5,17 +5,18 @@ import { useGoogleLogin } from "@react-oauth/google";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
 import { OtpInput } from "@/components/otp-input";
 import { SuccessModal } from "@/components/success-modal";
-import { Phone, Mail, ArrowLeft, User, Loader2, Car } from "lucide-react";
+import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import appScreenshot from "@assets/Screenshot_2026-02-08_at_6.08.45_PM_1770592155353.png";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
 
 type LoginStep =
+  | "welcome"
   | "phone"
   | "phone-otp"
   | "email"
@@ -80,7 +81,7 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
 export default function Login() {
   const [, setLocation] = useLocation();
 
-  const [step, setStep] = useState<LoginStep>("phone");
+  const [step, setStep] = useState<LoginStep>("welcome");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -340,11 +341,14 @@ export default function Login() {
     setOtp("");
 
     switch (step) {
+      case "phone":
+        setStep("welcome");
+        break;
       case "phone-otp":
         setStep("phone");
         break;
       case "email":
-        setStep("phone");
+        setStep("welcome");
         break;
       case "email-otp":
         setStep("email");
@@ -352,7 +356,7 @@ export default function Login() {
       case "name":
         if (googleUser) {
           setGoogleUser(null);
-          setStep("phone");
+          setStep("welcome");
         } else if (email && !phoneNumber) {
           setStep("email-otp");
         } else {
@@ -371,38 +375,110 @@ export default function Login() {
   const needsPhone = googleUser || (email && !phoneNumber);
 
   return (
+    <>
+      {step === "welcome" && (
+        <div className="min-h-screen relative flex flex-col" data-testid="welcome-screen">
+          <div
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${appScreenshot})` }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/60" />
+
+          <div className="relative flex-1" />
+
+          <div className="relative bg-background rounded-t-3xl px-6 pt-8 pb-6 space-y-5" data-testid="welcome-bottom-sheet">
+            <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
+
+            <div className="text-center space-y-1">
+              <h1 className="text-2xl font-bold tracking-tight" data-testid="text-welcome-title">
+                Manage your routes
+              </h1>
+              <p className="text-muted-foreground text-sm" data-testid="text-welcome-description">
+                Smart scheduling for pickups and drop-offs
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {hasGoogleAuth && (
+                <GoogleLoginButton
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  disabled={isLoading}
+                />
+              )}
+
+              <Button
+                onClick={() => { setError(""); setStep("phone"); }}
+                disabled={isLoading}
+                size="lg"
+                className="w-full text-base font-medium"
+                data-testid="button-enter-phone"
+              >
+                <Phone className="h-5 w-5 mr-2" />
+                Enter Phone Number
+              </Button>
+            </div>
+
+            <div className="text-center">
+              <Button
+                variant="ghost"
+                onClick={() => { setError(""); setStep("email"); }}
+                className="text-sm text-muted-foreground underline underline-offset-4"
+                data-testid="button-continue-email"
+              >
+                Or continue with email
+              </Button>
+            </div>
+
+            <p className="text-xs text-muted-foreground text-center" data-testid="text-terms">
+              By continuing, you agree to our Terms of Service and Privacy Policy
+            </p>
+          </div>
+        </div>
+      )}
+
+      {step !== "welcome" && (
     <div className="min-h-screen bg-background flex flex-col">
       <div className="flex-1 flex flex-col items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-8">
           {step === "phone" && (
             <>
-              <div className="text-center space-y-3">
-                <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-6">
-                  <Car className="h-8 w-8 text-primary-foreground" />
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={goBack}
+                  data-testid="button-back"
+                >
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
+
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-phone-title">
+                    Enter your phone number
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-phone-description">
+                    We'll send you a verification code
+                  </p>
                 </div>
-                <h1 className="text-2xl font-bold tracking-tight" data-testid="text-welcome-title">
-                  Welcome
-                </h1>
-                <p className="text-muted-foreground text-sm" data-testid="text-welcome-description">
-                  Sign in or create an account to manage your routes
-                </p>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="phone-welcome" className="text-sm font-medium">
+                  <Label htmlFor="phone-entry" className="text-sm font-medium">
                     Phone number
                   </Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      id="phone-welcome"
+                      id="phone-entry"
                       type="tel"
                       placeholder="(555) 123-4567"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handlePhoneSubmit()}
                       className="pl-10"
+                      autoFocus
                       data-testid="input-phone"
                     />
                   </div>
@@ -415,39 +491,10 @@ export default function Login() {
                   disabled={isLoading}
                   size="lg"
                   className="w-full text-base font-medium"
-                  data-testid="button-continue-phone"
+                  data-testid="button-send-code"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continue with Phone"}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
                 </Button>
-
-                <div className="relative py-1">
-                  <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">or</span>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={() => setStep("email")}
-                  disabled={isLoading}
-                  size="lg"
-                  className="w-full text-base font-medium"
-                  variant="outline"
-                  data-testid="button-continue-email"
-                >
-                  <Mail className="h-5 w-5 mr-2" />
-                  Continue with Email
-                </Button>
-
-                {hasGoogleAuth && (
-                  <GoogleLoginButton
-                    onSuccess={handleGoogleSuccess}
-                    onError={handleGoogleError}
-                    disabled={isLoading}
-                  />
-                )}
               </div>
             </>
           )}
@@ -839,5 +886,7 @@ export default function Login() {
         buttonText={isNewUser ? "Get Started" : "Continue"}
       />
     </div>
+      )}
+    </>
   );
 }
