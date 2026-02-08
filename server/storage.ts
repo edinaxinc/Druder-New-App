@@ -667,8 +667,9 @@ export class DatabaseStorage implements IStorage {
     const [updatedRoute] = await db
       .update(routes)
       .set({ 
-        timerState: "driving",
-        drivingStartTime: now,
+        timerState: "waiting",
+        waitingStartTime: now,
+        drivingStartTime: null,
         timerStarted: now,
         timerEnded: null,
         price: null,
@@ -686,7 +687,7 @@ export class DatabaseStorage implements IStorage {
       ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
       : eq(routes.id, id);
     const [route] = await db.select().from(routes).where(whereClause);
-    if (!route || route.timerState !== "driving" || !route.drivingStartTime) return undefined;
+    if (!route || (route.timerState !== "driving" && route.timerState !== "driving_return") || !route.drivingStartTime) return undefined;
     
     const now = new Date();
     const drivingStartDate = new Date(route.drivingStartTime);
@@ -720,8 +721,10 @@ export class DatabaseStorage implements IStorage {
     const additionalWaitingSeconds = Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
     const newTotalWaitingSeconds = (route.totalWaitingSeconds || 0) + additionalWaitingSeconds;
     
-    // Set to "driving_return" for round-trip routes (return leg), "driving" for others
-    const newTimerState = route.isRoundTrip ? "driving_return" : "driving";
+    const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
+    const currentStopIndex = route.currentStopIndex || 0;
+    const allStopsVisited = currentStopIndex >= stopCount;
+    const newTimerState = (route.isRoundTrip && allStopsVisited) ? "driving_return" : "driving";
     
     const [updatedRoute] = await db
       .update(routes)
