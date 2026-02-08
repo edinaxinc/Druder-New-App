@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Calendar, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
+import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
 
 interface TodaySectionProps {
   routes: Route[];
@@ -65,7 +66,12 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
 
       {routes.length === 0 ? (
         <Card className="p-8 text-center">
-          <CheckCircle className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+          <img 
+            src={emptyStateImage} 
+            alt="No routes" 
+            className="w-36 h-36 object-contain mx-auto mb-4"
+            data-testid="img-empty-today"
+          />
           <p className="text-muted-foreground">No routes scheduled for today</p>
           <p className="text-sm text-muted-foreground/70 mt-1">
             Tap the + button to add a new route
