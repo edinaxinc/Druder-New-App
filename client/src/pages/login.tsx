@@ -399,11 +399,24 @@ export default function Login() {
             </div>
 
             <div className="space-y-3">
-              <GoogleLoginButton
-                onSuccess={handleGoogleSuccess}
-                onError={handleGoogleError}
-                disabled={isLoading || !hasGoogleAuth}
-              />
+              {hasGoogleAuth ? (
+                <GoogleLoginButton
+                  onSuccess={handleGoogleSuccess}
+                  onError={handleGoogleError}
+                  disabled={isLoading}
+                />
+              ) : (
+                <Button
+                  variant="outline"
+                  disabled
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  data-testid="button-google"
+                >
+                  <SiGoogle className="h-4 w-4 mr-2" />
+                  Continue with Google
+                </Button>
+              )}
 
               <div className="flex flex-wrap gap-3">
                 <Button
