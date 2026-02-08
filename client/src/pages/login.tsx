@@ -10,7 +10,7 @@ import { SuccessModal } from "@/components/success-modal";
 import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import appScreenshot from "@assets/Screenshot_2026-02-08_at_6.08.45_PM_1770592155353.png";
+import appScreenshot from "@assets/Screenshot_2026-02-08_at_6.18.32_PM_1770592723219.png";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
@@ -379,10 +379,10 @@ export default function Login() {
       {step === "welcome" && (
         <div className="min-h-screen relative flex flex-col" data-testid="welcome-screen">
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style={{ backgroundImage: `url(${appScreenshot})` }}
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-110"
+            style={{ backgroundImage: `url(${appScreenshot})`, filter: "blur(6px)" }}
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/60" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
 
           <div className="relative flex-1" />
 
@@ -399,35 +399,36 @@ export default function Login() {
             </div>
 
             <div className="space-y-3">
-              {hasGoogleAuth && (
-                <GoogleLoginButton
-                  onSuccess={handleGoogleSuccess}
-                  onError={handleGoogleError}
+              <GoogleLoginButton
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                disabled={isLoading || !hasGoogleAuth}
+              />
+
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => { setError(""); setStep("phone"); }}
                   disabled={isLoading}
-                />
-              )}
-
-              <Button
-                onClick={() => { setError(""); setStep("phone"); }}
-                disabled={isLoading}
-                size="lg"
-                className="w-full text-base font-medium"
-                data-testid="button-enter-phone"
-              >
-                <Phone className="h-5 w-5 mr-2" />
-                Enter Phone Number
-              </Button>
-            </div>
-
-            <div className="text-center">
-              <Button
-                variant="ghost"
-                onClick={() => { setError(""); setStep("email"); }}
-                className="text-sm text-muted-foreground underline underline-offset-4"
-                data-testid="button-continue-email"
-              >
-                Or continue with email
-              </Button>
+                  size="lg"
+                  className="flex-1 text-base font-medium"
+                  data-testid="button-enter-phone"
+                >
+                  <Phone className="h-5 w-5 mr-2" />
+                  Phone
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => { setError(""); setStep("email"); }}
+                  disabled={isLoading}
+                  size="lg"
+                  className="flex-1 text-base font-medium"
+                  data-testid="button-continue-email"
+                >
+                  <Mail className="h-5 w-5 mr-2" />
+                  Email
+                </Button>
+              </div>
             </div>
 
             <p className="text-xs text-muted-foreground text-center" data-testid="text-terms">
@@ -495,6 +496,18 @@ export default function Login() {
                 >
                   {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
                 </Button>
+
+                <div className="text-center">
+                  <Button
+                    variant="ghost"
+                    onClick={() => { setError(""); setPhoneNumber(""); setStep("email"); }}
+                    className="text-sm text-muted-foreground"
+                    data-testid="button-switch-email"
+                  >
+                    <Mail className="h-4 w-4 mr-1" />
+                    Use email instead
+                  </Button>
+                </div>
               </div>
             </>
           )}
@@ -553,6 +566,18 @@ export default function Login() {
                 >
                   {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
                 </Button>
+
+                <div className="text-center">
+                  <Button
+                    variant="ghost"
+                    onClick={() => { setError(""); setEmail(""); setStep("phone"); }}
+                    className="text-sm text-muted-foreground"
+                    data-testid="button-switch-phone"
+                  >
+                    <Phone className="h-4 w-4 mr-1" />
+                    Use phone instead
+                  </Button>
+                </div>
               </div>
             </>
           )}
