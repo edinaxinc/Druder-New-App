@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -6,21 +6,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Phone, Mail, ArrowRight, ArrowLeft, Check, User, Loader2, Car } from "lucide-react";
+import { OtpInput } from "@/components/otp-input";
+import { SuccessModal } from "@/components/success-modal";
+import { Phone, Mail, ArrowLeft, User, Loader2, Car } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
 
-type LoginStep = 
-  | "phone" 
-  | "phone-otp" 
-  | "email" 
-  | "email-otp" 
-  | "name" 
-  | "alt-contact" 
-  | "alt-otp";
+type LoginStep =
+  | "phone"
+  | "phone-otp"
+  | "email"
+  | "email-otp"
+  | "name"
+  | "alt-contact"
+  | "alt-otp"
+  | "success";
 
 const TEST_OTP = "1234";
 
@@ -37,7 +40,7 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
     onSuccess: async (tokenResponse) => {
       setLoading(true);
       try {
-        const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
           headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
         });
         const userInfo = await userInfoRes.json();
@@ -58,7 +61,8 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
       variant="outline"
       onClick={() => googleLogin()}
       disabled={disabled || loading}
-      className="w-full h-12 text-base font-medium"
+      size="lg"
+      className="w-full text-base font-medium"
       data-testid="button-google"
     >
       {loading ? (
@@ -75,17 +79,18 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
 
 export default function Login() {
   const [, setLocation] = useLocation();
-  
+
   const [step, setStep] = useState<LoginStep>("phone");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  
+
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [fullName, setFullName] = useState("");
   const [isNewUser, setIsNewUser] = useState(false);
-  const [googleUser, setGoogleUser] = useState<{email?: string; name?: string} | null>(null);
+  const [googleUser, setGoogleUser] = useState<{ email?: string; name?: string } | null>(null);
+  const [successMessage, setSuccessMessage] = useState("");
 
   const checkUserMutation = useMutation({
     mutationFn: async (data: { type: "phone" | "email"; value: string }) => {
@@ -116,10 +121,10 @@ export default function Login() {
       setError("Please enter your phone number");
       return;
     }
-    
+
     setError("");
     setIsLoading(true);
-    
+
     try {
       const result = await checkUserMutation.mutateAsync({ type: "phone", value: phoneNumber });
       setIsNewUser(!result.exists);
@@ -131,36 +136,43 @@ export default function Login() {
     }
   };
 
+  const handlePhoneOtpComplete = useCallback(
+    async (code: string) => {
+      if (code !== TEST_OTP) {
+        setError("Invalid code. Use 1234 for demo.");
+        return;
+      }
+
+      setError("");
+      setIsLoading(true);
+
+      try {
+        if (isNewUser) {
+          setStep("name");
+        } else {
+          const result = await checkUserMutation.mutateAsync({ type: "phone", value: phoneNumber });
+          if (result.userId) {
+            await loginMutation.mutateAsync({ userId: result.userId });
+            setSuccessMessage("Welcome back! You're all set.");
+            setStep("success");
+          }
+        }
+      } catch {
+        setError("Something went wrong. Please try again.");
+      } finally {
+        setIsLoading(false);
+        setOtp("");
+      }
+    },
+    [isNewUser, phoneNumber, checkUserMutation, loginMutation]
+  );
+
   const handlePhoneOtpSubmit = async () => {
     if (otp.length !== 4) {
       setError("Please enter the 4-digit code");
       return;
     }
-    
-    if (otp !== TEST_OTP) {
-      setError("Invalid code. Use 1234 for demo.");
-      return;
-    }
-    
-    setError("");
-    setIsLoading(true);
-    
-    try {
-      if (isNewUser) {
-        setStep("name");
-      } else {
-        const result = await checkUserMutation.mutateAsync({ type: "phone", value: phoneNumber });
-        if (result.userId) {
-          await loginMutation.mutateAsync({ userId: result.userId });
-          setLocation("/");
-        }
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
-      setOtp("");
-    }
+    handlePhoneOtpComplete(otp);
   };
 
   const handleEmailSubmit = async () => {
@@ -168,10 +180,10 @@ export default function Login() {
       setError("Please enter your email address");
       return;
     }
-    
+
     setError("");
     setIsLoading(true);
-    
+
     try {
       const result = await checkUserMutation.mutateAsync({ type: "email", value: email });
       setIsNewUser(!result.exists);
@@ -183,36 +195,43 @@ export default function Login() {
     }
   };
 
+  const handleEmailOtpComplete = useCallback(
+    async (code: string) => {
+      if (code !== TEST_OTP) {
+        setError("Invalid code. Use 1234 for demo.");
+        return;
+      }
+
+      setError("");
+      setIsLoading(true);
+
+      try {
+        if (isNewUser) {
+          setStep("name");
+        } else {
+          const result = await checkUserMutation.mutateAsync({ type: "email", value: email });
+          if (result.userId) {
+            await loginMutation.mutateAsync({ userId: result.userId });
+            setSuccessMessage("Welcome back! You're all set.");
+            setStep("success");
+          }
+        }
+      } catch {
+        setError("Something went wrong. Please try again.");
+      } finally {
+        setIsLoading(false);
+        setOtp("");
+      }
+    },
+    [isNewUser, email, checkUserMutation, loginMutation]
+  );
+
   const handleEmailOtpSubmit = async () => {
     if (otp.length !== 4) {
       setError("Please enter the 4-digit code");
       return;
     }
-    
-    if (otp !== TEST_OTP) {
-      setError("Invalid code. Use 1234 for demo.");
-      return;
-    }
-    
-    setError("");
-    setIsLoading(true);
-    
-    try {
-      if (isNewUser) {
-        setStep("name");
-      } else {
-        const result = await checkUserMutation.mutateAsync({ type: "email", value: email });
-        if (result.userId) {
-          await loginMutation.mutateAsync({ userId: result.userId });
-          setLocation("/");
-        }
-      }
-    } catch {
-      setError("Something went wrong. Please try again.");
-    } finally {
-      setIsLoading(false);
-      setOtp("");
-    }
+    handleEmailOtpComplete(otp);
   };
 
   const handleNameSubmit = () => {
@@ -227,66 +246,74 @@ export default function Login() {
   const handleAltContactSubmit = async () => {
     const startedWithPhone = phoneNumber && !googleUser;
     const altValue = startedWithPhone ? email : phoneNumber;
-    
+
     if (!altValue.trim()) {
       setError(startedWithPhone ? "Please enter your email" : "Please enter your phone number");
       return;
     }
-    
+
     setError("");
     setStep("alt-otp");
   };
+
+  const handleAltOtpComplete = useCallback(
+    async (code: string) => {
+      if (code !== TEST_OTP) {
+        setError("Invalid code. Use 1234 for demo.");
+        return;
+      }
+
+      setError("");
+      setIsLoading(true);
+
+      try {
+        const userData = {
+          phone: phoneNumber || undefined,
+          email: email || undefined,
+          fullName: fullName,
+          phoneVerified: !!phoneNumber,
+          emailVerified: !!email,
+        };
+
+        const newUser = await createUserMutation.mutateAsync(userData);
+        await loginMutation.mutateAsync({ userId: newUser.id });
+        setSuccessMessage("Your account is ready. Let's get started!");
+        setStep("success");
+      } catch {
+        setError("Failed to create account. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [phoneNumber, email, fullName, createUserMutation, loginMutation]
+  );
 
   const handleAltOtpSubmit = async () => {
     if (otp.length !== 4) {
       setError("Please enter the 4-digit code");
       return;
     }
-    
-    if (otp !== TEST_OTP) {
-      setError("Invalid code. Use 1234 for demo.");
-      return;
-    }
-    
-    setError("");
-    setIsLoading(true);
-    
-    try {
-      const userData = {
-        phone: phoneNumber || undefined,
-        email: email || undefined,
-        fullName: fullName,
-        phoneVerified: !!phoneNumber,
-        emailVerified: !!email,
-      };
-      
-      const newUser = await createUserMutation.mutateAsync(userData);
-      await loginMutation.mutateAsync({ userId: newUser.id });
-      setLocation("/");
-    } catch {
-      setError("Failed to create account. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
+    handleAltOtpComplete(otp);
   };
 
   const handleGoogleSuccess = async (userInfo: { email: string; name?: string }) => {
     setIsLoading(true);
     try {
-      const checkResult = await checkUserMutation.mutateAsync({ 
-        type: "email", 
-        value: userInfo.email 
+      const checkResult = await checkUserMutation.mutateAsync({
+        type: "email",
+        value: userInfo.email,
       });
-      
+
       if (checkResult.exists && checkResult.userId) {
         await loginMutation.mutateAsync({ userId: checkResult.userId });
-        setLocation("/");
+        setSuccessMessage("Welcome back! You're all set.");
+        setStep("success");
       } else {
         setGoogleUser({ email: userInfo.email, name: userInfo.name });
         setEmail(userInfo.email || "");
         setFullName(userInfo.name || "");
         setIsNewUser(true);
-        
+
         if (!userInfo.name) {
           setStep("name");
         } else {
@@ -304,10 +331,14 @@ export default function Login() {
     setError("Google login failed. Please try again.");
   };
 
+  const handleSuccessClose = () => {
+    setLocation("/");
+  };
+
   const goBack = () => {
     setError("");
     setOtp("");
-    
+
     switch (step) {
       case "phone-otp":
         setStep("phone");
@@ -345,105 +376,109 @@ export default function Login() {
         <div className="w-full max-w-sm space-y-8">
           {step === "phone" && (
             <>
-              <div className="text-center space-y-2">
+              <div className="text-center space-y-3">
                 <div className="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mx-auto mb-6">
                   <Car className="h-8 w-8 text-primary-foreground" />
                 </div>
-                <h1 className="text-2xl font-semibold tracking-tight">Welcome</h1>
-                <p className="text-muted-foreground text-sm">Enter your phone number to get started</p>
+                <h1 className="text-2xl font-bold tracking-tight" data-testid="text-welcome-title">
+                  Welcome
+                </h1>
+                <p className="text-muted-foreground text-sm" data-testid="text-welcome-description">
+                  Sign in or create an account to manage your routes
+                </p>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="phone" className="text-sm font-medium">Phone number</Label>
+                  <Label htmlFor="phone-welcome" className="text-sm font-medium">
+                    Phone number
+                  </Label>
                   <div className="relative">
                     <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                      id="phone"
+                      id="phone-welcome"
                       type="tel"
                       placeholder="(555) 123-4567"
                       value={phoneNumber}
                       onChange={(e) => setPhoneNumber(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handlePhoneSubmit()}
-                      className="pl-10 h-12"
+                      className="pl-10"
                       data-testid="input-phone"
                     />
                   </div>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handlePhoneSubmit}
                   disabled={isLoading}
-                  className="w-full h-12 text-base font-medium"
-                  data-testid="button-continue"
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  data-testid="button-continue-phone"
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Continue with Phone"}
+                </Button>
+
+                <div className="relative py-1">
+                  <div className="absolute inset-0 flex items-center">
+                    <Separator className="w-full" />
+                  </div>
+                  <div className="relative flex justify-center text-xs uppercase">
+                    <span className="bg-background px-2 text-muted-foreground">or</span>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={() => setStep("email")}
+                  disabled={isLoading}
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  variant="outline"
+                  data-testid="button-continue-email"
+                >
+                  <Mail className="h-5 w-5 mr-2" />
+                  Continue with Email
                 </Button>
 
                 {hasGoogleAuth && (
-                  <>
-                    <div className="relative">
-                      <div className="absolute inset-0 flex items-center">
-                        <Separator className="w-full" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-background px-2 text-muted-foreground">or</span>
-                      </div>
-                    </div>
-
-                    <GoogleLoginButton 
-                      onSuccess={handleGoogleSuccess}
-                      onError={handleGoogleError}
-                      disabled={isLoading}
-                    />
-                  </>
+                  <GoogleLoginButton
+                    onSuccess={handleGoogleSuccess}
+                    onError={handleGoogleError}
+                    disabled={isLoading}
+                  />
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => setStep("email")}
-                  className="w-full text-center text-sm text-muted-foreground hover:text-foreground transition-colors"
-                  data-testid="button-use-email"
-                >
-                  Use email instead
-                </button>
               </div>
             </>
           )}
 
           {step === "email" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <h1 className="text-2xl font-semibold tracking-tight">Enter your email</h1>
-                  <p className="text-muted-foreground text-sm">We'll send you a verification code</p>
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-email-title">
+                    Enter your email
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-email-description">
+                    We'll send you a verification code
+                  </p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium">Email address</Label>
+                  <Label htmlFor="email" className="text-sm font-medium">
+                    Email address
+                  </Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
@@ -453,30 +488,23 @@ export default function Login() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleEmailSubmit()}
-                      className="pl-10 h-12"
+                      className="pl-10"
+                      autoFocus
                       data-testid="input-email"
                     />
                   </div>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handleEmailSubmit}
                   disabled={isLoading}
-                  className="w-full h-12 text-base font-medium"
-                  data-testid="button-continue"
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  data-testid="button-send-code"
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      Continue
-                      <ArrowRight className="h-4 w-4 ml-2" />
-                    </>
-                  )}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
                 </Button>
               </div>
             </>
@@ -484,61 +512,59 @@ export default function Login() {
 
           {step === "phone-otp" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Check className="h-7 w-7 text-primary" />
-                  </div>
-                  <h1 className="text-2xl font-semibold tracking-tight">Enter verification code</h1>
-                  <p className="text-muted-foreground text-sm">
-                    Sent to <span className="font-medium text-foreground">{phoneNumber}</span>
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-otp-title">
+                    Code Verification
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-otp-description">
+                    Enter the 4-digit code sent to{" "}
+                    <span className="font-medium text-foreground">{phoneNumber}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="0000"
-                    maxLength={4}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    onKeyDown={(e) => e.key === "Enter" && otp.length === 4 && handlePhoneOtpSubmit()}
-                    className="text-center text-3xl tracking-[0.5em] h-16 font-mono"
-                    data-testid="input-otp"
-                  />
-                  <p className="text-xs text-muted-foreground text-center">
+              <div className="space-y-6">
+                <OtpInput
+                  value={otp}
+                  onChange={setOtp}
+                  onComplete={handlePhoneOtpComplete}
+                  disabled={isLoading}
+                />
+
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground" data-testid="text-demo-code">
                     Demo code: <span className="font-mono font-medium">1234</span>
                   </p>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive text-center">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handlePhoneOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  className="w-full h-12 text-base font-medium"
+                  size="lg"
+                  className="w-full text-base font-medium"
                   data-testid="button-verify"
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    "Verify"
-                  )}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify"}
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  className="w-full text-sm text-muted-foreground"
+                  data-testid="button-resend-code"
+                >
+                  Didn't receive the code? <span className="font-medium text-foreground ml-1">Resend</span>
                 </Button>
               </div>
             </>
@@ -546,61 +572,59 @@ export default function Login() {
 
           {step === "email-otp" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Check className="h-7 w-7 text-primary" />
-                  </div>
-                  <h1 className="text-2xl font-semibold tracking-tight">Enter verification code</h1>
-                  <p className="text-muted-foreground text-sm">
-                    Sent to <span className="font-medium text-foreground">{email}</span>
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-otp-title">
+                    Code Verification
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-otp-description">
+                    Enter the 4-digit code sent to{" "}
+                    <span className="font-medium text-foreground">{email}</span>
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="0000"
-                    maxLength={4}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    onKeyDown={(e) => e.key === "Enter" && otp.length === 4 && handleEmailOtpSubmit()}
-                    className="text-center text-3xl tracking-[0.5em] h-16 font-mono"
-                    data-testid="input-otp"
-                  />
-                  <p className="text-xs text-muted-foreground text-center">
+              <div className="space-y-6">
+                <OtpInput
+                  value={otp}
+                  onChange={setOtp}
+                  onComplete={handleEmailOtpComplete}
+                  disabled={isLoading}
+                />
+
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground" data-testid="text-demo-code">
                     Demo code: <span className="font-mono font-medium">1234</span>
                   </p>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive text-center">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handleEmailOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  className="w-full h-12 text-base font-medium"
+                  size="lg"
+                  className="w-full text-base font-medium"
                   data-testid="button-verify"
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    "Verify"
-                  )}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify"}
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  className="w-full text-sm text-muted-foreground"
+                  data-testid="button-resend-code"
+                >
+                  Didn't receive the code? <span className="font-medium text-foreground ml-1">Resend</span>
                 </Button>
               </div>
             </>
@@ -608,29 +632,32 @@ export default function Login() {
 
           {step === "name" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+                <div className="space-y-2">
+                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mb-4">
                     <User className="h-7 w-7 text-primary" />
                   </div>
-                  <h1 className="text-2xl font-semibold tracking-tight">What's your name?</h1>
-                  <p className="text-muted-foreground text-sm">Let us know how to address you</p>
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-name-title">
+                    What's your name?
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-name-description">Let us know how to address you</p>
                 </div>
               </div>
 
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-sm font-medium">Full name</Label>
+                  <Label htmlFor="name" className="text-sm font-medium">
+                    Full name
+                  </Label>
                   <Input
                     id="name"
                     type="text"
@@ -638,22 +665,20 @@ export default function Login() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleNameSubmit()}
-                    className="h-12"
+                    autoFocus
                     data-testid="input-name"
                   />
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handleNameSubmit}
-                  className="w-full h-12 text-base font-medium"
-                  data-testid="button-next"
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  data-testid="button-continue"
                 >
-                  Next
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  Continue
                 </Button>
               </div>
             </>
@@ -661,31 +686,24 @@ export default function Login() {
 
           {step === "alt-contact" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    {needsPhone ? (
-                      <Phone className="h-7 w-7 text-primary" />
-                    ) : (
-                      <Mail className="h-7 w-7 text-primary" />
-                    )}
+                <div className="space-y-2">
+                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mb-4">
+                    {needsPhone ? <Phone className="h-7 w-7 text-primary" /> : <Mail className="h-7 w-7 text-primary" />}
                   </div>
-                  <h1 className="text-2xl font-semibold tracking-tight">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-alt-contact-title">
                     {needsPhone ? "Add your phone number" : "Add your email"}
                   </h1>
-                  <p className="text-muted-foreground text-sm">
-                    For account recovery and notifications
-                  </p>
+                  <p className="text-muted-foreground text-sm" data-testid="text-alt-contact-description">For account recovery and notifications</p>
                 </div>
               </div>
 
@@ -705,7 +723,8 @@ export default function Login() {
                           value={phoneNumber}
                           onChange={(e) => setPhoneNumber(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
-                          className="pl-10 h-12"
+                          className="pl-10"
+                          autoFocus
                           data-testid="input-alt-contact"
                         />
                       </>
@@ -719,7 +738,8 @@ export default function Login() {
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
-                          className="pl-10 h-12"
+                          className="pl-10"
+                          autoFocus
                           data-testid="input-alt-contact"
                         />
                       </>
@@ -727,17 +747,15 @@ export default function Login() {
                   </div>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handleAltContactSubmit}
-                  className="w-full h-12 text-base font-medium"
-                  data-testid="button-next"
+                  size="lg"
+                  className="w-full text-base font-medium"
+                  data-testid="button-send-code"
                 >
-                  Next
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  Send verification code
                 </Button>
               </div>
             </>
@@ -745,66 +763,61 @@ export default function Login() {
 
           {step === "alt-otp" && (
             <>
-              <div className="space-y-4">
-                <button
-                  type="button"
+              <div className="space-y-6">
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={goBack}
-                  className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
                   data-testid="button-back"
                 >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back
-                </button>
+                  <ArrowLeft className="h-5 w-5" />
+                </Button>
 
-                <div className="text-center space-y-2">
-                  <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <Check className="h-7 w-7 text-primary" />
-                  </div>
-                  <h1 className="text-2xl font-semibold tracking-tight">Enter verification code</h1>
-                  <p className="text-muted-foreground text-sm">
-                    Sent to <span className="font-medium text-foreground">
+                <div className="space-y-2">
+                  <h1 className="text-2xl font-bold tracking-tight" data-testid="text-otp-title">
+                    Code Verification
+                  </h1>
+                  <p className="text-muted-foreground text-sm" data-testid="text-otp-description">
+                    Enter the 4-digit code sent to{" "}
+                    <span className="font-medium text-foreground">
                       {needsPhone ? phoneNumber : email}
                     </span>
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="0000"
-                    maxLength={4}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    onKeyDown={(e) => e.key === "Enter" && otp.length === 4 && handleAltOtpSubmit()}
-                    className="text-center text-3xl tracking-[0.5em] h-16 font-mono"
-                    data-testid="input-alt-otp"
-                  />
-                  <p className="text-xs text-muted-foreground text-center">
+              <div className="space-y-6">
+                <OtpInput
+                  value={otp}
+                  onChange={setOtp}
+                  onComplete={handleAltOtpComplete}
+                  disabled={isLoading}
+                />
+
+                <div className="text-center">
+                  <p className="text-xs text-muted-foreground" data-testid="text-demo-code">
                     Demo code: <span className="font-mono font-medium">1234</span>
                   </p>
                 </div>
 
-                {error && (
-                  <p className="text-sm text-destructive text-center">{error}</p>
-                )}
+                {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
                 <Button
                   onClick={handleAltOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  className="w-full h-12 text-base font-medium"
+                  size="lg"
+                  className="w-full text-base font-medium"
                   data-testid="button-complete"
                 >
-                  {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <>
-                      Complete setup
-                      <Check className="h-4 w-4 ml-2" />
-                    </>
-                  )}
+                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Complete setup"}
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  className="w-full text-sm text-muted-foreground"
+                  data-testid="button-resend-code"
+                >
+                  Didn't receive the code? <span className="font-medium text-foreground ml-1">Resend</span>
                 </Button>
               </div>
             </>
@@ -813,10 +826,18 @@ export default function Login() {
       </div>
 
       <div className="p-6 text-center">
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground" data-testid="text-terms">
           By continuing, you agree to our Terms of Service and Privacy Policy
         </p>
       </div>
+
+      <SuccessModal
+        open={step === "success"}
+        onClose={handleSuccessClose}
+        title={isNewUser ? "Account Created!" : "Verification Success"}
+        message={successMessage}
+        buttonText={isNewUser ? "Get Started" : "Continue"}
+      />
     </div>
   );
 }
