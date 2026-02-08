@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Pencil, Clock, Play, Square, AlertTriangle, MapPin, Navigation, Phone, Copy, StickyNote, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Octagon, Car, Timer } from "lucide-react";
+import { Check, Ban, Trash2, X, Clock, AlertTriangle, MapPin, Navigation, Phone, Copy, StickyNote, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Octagon, Car, CircleCheckBig } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -69,6 +69,25 @@ function formatDuration(startTime: Date | null, endTime: Date | null): string {
   return `${seconds}s`;
 }
 
+function formatTimerDisplay(startTime: Date | null, endTime: Date | null): string {
+  if (!startTime) return "00:00:00";
+  const end = endTime ? new Date(endTime) : new Date();
+  const durationMs = Math.max(0, end.getTime() - new Date(startTime).getTime());
+  const hours = Math.floor(durationMs / (1000 * 60 * 60));
+  const minutes = Math.floor((durationMs % (1000 * 60 * 60)) / (1000 * 60));
+  const seconds = Math.floor((durationMs % (1000 * 60)) / 1000);
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function formatSecondsToDisplay(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
+}
+
 function isBeforeScheduledTime(route: Route): boolean {
   if (!route.pickupTime) return false;
   
@@ -110,39 +129,32 @@ export function RouteActionsSheet({
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
   const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
+  const [, setTick] = useState(0);
 
   useEffect(() => {
-    // Handle multi-state timer - use drivingStartTime or waitingStartTime based on state
-    if ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) {
-      const updateDuration = () => {
-        setCurrentDuration(formatDuration(new Date(route.drivingStartTime!), null));
-      };
-      updateDuration();
-      const interval = setInterval(updateDuration, 1000);
-      return () => clearInterval(interval);
-    }
+    const isTimerActive = 
+      ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) ||
+      (route?.timerState === "waiting" && route?.waitingStartTime) ||
+      (route?.timerStarted && !route?.timerEnded);
     
-    if (route?.timerState === "waiting" && route?.waitingStartTime) {
-      const updateDuration = () => {
-        setCurrentDuration(formatDuration(new Date(route.waitingStartTime!), null));
-      };
-      updateDuration();
-      const interval = setInterval(updateDuration, 1000);
-      return () => clearInterval(interval);
-    }
-    
-    // Handle legacy timer (uses timerStarted/timerEnded)
-    if (!route?.timerStarted || route?.timerEnded) {
+    if (!isTimerActive) {
       setCurrentDuration("");
       return;
     }
 
-    const updateDuration = () => {
-      setCurrentDuration(formatDuration(route.timerStarted, null));
+    const update = () => {
+      setTick(t => t + 1);
+      if ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) {
+        setCurrentDuration(formatDuration(new Date(route.drivingStartTime), null));
+      } else if (route?.timerState === "waiting" && route?.waitingStartTime) {
+        setCurrentDuration(formatDuration(new Date(route.waitingStartTime), null));
+      } else if (route?.timerStarted) {
+        setCurrentDuration(formatDuration(route.timerStarted, null));
+      }
     };
 
-    updateDuration();
-    const interval = setInterval(updateDuration, 1000);
+    update();
+    const interval = setInterval(update, 1000);
     return () => clearInterval(interval);
   }, [route?.timerStarted, route?.timerEnded, route?.timerState, route?.drivingStartTime, route?.waitingStartTime]);
 
@@ -215,163 +227,171 @@ export function RouteActionsSheet({
   const isTimerRunning = route.timerStarted && !route.timerEnded;
   const hasTimerCompleted = route.timerStarted && route.timerEnded;
 
+  const timerDisplay = (() => {
+    if ((route.timerState === "driving" || route.timerState === "driving_return") && route.drivingStartTime) {
+      return formatTimerDisplay(new Date(route.drivingStartTime), null);
+    }
+    if (route.timerState === "waiting" && route.waitingStartTime) {
+      return formatTimerDisplay(new Date(route.waitingStartTime), null);
+    }
+    if (isTimerRunning && route.timerStarted) {
+      return formatTimerDisplay(route.timerStarted, null);
+    }
+    return "00:00:00";
+  })();
+
+  const stopCount = route.stops?.filter(s => s)?.length || 0;
+  const hasMoreStops = route.timerState === "driving" && stopCount > 0 && (route.currentStopIndex || 0) < stopCount;
+  const isOnFinalLeg = (route.timerState === "driving" || route.timerState === "driving_return") && !hasMoreStops;
+  const isAtPickup = route.timerState === "waiting" && (route.currentStopIndex || 0) === 0;
+  const isAtStop = route.timerState === "waiting" && (route.currentStopIndex || 0) > 0;
+
+  const StatusTimerPill = ({ statusLabel }: { statusLabel: string }) => (
+    <div className="bg-muted flex flex-1 gap-2.5 items-center min-w-0 px-4 py-2.5 rounded-lg self-stretch" data-testid="status-timer-pill">
+      <div className="flex gap-2.5 items-center shrink-0">
+        <Clock className="h-5 w-5 text-muted-foreground" />
+        <span className="font-medium text-base text-muted-foreground" data-testid="text-status-label">
+          {statusLabel}
+        </span>
+      </div>
+      <div className="bg-background flex flex-1 items-center justify-center min-w-0 px-2 py-0.5 rounded-md">
+        <span className="font-bold text-base text-foreground tabular-nums" data-testid="text-timer-display">
+          {timerDisplay}
+        </span>
+      </div>
+    </div>
+  );
+
   const renderActionButtons = () => (
     <div className="space-y-2">
-      {/* Multi-state timer buttons for ONE-TIME routes */}
-      {route.isOneTime && onStartDriving && onCompleteRoute && (
+      {onStartDriving && onCompleteRoute && (
         <>
-          {/* ONE-WAY: Start Driving → Complete Ride */}
-          {!route.isRoundTrip && route.timerState === "idle" && !route.isCompleted && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
-              onClick={() => onStartDriving(route.id)}
-              data-testid="button-start-driving"
-            >
-              <Play className="h-5 w-5 mr-3" />
-              Start Driving
-            </Button>
-          )}
-
-          {!route.isRoundTrip && route.timerState === "driving" && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
-              onClick={() => onCompleteRoute(route.id)}
-              data-testid="button-complete-ride"
-            >
-              <Check className="h-5 w-5 mr-3" />
-              Complete Ride
-            </Button>
-          )}
-
-          {/* ROUND-TRIP: Start → Arrived → Resume → Complete */}
-          {route.isRoundTrip && route.timerState === "idle" && !route.isCompleted && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
+          {/* State 1: IDLE - Full-width "Start" button */}
+          {(!route.timerState || route.timerState === "idle") && !route.isCompleted && (
+            <button
+              className="w-full flex items-center justify-center py-4 rounded-lg text-white font-bold text-base cursor-pointer border-0"
+              style={{ background: "linear-gradient(to right, #000000, #1e7c42 99.99%)" }}
               onClick={() => onStartDriving(route.id)}
               data-testid="button-start"
             >
-              <Play className="h-5 w-5 mr-3" />
               Start
-            </Button>
+            </button>
           )}
 
-          {/* First leg: driving to destination - show "Arrived at Location" */}
-          {route.isRoundTrip && route.timerState === "driving" && onArrived && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-amber-500 hover:bg-amber-600"
-              onClick={() => onArrived(route.id)}
-              data-testid="button-arrived"
-            >
-              <MapPin className="h-5 w-5 mr-3" />
-              Arrived at Location
-            </Button>
+          {/* State 2: WAITING at pickup - "Start driving" + Waiting timer */}
+          {isAtPickup && onResumeDriving && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onResumeDriving(route.id)}
+                data-testid="button-start-driving"
+              >
+                Start driving
+              </button>
+              <StatusTimerPill statusLabel="Waiting" />
+            </div>
           )}
 
-          {/* Waiting at destination - show "Resume Driving" */}
-          {route.isRoundTrip && route.timerState === "waiting" && onResumeDriving && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
-              onClick={() => onResumeDriving(route.id)}
-              data-testid="button-resume-driving"
-            >
-              <Car className="h-5 w-5 mr-3" />
-              Resume Driving
-            </Button>
+          {/* State 3: DRIVING with more stops - "Arrive at stop" + Driving timer */}
+          {hasMoreStops && onArrived && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onArrived(route.id)}
+                data-testid="button-arrive-stop"
+              >
+                Arrive at stop
+              </button>
+              <StatusTimerPill statusLabel="Driving" />
+            </div>
           )}
 
-          {/* Return leg: driving back - show "Complete Route" */}
-          {route.isRoundTrip && route.timerState === "driving_return" && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
-              onClick={() => onCompleteRoute(route.id)}
-              data-testid="button-complete-route"
-            >
-              <Check className="h-5 w-5 mr-3" />
-              Complete Route
-            </Button>
+          {/* State 4: WAITING at a stop - "Continue" + Waiting timer */}
+          {isAtStop && onResumeDriving && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onResumeDriving(route.id)}
+                data-testid="button-continue"
+              >
+                Continue
+              </button>
+              <StatusTimerPill statusLabel="Waiting" />
+            </div>
+          )}
+
+          {/* State 5: DRIVING on final leg - "Arrived" + Driving timer */}
+          {isOnFinalLeg && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-[#469542] text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onCompleteRoute(route.id)}
+                data-testid="button-arrived"
+              >
+                Arrived
+              </button>
+              <StatusTimerPill statusLabel="Driving" />
+            </div>
+          )}
+
+          {/* State 6: COMPLETED - Trip summary card */}
+          {route.timerState === "completed" && route.isCompleted && route.price !== null && (
+            <div className="bg-green-500/10 dark:bg-green-500/15 rounded-lg p-4 w-full space-y-2.5" data-testid="trip-completed-card">
+              <div className="flex gap-2.5 items-center justify-center w-full">
+                <CircleCheckBig className="h-6 w-6 text-green-600" />
+                <span className="font-medium text-base text-muted-foreground">Trip completed</span>
+              </div>
+              <div className="bg-background rounded-md px-2 py-2.5 flex flex-col gap-1 items-center justify-center w-full">
+                <p className="text-xs text-foreground text-center" data-testid="text-trip-breakdown">
+                  {route.totalDrivingSeconds && route.totalDrivingSeconds > 0
+                    ? `Driving ${formatSecondsToDisplay(route.totalDrivingSeconds)}`
+                    : ""}
+                  {route.totalWaitingSeconds && route.totalWaitingSeconds > 0
+                    ? ` → Waiting ${formatSecondsToDisplay(route.totalWaitingSeconds)}`
+                    : ""}
+                  {stopCount > 0 ? ` → ${stopCount} stop${stopCount > 1 ? "s" : ""}` : ""}
+                  {route.isRoundTrip ? ` → Rt ${((route as any).roundTripPercent || 35)}%` : ""}
+                </p>
+                <p className="font-bold text-2xl text-foreground" data-testid="text-trip-price">
+                  ${route.price.toFixed(2)}
+                </p>
+              </div>
+            </div>
           )}
         </>
       )}
 
-      {/* Timer buttons for RECURRING routes - Start Route → Complete Route */}
-      {!route.isOneTime && onStartDriving && onCompleteRoute && (
-        <>
-          {(!route.timerState || route.timerState === "idle") && !route.isCompleted && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-green-600 hover:bg-green-700"
-              onClick={() => onStartDriving(route.id)}
-              data-testid="button-start-route"
-            >
-              <Play className="h-5 w-5 mr-3" />
-              Start Route
-            </Button>
-          )}
-
-          {route.timerState === "driving" && (
-            <Button
-              variant="default"
-              className="w-full justify-start h-12 text-base bg-blue-600 hover:bg-blue-700"
-              onClick={() => onCompleteRoute(route.id)}
-              data-testid="button-complete-route-recurring"
-            >
-              <Check className="h-5 w-5 mr-3" />
-              Complete Route
-            </Button>
-          )}
-        </>
-      )}
-
-      <Button
-        variant="ghost"
-        className="w-full justify-start h-12 text-base"
+      {/* Edit Route button - outlined style matching Figma */}
+      <button
+        className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-foreground"
         onClick={() => handleAction(() => onEdit(route))}
         data-testid="button-edit"
       >
-        <Pencil className="h-5 w-5 mr-3" />
         Edit Route
-      </Button>
+      </button>
 
       {/* Disable Route - only for recurring routes */}
       {!route.isOneTime && (
-        <Button
-          variant="ghost"
+        <button
           className={cn(
-            "w-full justify-start h-12 text-base",
-            route.isDisabled && "bg-muted"
+            "w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background",
+            route.isDisabled ? "text-foreground" : "text-foreground"
           )}
           onClick={() => handleAction(() => onDisable(route.id))}
           data-testid="button-disable"
         >
-          {route.isDisabled ? (
-            <>
-              <X className="h-5 w-5 mr-3" />
-              Enable Route
-            </>
-          ) : (
-            <>
-              <Ban className="h-5 w-5 mr-3" />
-              Disable Route
-            </>
-          )}
-        </Button>
+          {route.isDisabled ? "Enable Route" : "Disable Route"}
+        </button>
       )}
 
-      <Button
-        variant="ghost"
-        className="w-full justify-start h-12 text-base text-destructive hover:text-destructive"
+      {/* Delete Route button - outlined with red text matching Figma */}
+      <button
+        className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-red-600"
         onClick={() => handleAction(() => onDelete(route.id))}
         data-testid="button-delete"
       >
-        <Trash2 className="h-5 w-5 mr-3" />
         Delete Route
-      </Button>
+      </button>
     </div>
   );
 
@@ -683,108 +703,6 @@ export function RouteActionsSheet({
                     {route.note}
                   </p>
                 </div>
-              </section>
-            </>
-          )}
-
-          {/* Timer Section */}
-          {route.isOneTime && (
-            <>
-              <Separator />
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Timer</h3>
-                
-                {/* Multi-state timer display */}
-                {route.timerState === "driving" && (
-                  <div className="bg-green-500/10 rounded-lg p-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-green-600">
-                      <Car className="h-5 w-5 animate-pulse" />
-                      <span className="text-sm font-medium">
-                        {route.isRoundTrip ? "In Route - Driving" : "Driving"}
-                      </span>
-                    </div>
-                    <div className="text-2xl font-bold text-green-600 mt-1" data-testid="text-driving-duration">
-                      {currentDuration}
-                    </div>
-                    {route.totalDrivingSeconds && route.totalDrivingSeconds > 0 && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Previous driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {route.timerState === "waiting" && (
-                  <div className="bg-amber-500/10 rounded-lg p-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-amber-600">
-                      <Clock className="h-5 w-5 animate-pulse" />
-                      <span className="text-sm font-medium">Waiting at Location</span>
-                    </div>
-                    <div className="text-2xl font-bold text-amber-600 mt-1" data-testid="text-waiting-duration">
-                      {currentDuration}
-                    </div>
-                    {route.totalDrivingSeconds && route.totalDrivingSeconds > 0 && (
-                      <div className="text-xs text-muted-foreground mt-1">
-                        Driving time: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {route.timerState === "completed" && route.price !== null && (
-                  <div className="bg-blue-500/10 rounded-lg p-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-blue-600">
-                      <Check className="h-5 w-5" />
-                      <span className="text-sm font-medium">Route Completed</span>
-                    </div>
-                    <div className="flex items-center justify-center gap-4 mt-2 text-xs text-muted-foreground">
-                      {route.totalDrivingSeconds !== null && route.totalDrivingSeconds > 0 && (
-                        <span>Driving: {Math.floor(route.totalDrivingSeconds / 60)}m {route.totalDrivingSeconds % 60}s</span>
-                      )}
-                      {route.totalWaitingSeconds !== null && route.totalWaitingSeconds > 0 && (
-                        <span>Waiting: {Math.floor(route.totalWaitingSeconds / 60)}m {route.totalWaitingSeconds % 60}s</span>
-                      )}
-                    </div>
-                    <div className="text-2xl font-bold text-blue-600 mt-2" data-testid="text-timer-price">
-                      ${route.price.toFixed(2)}
-                    </div>
-                  </div>
-                )}
-                
-                {/* Legacy timer display for backwards compatibility */}
-                {!route.timerState && isTimerRunning && (
-                  <div className="bg-primary/10 rounded-lg p-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-primary">
-                      <Clock className="h-5 w-5 animate-pulse" />
-                      <span className="text-sm font-medium">Timer Running</span>
-                    </div>
-                    <div className="text-2xl font-bold text-primary mt-1" data-testid="text-timer-duration">
-                      {currentDuration}
-                    </div>
-                  </div>
-                )}
-                
-                {!route.timerState && hasTimerCompleted && route.price !== null && (
-                  <div className="bg-green-500/10 rounded-lg p-4 text-center">
-                    <div className="flex items-center justify-center gap-2 text-green-600">
-                      <Check className="h-5 w-5" />
-                      <span className="text-sm font-medium">Timer Completed</span>
-                    </div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      Duration: {formatDuration(route.timerStarted, route.timerEnded)}
-                    </div>
-                    <div className="text-2xl font-bold text-green-600 mt-1" data-testid="text-timer-price">
-                      ${route.price.toFixed(2)}
-                    </div>
-                  </div>
-                )}
-                
-                {(route.timerState === "idle" || (!route.timerState && !isTimerRunning && !hasTimerCompleted)) && (
-                  <div className="bg-muted/50 rounded-lg p-4 text-center">
-                    <Timer className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-sm text-muted-foreground">Timer not started</p>
-                  </div>
-                )}
               </section>
             </>
           )}

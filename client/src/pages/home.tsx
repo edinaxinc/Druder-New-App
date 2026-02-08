@@ -159,7 +159,7 @@ export default function Home() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       setSelectedRoute(data);
-      toast({ title: "Started driving", variant: "success" });
+      toast({ title: "Route started", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to start driving", variant: "destructive" });
