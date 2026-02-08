@@ -111,7 +111,7 @@ export function ClientMultiSelect({
         </Button>
 
         {isOpen && (
-          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-lg shadow-lg">
+          <div className="absolute z-50 w-full mt-1 bg-popover border rounded-lg shadow-sm">
             <div className="max-h-[250px] overflow-y-auto overscroll-contain">
               {clients.length === 0 ? (
                 <div className="p-4 text-center text-muted-foreground text-sm">
