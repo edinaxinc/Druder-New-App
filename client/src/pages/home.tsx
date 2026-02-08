@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User, Clock, Repeat } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
-import emptyStateImage from "@assets/car-illustration.png";
+import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
 
 type MainTab = "my-routes" | "assigned" | "incoming";
 type ViewMode = "weekly" | "calendar";
