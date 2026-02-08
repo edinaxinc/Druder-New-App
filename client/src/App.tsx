@@ -19,9 +19,13 @@ import Login from "@/pages/login";
 import AdminLayout from "@/pages/admin/admin-layout";
 import AdminDashboard from "@/pages/admin/dashboard";
 import AdminUsers from "@/pages/admin/users";
+import AdminUserDetail from "@/pages/admin/user-detail";
 import AdminRoutes from "@/pages/admin/routes";
 import AdminClients from "@/pages/admin/clients";
 import AdminDrivers from "@/pages/admin/drivers";
+import AdminAddresses from "@/pages/admin/addresses";
+import AdminHistory from "@/pages/admin/history";
+import AdminSettings from "@/pages/admin/settings";
 import AdminApiReference from "@/pages/admin/api-reference";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
@@ -49,10 +53,10 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   return <Component />;
 }
 
-function AdminPage({ component: Component }: { component: React.ComponentType }) {
+function AdminPage({ children }: { children: React.ReactNode }) {
   return (
     <AdminLayout>
-      <Component />
+      {children}
     </AdminLayout>
   );
 }
@@ -64,12 +68,18 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/history" component={() => <ProtectedRoute component={History} />} />
       <Route path="/login" component={Login} />
-      <Route path="/admin" component={() => <ProtectedRoute component={() => <AdminPage component={AdminDashboard} />} />} />
-      <Route path="/admin/users" component={() => <ProtectedRoute component={() => <AdminPage component={AdminUsers} />} />} />
-      <Route path="/admin/routes" component={() => <ProtectedRoute component={() => <AdminPage component={AdminRoutes} />} />} />
-      <Route path="/admin/clients" component={() => <ProtectedRoute component={() => <AdminPage component={AdminClients} />} />} />
-      <Route path="/admin/drivers" component={() => <ProtectedRoute component={() => <AdminPage component={AdminDrivers} />} />} />
-      <Route path="/admin/api" component={() => <ProtectedRoute component={() => <AdminPage component={AdminApiReference} />} />} />
+      <Route path="/admin" component={() => <ProtectedRoute component={() => <AdminPage><AdminDashboard /></AdminPage>} />} />
+      <Route path="/admin/users/:id">
+        {(params) => <ProtectedRoute component={() => <AdminPage><AdminUserDetail userId={params.id} /></AdminPage>} />}
+      </Route>
+      <Route path="/admin/users" component={() => <ProtectedRoute component={() => <AdminPage><AdminUsers /></AdminPage>} />} />
+      <Route path="/admin/routes" component={() => <ProtectedRoute component={() => <AdminPage><AdminRoutes /></AdminPage>} />} />
+      <Route path="/admin/clients" component={() => <ProtectedRoute component={() => <AdminPage><AdminClients /></AdminPage>} />} />
+      <Route path="/admin/drivers" component={() => <ProtectedRoute component={() => <AdminPage><AdminDrivers /></AdminPage>} />} />
+      <Route path="/admin/addresses" component={() => <ProtectedRoute component={() => <AdminPage><AdminAddresses /></AdminPage>} />} />
+      <Route path="/admin/history" component={() => <ProtectedRoute component={() => <AdminPage><AdminHistory /></AdminPage>} />} />
+      <Route path="/admin/settings" component={() => <ProtectedRoute component={() => <AdminPage><AdminSettings /></AdminPage>} />} />
+      <Route path="/admin/api" component={() => <ProtectedRoute component={() => <AdminPage><AdminApiReference /></AdminPage>} />} />
       <Route component={NotFound} />
     </Switch>
   );

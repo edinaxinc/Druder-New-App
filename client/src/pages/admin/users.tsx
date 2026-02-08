@@ -5,9 +5,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { useLocation } from "wouter";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
@@ -24,9 +27,15 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Search, Eye, Mail, Phone, CheckCircle2, Users } from "lucide-react";
 
 const createUserSchema = z.object({
   fullName: z.string().min(1, "Name is required"),
@@ -46,10 +55,21 @@ interface User {
   createdAt?: string;
 }
 
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+}
+
 export default function AdminUsers() {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
 
   const { data: users, isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
@@ -80,29 +100,34 @@ export default function AdminUsers() {
     },
   });
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/admin/users/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-      toast({ title: "User deleted successfully" });
-      setDeleteConfirmId(null);
-    },
-    onError: (error: Error) => {
-      toast({ title: "Failed to delete user", description: error.message, variant: "destructive" });
-    },
-  });
-
   const onSubmit = (data: CreateUserData) => {
     createMutation.mutate(data);
   };
 
+  const filteredUsers = users?.filter((user) => {
+    if (search) {
+      const q = search.toLowerCase();
+      const matchesSearch =
+        user.fullName?.toLowerCase().includes(q) ||
+        user.email?.toLowerCase().includes(q) ||
+        user.phone?.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+    }
+    if (filter === "verified") return user.phoneVerified || user.emailVerified;
+    if (filter === "unverified") return !user.phoneVerified && !user.emailVerified;
+    return true;
+  });
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="text-2xl font-semibold" data-testid="text-users-title">Users</h2>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h2 className="text-2xl font-semibold flex items-center gap-2" data-testid="text-users-title">
+            <Users className="h-6 w-6" />
+            App Users
+          </h2>
+          <p className="text-sm text-muted-foreground mt-1">Manage users who signed up through the mobile app</p>
+        </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button data-testid="button-create-user">
@@ -170,6 +195,34 @@ export default function AdminUsers() {
         </Dialog>
       </div>
 
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <p className="text-sm text-muted-foreground" data-testid="text-users-count">
+          Showing {filteredUsers?.length ?? 0} of {users?.length ?? 0} users
+        </p>
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="relative w-64">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search by name, email, phone..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8"
+              data-testid="input-search-users"
+            />
+          </div>
+          <Select value={filter} onValueChange={setFilter}>
+            <SelectTrigger className="w-[140px]" data-testid="select-filter-users">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Users</SelectItem>
+              <SelectItem value="verified">Verified</SelectItem>
+              <SelectItem value="unverified">Unverified</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -178,80 +231,90 @@ export default function AdminUsers() {
         </div>
       ) : (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">All Users ({users?.length ?? 0})</CardTitle>
-          </CardHeader>
           <CardContent className="p-0">
-            <div className="divide-y">
-              {users?.length === 0 && (
-                <div className="p-6 text-center text-muted-foreground" data-testid="text-no-users">
-                  No users found
-                </div>
-              )}
-              {users?.map((user) => (
-                <div
-                  key={user.id}
-                  className="flex items-center justify-between gap-3 p-4 flex-wrap"
-                  data-testid={`row-user-${user.id}`}
-                >
-                  <div className="flex flex-col gap-1 min-w-0">
-                    <span className="font-medium" data-testid={`text-user-name-${user.id}`}>
-                      {user.fullName}
-                    </span>
-                    <div className="flex items-center gap-3 flex-wrap text-sm text-muted-foreground">
-                      {user.phone && (
-                        <span data-testid={`text-user-phone-${user.id}`}>{user.phone}</span>
-                      )}
-                      {user.email && (
-                        <span data-testid={`text-user-email-${user.id}`}>{user.email}</span>
-                      )}
-                      {user.createdAt && (
-                        <span data-testid={`text-user-created-${user.id}`}>
-                          {new Date(user.createdAt).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Badge
-                      variant={user.phoneVerified || user.emailVerified ? "default" : "secondary"}
-                      data-testid={`badge-user-verified-${user.id}`}
+            <div className="overflow-x-auto">
+              <table className="w-full" data-testid="table-users">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">User</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Contact</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Joined</th>
+                    <th className="text-left p-4 text-sm font-medium text-muted-foreground">Status</th>
+                    <th className="text-right p-4 text-sm font-medium text-muted-foreground">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUsers?.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="p-6 text-center text-muted-foreground" data-testid="text-no-users">
+                        No users found
+                      </td>
+                    </tr>
+                  )}
+                  {filteredUsers?.map((user) => (
+                    <tr
+                      key={user.id}
+                      className="border-b last:border-b-0 hover-elevate"
+                      data-testid={`row-user-${user.id}`}
                     >
-                      {user.phoneVerified || user.emailVerified ? "Verified" : "Unverified"}
-                    </Badge>
-                    {deleteConfirmId === user.id ? (
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => deleteMutation.mutate(user.id)}
-                          disabled={deleteMutation.isPending}
-                          data-testid={`button-confirm-delete-${user.id}`}
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar className="h-9 w-9">
+                            <AvatarFallback className="text-xs bg-muted">
+                              {getInitials(user.fullName || "?")}
+                            </AvatarFallback>
+                          </Avatar>
+                          <span className="font-medium" data-testid={`text-user-name-${user.id}`}>
+                            {user.fullName}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex flex-col gap-1 text-sm">
+                          {user.email && (
+                            <div className="flex items-center gap-1.5 text-muted-foreground" data-testid={`text-user-email-${user.id}`}>
+                              <Mail className="h-3.5 w-3.5" />
+                              <span>{user.email}</span>
+                              {user.emailVerified && <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />}
+                            </div>
+                          )}
+                          {user.phone && (
+                            <div className="flex items-center gap-1.5 text-muted-foreground" data-testid={`text-user-phone-${user.id}`}>
+                              <Phone className="h-3.5 w-3.5" />
+                              <span>{user.phone}</span>
+                              {user.phoneVerified && <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />}
+                            </div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="p-4">
+                        <span className="text-sm text-muted-foreground" data-testid={`text-user-created-${user.id}`}>
+                          {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "N/A"}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <Badge
+                          variant={user.phoneVerified || user.emailVerified ? "default" : "secondary"}
+                          data-testid={`badge-user-verified-${user.id}`}
                         >
-                          Confirm
-                        </Button>
+                          {user.phoneVerified || user.emailVerified ? "Verified" : "Unverified"}
+                        </Badge>
+                      </td>
+                      <td className="p-4 text-right">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => setDeleteConfirmId(null)}
-                          data-testid={`button-cancel-delete-${user.id}`}
+                          onClick={() => setLocation(`/admin/users/${user.id}`)}
+                          data-testid={`button-view-user-${user.id}`}
                         >
-                          Cancel
+                          <Eye className="h-4 w-4 mr-1" />
+                          View
                         </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleteConfirmId(user.id)}
-                        data-testid={`button-delete-user-${user.id}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </CardContent>
         </Card>
