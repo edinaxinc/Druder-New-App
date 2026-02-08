@@ -3,11 +3,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface Client {
-  id: number;
+  id: string;
   name: string;
   color?: string;
   phone?: string;
-  userId?: number;
+  ownerId?: string;
 }
 
 export default function AdminClients() {
@@ -59,7 +59,7 @@ export default function AdminClients() {
                         <span data-testid={`text-client-phone-${client.id}`}>{client.phone}</span>
                       )}
                       <span data-testid={`text-client-owner-${client.id}`}>
-                        Owner: {client.userId}
+                        Owner: {client.ownerId || "N/A"}
                       </span>
                     </div>
                   </div>

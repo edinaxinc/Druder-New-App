@@ -7,13 +7,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Search } from "lucide-react";
 
 interface RouteItem {
-  id: number;
+  id: string;
   pickupTime?: string;
   fromAddress?: string;
   toAddress?: string;
   clientNames?: string[];
   driverName?: string;
-  userId?: number;
+  ownerId?: string;
   isCompleted?: boolean;
   isDisabled?: boolean;
   scheduledDate?: string;
@@ -100,7 +100,7 @@ export default function AdminRoutes() {
                       {getStatusBadge(route)}
                     </div>
                     <span className="text-sm text-muted-foreground" data-testid={`text-route-owner-${route.id}`}>
-                      Owner: {route.userId}
+                      Owner: {route.ownerId || "N/A"}
                     </span>
                   </div>
                   <div className="text-sm space-y-1">

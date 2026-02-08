@@ -37,18 +37,19 @@ const createUserSchema = z.object({
 type CreateUserData = z.infer<typeof createUserSchema>;
 
 interface User {
-  id: number;
+  id: string;
   fullName: string;
   phone?: string;
   email?: string;
-  verified?: boolean;
+  phoneVerified?: boolean;
+  emailVerified?: boolean;
   createdAt?: string;
 }
 
 export default function AdminUsers() {
   const { toast } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   const { data: users, isLoading } = useQuery<User[]>({
     queryKey: ["/api/admin/users"],
@@ -80,7 +81,7 @@ export default function AdminUsers() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       await apiRequest("DELETE", `/api/admin/users/${id}`);
     },
     onSuccess: () => {
@@ -213,10 +214,10 @@ export default function AdminUsers() {
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <Badge
-                      variant={user.verified ? "default" : "secondary"}
+                      variant={user.phoneVerified || user.emailVerified ? "default" : "secondary"}
                       data-testid={`badge-user-verified-${user.id}`}
                     >
-                      {user.verified ? "Verified" : "Unverified"}
+                      {user.phoneVerified || user.emailVerified ? "Verified" : "Unverified"}
                     </Badge>
                     {deleteConfirmId === user.id ? (
                       <div className="flex items-center gap-1">

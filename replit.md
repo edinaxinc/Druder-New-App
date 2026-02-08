@@ -39,6 +39,15 @@ Preferred communication style: Simple, everyday language.
 - One-time routes are automatically deleted upon completion after weekly reset
 - Today's routes are displayed prominently; other days shown in collapsible accordions
 
+### Admin Panel
+- **Location**: `/admin` route with dedicated sidebar layout
+- **Pages**: Dashboard (stats), Users (CRUD), Routes, Clients, Drivers (cross-user views), API Reference
+- **API Endpoints**: Under `/api/admin/*` prefix, all require authentication via userId cookie
+- **Authorization**: Currently open to any authenticated user (no admin-role restriction yet)
+- **Key Files**: `client/src/pages/admin/` directory, admin endpoints in `server/routes.ts`
+- **Design**: Uses Shadcn sidebar for navigation, Card-based data display, consistent with main app theming
+- **Car illustration asset**: `attached_assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png` (dark car with headlights) for route cards
+
 ## External Dependencies
 
 ### Database
