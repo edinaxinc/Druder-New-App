@@ -2,7 +2,7 @@ import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime } from "@/lib/utils";
 import { Clock, Repeat, Check, X, RotateCcw } from "lucide-react";
-import carImage from "@assets/car-illustration.png";
+import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 function extractCityFromAddress(address: string | null | undefined, addressName: string | null | undefined): string {
   if (addressName && addressName.trim()) {
