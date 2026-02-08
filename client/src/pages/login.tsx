@@ -377,16 +377,17 @@ export default function Login() {
   return (
     <>
       {step === "welcome" && (
-        <div className="min-h-screen relative flex flex-col" data-testid="welcome-screen">
+        <div className="h-screen relative flex flex-col overflow-hidden" data-testid="welcome-screen">
           <div
             className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-110"
             style={{ backgroundImage: `url(${appScreenshot})`, filter: "blur(6px)" }}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
 
-          <div className="relative flex-1" />
+          <div className="relative flex-1 min-h-0" />
 
-          <div className="relative bg-background rounded-t-3xl px-6 pt-8 pb-6 space-y-5" data-testid="welcome-bottom-sheet">
+          <div className="relative bg-background rounded-t-3xl shrink-0 max-h-[75vh] flex flex-col" data-testid="welcome-bottom-sheet">
+            <div className="overflow-y-auto px-6 pt-8 pb-6 space-y-5">
             <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
 
             <div className="text-center space-y-1">
@@ -420,7 +421,7 @@ export default function Login() {
 
               <div className="flex flex-wrap gap-3">
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => { setError(""); setStep("phone"); }}
                   disabled={isLoading}
                   size="lg"
@@ -431,7 +432,7 @@ export default function Login() {
                   Phone
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="secondary"
                   onClick={() => { setError(""); setStep("email"); }}
                   disabled={isLoading}
                   size="lg"
@@ -447,6 +448,7 @@ export default function Login() {
             <p className="text-xs text-muted-foreground text-center" data-testid="text-terms">
               By continuing, you agree to our Terms of Service and Privacy Policy
             </p>
+            </div>
           </div>
         </div>
       )}
