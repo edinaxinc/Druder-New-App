@@ -3,11 +3,11 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface Driver {
-  id: number;
+  id: string;
   name: string;
   phone?: string;
-  linkedUserId?: number;
-  userId?: number;
+  userId?: string;
+  ownerId?: string;
 }
 
 export default function AdminDrivers() {
@@ -51,13 +51,13 @@ export default function AdminDrivers() {
                       {driver.phone && (
                         <span data-testid={`text-driver-phone-${driver.id}`}>{driver.phone}</span>
                       )}
-                      {driver.linkedUserId !== undefined && (
+                      {driver.userId && (
                         <span data-testid={`text-driver-linked-${driver.id}`}>
-                          Linked User: {driver.linkedUserId}
+                          Linked User: {driver.userId}
                         </span>
                       )}
                       <span data-testid={`text-driver-owner-${driver.id}`}>
-                        Owner: {driver.userId}
+                        Owner: {driver.ownerId || "N/A"}
                       </span>
                     </div>
                   </div>

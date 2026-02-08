@@ -64,12 +64,12 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/history" component={() => <ProtectedRoute component={History} />} />
       <Route path="/login" component={Login} />
-      <Route path="/admin" component={() => <AdminPage component={AdminDashboard} />} />
-      <Route path="/admin/users" component={() => <AdminPage component={AdminUsers} />} />
-      <Route path="/admin/routes" component={() => <AdminPage component={AdminRoutes} />} />
-      <Route path="/admin/clients" component={() => <AdminPage component={AdminClients} />} />
-      <Route path="/admin/drivers" component={() => <AdminPage component={AdminDrivers} />} />
-      <Route path="/admin/api" component={() => <AdminPage component={AdminApiReference} />} />
+      <Route path="/admin" component={() => <ProtectedRoute component={() => <AdminPage component={AdminDashboard} />} />} />
+      <Route path="/admin/users" component={() => <ProtectedRoute component={() => <AdminPage component={AdminUsers} />} />} />
+      <Route path="/admin/routes" component={() => <ProtectedRoute component={() => <AdminPage component={AdminRoutes} />} />} />
+      <Route path="/admin/clients" component={() => <ProtectedRoute component={() => <AdminPage component={AdminClients} />} />} />
+      <Route path="/admin/drivers" component={() => <ProtectedRoute component={() => <AdminPage component={AdminDrivers} />} />} />
+      <Route path="/admin/api" component={() => <ProtectedRoute component={() => <AdminPage component={AdminApiReference} />} />} />
       <Route component={NotFound} />
     </Switch>
   );
