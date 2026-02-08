@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, routes, clients, drivers, appUsers } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, routes, clients, drivers, appUsers, addresses, rideHistory } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
 
 export async function registerRoutes(
@@ -848,11 +848,15 @@ export async function registerRoutes(
       const [userRoutes] = await db.select({ count: sql<number>`count(*)` }).from(routes).where(eq(routes.ownerId, req.params.id));
       const [userClients] = await db.select({ count: sql<number>`count(*)` }).from(clients).where(eq(clients.ownerId, req.params.id));
       const [userDrivers] = await db.select({ count: sql<number>`count(*)` }).from(drivers).where(eq(drivers.ownerId, req.params.id));
+      const [userAddresses] = await db.select({ count: sql<number>`count(*)` }).from(addresses).where(eq(addresses.ownerId, req.params.id));
+      const [userHistory] = await db.select({ count: sql<number>`count(*)` }).from(rideHistory).where(eq(rideHistory.ownerId, req.params.id));
       res.json({
         ...user,
         routesCount: Number(userRoutes.count),
         clientsCount: Number(userClients.count),
         driversCount: Number(userDrivers.count),
+        addressesCount: Number(userAddresses.count),
+        tripsCount: Number(userHistory.count),
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch user details" });
@@ -895,6 +899,32 @@ export async function registerRoutes(
       res.json(allDrivers);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch all drivers" });
+    }
+  });
+
+  app.get("/api/admin/addresses", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const allAddresses = await db.select().from(addresses);
+      res.json(allAddresses);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch all addresses" });
+    }
+  });
+
+  app.get("/api/admin/ride-history", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const allHistory = await db.select().from(rideHistory).orderBy(desc(rideHistory.completedAt));
+      res.json(allHistory);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch all ride history" });
     }
   });
 
@@ -970,6 +1000,8 @@ export async function registerRoutes(
         { category: "Admin", method: "GET", path: "/api/admin/routes", description: "Get all routes across all users (admin)" },
         { category: "Admin", method: "GET", path: "/api/admin/clients", description: "Get all clients across all users (admin)" },
         { category: "Admin", method: "GET", path: "/api/admin/drivers", description: "Get all drivers across all users (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/addresses", description: "Get all addresses across all users (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/ride-history", description: "Get all ride history across all users (admin)" },
         { category: "Admin", method: "GET", path: "/api/admin/endpoints", description: "List all API endpoints" },
       ]);
     } catch (error) {
