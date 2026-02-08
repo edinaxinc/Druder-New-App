@@ -55,9 +55,9 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
       >
         <div className="flex justify-center px-4">
           <nav
-            className="w-full max-w-md bg-background/80 backdrop-blur-2xl rounded-[28px] border border-border/30 shadow-xl"
+            className="w-full max-w-md bg-background/95 backdrop-blur-2xl rounded-[28px] border border-border/40"
             style={{
-              boxShadow: "0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08)"
+              boxShadow: "0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04)"
             }}
             data-testid="bottom-navbar"
           >
@@ -133,14 +133,11 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                     onPointerUp={() => setPressedIndex(null)}
                     onPointerLeave={() => setPressedIndex(null)}
                     className={cn(
-                      "relative flex items-center justify-center w-[64px] h-[64px] rounded-full bg-primary text-primary-foreground shadow-lg transition-all duration-200",
+                      "relative flex items-center justify-center w-[64px] h-[64px] rounded-full bg-primary text-primary-foreground shadow-sm transition-all duration-200",
                       pressedIndex === 99 ? "scale-95" : "scale-100"
                     )}
                     style={{
-                      boxShadow: `
-                        0 4px 14px -2px hsl(var(--primary) / 0.5),
-                        0 2px 6px -1px hsl(var(--primary) / 0.3)
-                      `
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)"
                     }}
                     data-testid="button-add-route"
                     aria-label="Add new route"
