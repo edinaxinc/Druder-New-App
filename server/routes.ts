@@ -1,7 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema } from "@shared/schema";
+import { db } from "./db";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, routes, clients, drivers, appUsers } from "@shared/schema";
+import { desc, sql, eq } from "drizzle-orm";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -755,6 +757,223 @@ export async function registerRoutes(
       res.json({ success: true });
     } catch (error) {
       res.status(500).json({ error: "Failed to seed test users" });
+    }
+  });
+
+  // ========== ADMIN ENDPOINTS ==========
+
+  app.get("/api/admin/stats", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const [usersCount] = await db.select({ count: sql<number>`count(*)` }).from(appUsers);
+      const [routesCount] = await db.select({ count: sql<number>`count(*)` }).from(routes);
+      const [clientsCount] = await db.select({ count: sql<number>`count(*)` }).from(clients);
+      const [driversCount] = await db.select({ count: sql<number>`count(*)` }).from(drivers);
+      const [activeRoutesCount] = await db.select({ count: sql<number>`count(*)` }).from(routes).where(sql`is_completed = false AND is_disabled = false`);
+      const [completedRoutesCount] = await db.select({ count: sql<number>`count(*)` }).from(routes).where(sql`is_completed = true`);
+
+      res.json({
+        totalUsers: Number(usersCount.count),
+        totalRoutes: Number(routesCount.count),
+        totalClients: Number(clientsCount.count),
+        totalDrivers: Number(driversCount.count),
+        activeRoutes: Number(activeRoutesCount.count),
+        completedRoutes: Number(completedRoutesCount.count),
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch admin stats" });
+    }
+  });
+
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const users = await storage.getAllAppUsers();
+      res.json(users);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  app.post("/api/admin/users", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const parsed = insertAppUserSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const user = await storage.createAppUser(parsed.data);
+      res.status(201).json(user);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create user" });
+    }
+  });
+
+  app.delete("/api/admin/users/:id", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const deleted = await storage.deleteAppUser(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete user" });
+    }
+  });
+
+  app.get("/api/admin/users/:id", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const user = await storage.getAppUser(req.params.id);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      const [userRoutes] = await db.select({ count: sql<number>`count(*)` }).from(routes).where(eq(routes.ownerId, req.params.id));
+      const [userClients] = await db.select({ count: sql<number>`count(*)` }).from(clients).where(eq(clients.ownerId, req.params.id));
+      const [userDrivers] = await db.select({ count: sql<number>`count(*)` }).from(drivers).where(eq(drivers.ownerId, req.params.id));
+      res.json({
+        ...user,
+        routesCount: Number(userRoutes.count),
+        clientsCount: Number(userClients.count),
+        driversCount: Number(userDrivers.count),
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user details" });
+    }
+  });
+
+  app.get("/api/admin/routes", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const allRoutes = await db.select().from(routes).orderBy(desc(routes.scheduledDate));
+      res.json(allRoutes);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch all routes" });
+    }
+  });
+
+  app.get("/api/admin/clients", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const allClients = await db.select().from(clients);
+      res.json(allClients);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch all clients" });
+    }
+  });
+
+  app.get("/api/admin/drivers", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const allDrivers = await db.select().from(drivers);
+      res.json(allDrivers);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch all drivers" });
+    }
+  });
+
+  app.get("/api/admin/endpoints", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      res.json([
+        { category: "Auth", method: "POST", path: "/api/auth/check-user", description: "Check if user exists by phone or email" },
+        { category: "Auth", method: "POST", path: "/api/auth/login", description: "Login and create session" },
+        { category: "Auth", method: "POST", path: "/api/auth/logout", description: "Logout and clear session" },
+        { category: "Auth", method: "GET", path: "/api/auth/me", description: "Get current session user" },
+        { category: "Auth", method: "POST", path: "/api/auth/seed-test-users", description: "Seed test users" },
+        { category: "Auth", method: "GET", path: "/api/users/lookup-by-phone", description: "Lookup user by phone number" },
+
+        { category: "Clients", method: "GET", path: "/api/clients", description: "Get all clients for current user" },
+        { category: "Clients", method: "POST", path: "/api/clients", description: "Create a new client" },
+        { category: "Clients", method: "PUT", path: "/api/clients/:id", description: "Update a client" },
+        { category: "Clients", method: "DELETE", path: "/api/clients/:id", description: "Delete a client" },
+
+        { category: "Drivers", method: "GET", path: "/api/drivers", description: "Get all drivers for current user" },
+        { category: "Drivers", method: "POST", path: "/api/drivers", description: "Create a new driver" },
+        { category: "Drivers", method: "PUT", path: "/api/drivers/:id", description: "Update a driver" },
+        { category: "Drivers", method: "DELETE", path: "/api/drivers/:id", description: "Delete a driver" },
+        { category: "Drivers", method: "GET", path: "/api/drivers/by-user/:userId", description: "Get driver by user ID" },
+
+        { category: "Routes", method: "GET", path: "/api/routes", description: "Get all routes for current user" },
+        { category: "Routes", method: "GET", path: "/api/routes/:id", description: "Get a specific route" },
+        { category: "Routes", method: "POST", path: "/api/routes", description: "Create a new route" },
+        { category: "Routes", method: "PUT", path: "/api/routes/:id", description: "Update a route" },
+        { category: "Routes", method: "DELETE", path: "/api/routes/:id", description: "Delete a route" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/toggle-complete", description: "Toggle route completion" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/toggle-disable", description: "Toggle route disabled state" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/start-timer", description: "Start route timer" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/stop-timer", description: "Stop route timer" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/start-driving", description: "Start driving state" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/arrived", description: "Mark arrived at location" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/resume-driving", description: "Resume driving from waiting" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/complete-route", description: "Complete the route" },
+        { category: "Routes", method: "PATCH", path: "/api/routes/:id/assignment-status", description: "Update route assignment status" },
+
+        { category: "Pricing", method: "GET", path: "/api/pricing", description: "Get pricing settings" },
+        { category: "Pricing", method: "PUT", path: "/api/pricing", description: "Update pricing settings" },
+
+        { category: "History", method: "GET", path: "/api/ride-history", description: "Get ride history" },
+        { category: "History", method: "GET", path: "/api/ride-history/:id", description: "Get specific ride history" },
+        { category: "History", method: "POST", path: "/api/ride-history", description: "Create ride history entry" },
+        { category: "History", method: "PUT", path: "/api/ride-history/:id", description: "Update ride history entry" },
+        { category: "History", method: "DELETE", path: "/api/ride-history/:id", description: "Delete ride history entry" },
+
+        { category: "Addresses", method: "GET", path: "/api/addresses", description: "Get all saved addresses" },
+        { category: "Addresses", method: "POST", path: "/api/addresses", description: "Create a saved address" },
+        { category: "Addresses", method: "PUT", path: "/api/addresses/:id", description: "Update a saved address" },
+        { category: "Addresses", method: "DELETE", path: "/api/addresses/:id", description: "Delete a saved address" },
+
+        { category: "Profile", method: "GET", path: "/api/profile", description: "Get user profile" },
+        { category: "Profile", method: "PUT", path: "/api/profile", description: "Update user profile" },
+        { category: "Profile", method: "GET", path: "/api/invoice-branding", description: "Get invoice branding settings" },
+        { category: "Profile", method: "PUT", path: "/api/invoice-branding", description: "Update invoice branding settings" },
+        { category: "Profile", method: "GET", path: "/api/app-users", description: "Get all app users" },
+        { category: "Profile", method: "GET", path: "/api/app-users/:id", description: "Get specific app user" },
+        { category: "Profile", method: "POST", path: "/api/app-users", description: "Create app user" },
+        { category: "Profile", method: "DELETE", path: "/api/app-users/:id", description: "Delete app user" },
+        { category: "Profile", method: "DELETE", path: "/api/reset-all", description: "Reset all user data" },
+
+        { category: "Admin", method: "GET", path: "/api/admin/stats", description: "System overview stats (totals, active, completed)" },
+        { category: "Admin", method: "GET", path: "/api/admin/users", description: "Get all app users (admin)" },
+        { category: "Admin", method: "POST", path: "/api/admin/users", description: "Create a new user (admin)" },
+        { category: "Admin", method: "DELETE", path: "/api/admin/users/:id", description: "Delete a user (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/users/:id", description: "Get user details with counts (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/routes", description: "Get all routes across all users (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/clients", description: "Get all clients across all users (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/drivers", description: "Get all drivers across all users (admin)" },
+        { category: "Admin", method: "GET", path: "/api/admin/endpoints", description: "List all API endpoints" },
+      ]);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch endpoints" });
     }
   });
 
