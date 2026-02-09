@@ -80,8 +80,10 @@ export default function SettingsPage() {
   const [driverSearchResults, setDriverSearchResults] = useState<{ id: string; fullName: string; phone: string }[]>([]);
   const [isSearchingDrivers, setIsSearchingDrivers] = useState(false);
 
+  const [clientSearchQuery, setClientSearchQuery] = useState("");
+
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
-  const [swipingDriverId, setSwipingDriverId] = useState<string | null>(null);
+  const [swipingItemId, setSwipingItemId] = useState<string | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number; isHorizontal: boolean | null; didSwipe: boolean }>({ x: 0, y: 0, isHorizontal: null, didSwipe: false });
 
   // Debounced phone lookup for driver linking
@@ -125,13 +127,13 @@ export default function SettingsPage() {
     return () => clearTimeout(timeout);
   }, [driverSearchQuery]);
 
-  const handleDriverSwipeStart = useCallback((e: React.TouchEvent, driverId: string) => {
+  const handleSwipeStart = useCallback((e: React.TouchEvent, itemId: string) => {
     const touch = e.touches[0];
     swipeStartRef.current = { x: touch.clientX, y: touch.clientY, isHorizontal: null, didSwipe: false };
-    setSwipingDriverId(driverId);
+    setSwipingItemId(itemId);
   }, []);
 
-  const handleDriverSwipeMove = useCallback((e: React.TouchEvent, driverId: string) => {
+  const handleSwipeMove = useCallback((e: React.TouchEvent, itemId: string) => {
     const touch = e.touches[0];
     const deltaX = touch.clientX - swipeStartRef.current.x;
     const deltaY = touch.clientY - swipeStartRef.current.y;
@@ -148,7 +150,7 @@ export default function SettingsPage() {
     swipeStartRef.current.didSwipe = true;
     const resisted = deltaX * 0.6;
     if (resisted < 0) {
-      setSwipeOffsets((prev) => ({ ...prev, [driverId]: resisted }));
+      setSwipeOffsets((prev) => ({ ...prev, [itemId]: resisted }));
     }
   }, []);
 
@@ -158,7 +160,17 @@ export default function SettingsPage() {
       setDriverToDelete(driver);
     }
     setSwipeOffsets((prev) => ({ ...prev, [driver.id]: 0 }));
-    setSwipingDriverId(null);
+    setSwipingItemId(null);
+    swipeStartRef.current = { x: 0, y: 0, isHorizontal: null, didSwipe: false };
+  }, [swipeOffsets]);
+
+  const handleClientSwipeEnd = useCallback((client: Client) => {
+    const offset = swipeOffsets[client.id] || 0;
+    if (offset < -100) {
+      setClientToDelete(client);
+    }
+    setSwipeOffsets((prev) => ({ ...prev, [client.id]: 0 }));
+    setSwipingItemId(null);
     swipeStartRef.current = { x: 0, y: 0, isHorizontal: null, didSwipe: false };
   }, [swipeOffsets]);
 
@@ -221,7 +233,10 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!clientsSheetOpen) {
-      const timer = setTimeout(() => setClientsView("list"), 300);
+      const timer = setTimeout(() => {
+        setClientsView("list");
+        setClientSearchQuery("");
+      }, 300);
       return () => clearTimeout(timer);
     }
   }, [clientsSheetOpen]);
@@ -852,44 +867,114 @@ export default function SettingsPage() {
               aria-hidden={clientsView !== "list"}
               {...(clientsView !== "list" ? { inert: "" } : {})}
             >
-              <SheetHeader className="pb-4 shrink-0">
+              <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Clients</SheetTitle>
-                <div className="flex items-center justify-between gap-4">
-                  <SheetDescription className="text-left flex-1">Add and manage clients for your routes</SheetDescription>
-                  <Button onClick={openAddClient} size="sm" className="shrink-0" data-testid="button-add-client">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
-                  </Button>
-                </div>
+                <SheetDescription className="text-left">Add and manage clients for your routes</SheetDescription>
               </SheetHeader>
+              <div className="pb-3 shrink-0">
+                <div className="relative">
+                  <ActionInput
+                    value={clientSearchQuery}
+                    onChange={(e) => setClientSearchQuery(e.target.value)}
+                    placeholder="Search your clients..."
+                    data-testid="input-search-clients"
+                  />
+                  {clientSearchQuery && (
+                    <button
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-muted flex items-center justify-center"
+                      onClick={() => setClientSearchQuery("")}
+                      data-testid="button-clear-client-search"
+                    >
+                      <X className="h-3 w-3 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {clients.length === 0 ? (
                   <div className="text-center py-12">
                     <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No clients added yet</p>
-                    <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+                    <p className="text-sm text-muted-foreground/70">Tap the button below to get started</p>
                   </div>
                 ) : (
-                  clients.map((client) => (
-                    <Card key={client.id} className="p-4 flex items-center justify-between gap-3" data-testid={`card-client-${client.id}`}>
-                      <div className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onClick={() => openEditClient(client)}>
-                        <div 
-                          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold shrink-0"
-                          style={{ backgroundColor: client.color }}
-                        >
-                          {client.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium truncate">{client.name}</p>
-                          {client.phone && (
-                            <p className="text-sm text-muted-foreground truncate">{client.phone}</p>
-                          )}
-                        </div>
-                        <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                  (() => {
+                    const filtered = clientSearchQuery.trim()
+                      ? clients.filter((c) => c.name.toLowerCase().includes(clientSearchQuery.toLowerCase()) || (c.phone && c.phone.includes(clientSearchQuery)))
+                      : clients;
+                    return filtered.length === 0 ? (
+                      <div className="text-center py-8">
+                        <p className="text-muted-foreground">No clients match your search</p>
                       </div>
-                    </Card>
-                  ))
+                    ) : (
+                      filtered.map((client) => {
+                        const offset = swipeOffsets[client.id] || 0;
+                        const progress = Math.min(Math.abs(offset) / 100, 1);
+                        const isSwiping = swipingItemId === client.id;
+                        return (
+                          <div
+                            key={client.id}
+                            className="relative overflow-hidden rounded-[10px]"
+                            style={{ touchAction: "pan-y" }}
+                            onTouchStart={(e) => handleSwipeStart(e, client.id)}
+                            onTouchMove={(e) => handleSwipeMove(e, client.id)}
+                            onTouchEnd={() => handleClientSwipeEnd(client)}
+                            data-testid={`swipeable-client-${client.id}`}
+                          >
+                            {offset < 0 && (
+                              <div
+                                className="absolute inset-0 flex items-center justify-end pr-6 rounded-[10px]"
+                                style={{ backgroundColor: `rgba(239, 68, 68, ${0.15 + progress * 0.25})` }}
+                              >
+                                <div className="flex items-center gap-2" style={{ opacity: 0.4 + progress * 0.6 }}>
+                                  <span className="font-bold text-red-700 dark:text-red-400 text-sm">Delete</span>
+                                  <div className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center">
+                                    <Trash2 className="h-5 w-5 text-white" />
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                            <div
+                              style={{
+                                transform: `translateX(${offset}px)`,
+                                transition: isSwiping ? "none" : "transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                                willChange: isSwiping ? "transform" : "auto",
+                              }}
+                            >
+                              <Card
+                                className="p-4 flex items-center gap-3 cursor-pointer"
+                                onClick={() => {
+                                  if (!swipeStartRef.current.didSwipe) openEditClient(client);
+                                }}
+                                data-testid={`card-client-${client.id}`}
+                              >
+                                <div 
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold shrink-0"
+                                  style={{ backgroundColor: client.color }}
+                                >
+                                  {client.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium truncate">{client.name}</p>
+                                  {client.phone && (
+                                    <p className="text-sm text-muted-foreground truncate">{client.phone}</p>
+                                  )}
+                                </div>
+                                <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                              </Card>
+                            </div>
+                          </div>
+                        );
+                      })
+                    );
+                  })()
                 )}
+              </div>
+              <div className="shrink-0 pt-3 pb-[env(safe-area-inset-bottom,8px)]">
+                <ActionButton variant="dark" onClick={openAddClient} data-testid="button-add-client">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Client
+                </ActionButton>
               </div>
             </div>
 
@@ -1024,13 +1109,7 @@ export default function SettingsPage() {
             >
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
-                <div className="flex items-center justify-between gap-4">
-                  <SheetDescription className="text-left flex-1">Add and manage drivers for your routes</SheetDescription>
-                  <Button onClick={openAddDriver} size="sm" className="shrink-0" data-testid="button-add-driver">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
-                  </Button>
-                </div>
+                <SheetDescription className="text-left">Add and manage drivers for your routes</SheetDescription>
               </SheetHeader>
               <div className="pb-3 shrink-0">
                 <div className="relative">
@@ -1101,14 +1180,14 @@ export default function SettingsPage() {
                   drivers.map((driver) => {
                     const offset = swipeOffsets[driver.id] || 0;
                     const progress = Math.min(Math.abs(offset) / 100, 1);
-                    const isSwiping = swipingDriverId === driver.id;
+                    const isSwiping = swipingItemId === driver.id;
                     return (
                       <div
                         key={driver.id}
                         className="relative overflow-hidden rounded-[10px]"
                         style={{ touchAction: "pan-y" }}
-                        onTouchStart={(e) => handleDriverSwipeStart(e, driver.id)}
-                        onTouchMove={(e) => handleDriverSwipeMove(e, driver.id)}
+                        onTouchStart={(e) => handleSwipeStart(e, driver.id)}
+                        onTouchMove={(e) => handleSwipeMove(e, driver.id)}
                         onTouchEnd={() => handleDriverSwipeEnd(driver)}
                         data-testid={`swipeable-driver-${driver.id}`}
                       >
@@ -1163,6 +1242,12 @@ export default function SettingsPage() {
                     );
                   })
                 )}
+              </div>
+              <div className="shrink-0 pt-3 pb-[env(safe-area-inset-bottom,8px)]">
+                <ActionButton variant="dark" onClick={openAddDriver} data-testid="button-add-driver">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Driver
+                </ActionButton>
               </div>
             </div>
 
@@ -1289,20 +1374,14 @@ export default function SettingsPage() {
             >
               <SheetHeader className="pb-4 shrink-0">
                 <SheetTitle className="pr-8 text-left">Saved Addresses</SheetTitle>
-                <div className="flex items-center justify-between gap-4">
-                  <SheetDescription className="text-left flex-1">Save addresses for quick selection</SheetDescription>
-                  <Button onClick={openAddAddress} size="sm" className="shrink-0" data-testid="button-add-address">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add
-                  </Button>
-                </div>
+                <SheetDescription className="text-left">Save addresses for quick selection</SheetDescription>
               </SheetHeader>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {savedAddresses.length === 0 ? (
                   <div className="text-center py-12">
                     <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No addresses saved yet</p>
-                    <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
+                    <p className="text-sm text-muted-foreground/70">Tap the button below to get started</p>
                   </div>
                 ) : (
                   savedAddresses.map((addr) => (
@@ -1318,6 +1397,12 @@ export default function SettingsPage() {
                     </Card>
                   ))
                 )}
+              </div>
+              <div className="shrink-0 pt-3 pb-[env(safe-area-inset-bottom,8px)]">
+                <ActionButton variant="dark" onClick={openAddAddress} data-testid="button-add-address">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Address
+                </ActionButton>
               </div>
             </div>
 
