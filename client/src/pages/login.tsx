@@ -63,14 +63,14 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
       onClick={() => googleLogin()}
       disabled={disabled || loading}
       size="lg"
-      className="w-full text-base font-medium"
+      className="w-full rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
       data-testid="button-google"
     >
       {loading ? (
         <Loader2 className="h-5 w-5 animate-spin" />
       ) : (
         <>
-          <SiGoogle className="h-4 w-4 mr-2" />
+          <SiGoogle className="h-[18px] w-[18px] mr-2" />
           Continue with Google
         </>
       )}
@@ -400,6 +400,29 @@ export default function Login() {
             </div>
 
             <div className="space-y-3">
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => { setError(""); setStep("phone"); }}
+                  disabled={isLoading}
+                  size="lg"
+                  className="flex-1 rounded-full text-base font-medium bg-white text-[#101828] border-[#e5e7eb] dark:bg-white dark:text-[#101828]"
+                  data-testid="button-enter-phone"
+                >
+                  Phone
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => { setError(""); setStep("email"); }}
+                  disabled={isLoading}
+                  size="lg"
+                  className="flex-1 rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+                  data-testid="button-continue-email"
+                >
+                  Email
+                </Button>
+              </div>
+
               {hasGoogleAuth ? (
                 <GoogleLoginButton
                   onSuccess={handleGoogleSuccess}
@@ -411,38 +434,13 @@ export default function Login() {
                   variant="outline"
                   disabled
                   size="lg"
-                  className="w-full text-base font-medium"
+                  className="w-full rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
                   data-testid="button-google"
                 >
-                  <SiGoogle className="h-4 w-4 mr-2" />
+                  <SiGoogle className="h-[18px] w-[18px] mr-2" />
                   Continue with Google
                 </Button>
               )}
-
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="secondary"
-                  onClick={() => { setError(""); setStep("phone"); }}
-                  disabled={isLoading}
-                  size="lg"
-                  className="flex-1 text-base font-medium"
-                  data-testid="button-enter-phone"
-                >
-                  <Phone className="h-5 w-5 mr-2" />
-                  Phone
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => { setError(""); setStep("email"); }}
-                  disabled={isLoading}
-                  size="lg"
-                  className="flex-1 text-base font-medium"
-                  data-testid="button-continue-email"
-                >
-                  <Mail className="h-5 w-5 mr-2" />
-                  Email
-                </Button>
-              </div>
             </div>
 
             <p className="text-xs text-muted-foreground text-center" data-testid="text-terms">
