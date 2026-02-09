@@ -76,10 +76,9 @@ export function ClientContactCard({
         onClick={handleCopy}
       >
         <div
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-[#000000]"
-          style={{ backgroundColor: bgColor }}
+          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white"
         >
-          <span className="text-white text-sm font-bold">{initials}</span>
+          <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
         </div>
         <div className="flex-1 min-w-0">
           <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
