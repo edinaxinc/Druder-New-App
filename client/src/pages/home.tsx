@@ -836,7 +836,7 @@ export default function Home() {
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "my-routes" 
-                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black" 
                 : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-my-routes"
@@ -846,14 +846,17 @@ export default function Home() {
               "whitespace-nowrap overflow-hidden",
               mainTab === "my-routes" ? "w-auto opacity-100" : "w-0 opacity-0"
             )}>My routes</span>
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{myRoutesCount}</Badge>
+            <Badge variant="secondary" className={cn(
+              "h-5 min-w-5 px-1.5 text-xs shrink-0",
+              mainTab === "my-routes" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
+            )}>{myRoutesCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("assigned")}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "assigned" 
-                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black" 
                 : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-assigned"
@@ -863,14 +866,17 @@ export default function Home() {
               "whitespace-nowrap overflow-hidden",
               mainTab === "assigned" ? "w-auto opacity-100" : "w-0 opacity-0"
             )}>Assigned</span>
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{assignedCount}</Badge>
+            <Badge variant="secondary" className={cn(
+              "h-5 min-w-5 px-1.5 text-xs shrink-0",
+              mainTab === "assigned" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
+            )}>{assignedCount}</Badge>
           </button>
           <button
             onClick={() => setMainTab("incoming")}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "incoming" 
-                ? "flex-[2] bg-primary/10 border border-primary/30 text-primary" 
+                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black" 
                 : "flex-1 text-muted-foreground hover:text-foreground"
             )}
             data-testid="tab-incoming"
@@ -880,7 +886,10 @@ export default function Home() {
               "whitespace-nowrap overflow-hidden",
               mainTab === "incoming" ? "w-auto opacity-100" : "w-0 opacity-0"
             )}>Incoming</span>
-            <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{incomingCount}</Badge>
+            <Badge variant="secondary" className={cn(
+              "h-5 min-w-5 px-1.5 text-xs shrink-0",
+              mainTab === "incoming" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
+            )}>{incomingCount}</Badge>
           </button>
         </div>
         </Card>
@@ -898,7 +907,7 @@ export default function Home() {
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
                 viewMode === "weekly" 
-                  ? "bg-primary/10 border border-primary/30 text-primary" 
+                  ? "bg-black text-white dark:bg-white dark:text-black" 
                   : "text-muted-foreground hover:text-foreground"
               )}
               data-testid="toggle-weekly"
@@ -911,7 +920,7 @@ export default function Home() {
               className={cn(
                 "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
                 viewMode === "calendar" 
-                  ? "bg-primary/10 border border-primary/30 text-primary" 
+                  ? "bg-black text-white dark:bg-white dark:text-black" 
                   : "text-muted-foreground hover:text-foreground"
               )}
               data-testid="toggle-calendar"
