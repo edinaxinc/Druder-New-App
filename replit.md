@@ -18,6 +18,7 @@ Preferred communication style: Simple, everyday language.
 - **Styling**: Tailwind CSS with custom CSS variables for theming
 - **Design System**: Material Design-inspired adaptation with mobile-optimized touch targets (minimum 48px height)
 - **ActionButton Component** (`client/src/components/action-button.tsx`): Reusable button for all primary user-facing actions (auth flow, main app). Variants: dark (black bg, white text), light (white bg, dark text), outline. Props: variant, fullWidth (default true), loading, disabled. Use standard Shadcn Button for small utility actions in settings/admin.
+- **ActionInput Component** (`client/src/components/action-input.tsx`): Reusable input for primary user-facing forms (auth flow, main app). Matches ActionButton dimensions: 55px height, 20px radius. Props: icon (optional ReactNode for left icon), plus all standard HTML input attributes. Use standard Shadcn Input for settings/admin utility forms and specialized inputs (route creation, search bars).
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express

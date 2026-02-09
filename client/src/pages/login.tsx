@@ -3,11 +3,11 @@ import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { useGoogleLogin } from "@react-oauth/google";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OtpInput } from "@/components/otp-input";
 import { SuccessModal } from "@/components/success-modal";
 import { ActionButton } from "@/components/action-button";
+import { ActionInput } from "@/components/action-input";
 import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -476,20 +476,17 @@ export default function Login() {
                   <Label htmlFor="phone-entry" className="text-sm font-medium">
                     Phone number
                   </Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="phone-entry"
-                      type="tel"
-                      placeholder="(555) 123-4567"
-                      value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handlePhoneSubmit()}
-                      className="pl-10"
-                      autoFocus
-                      data-testid="input-phone"
-                    />
-                  </div>
+                  <ActionInput
+                    id="phone-entry"
+                    type="tel"
+                    placeholder="(555) 123-4567"
+                    value={phoneNumber}
+                    onChange={(e) => setPhoneNumber(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handlePhoneSubmit()}
+                    icon={<Phone className="h-5 w-5" />}
+                    autoFocus
+                    data-testid="input-phone"
+                  />
                 </div>
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
@@ -546,20 +543,17 @@ export default function Login() {
                   <Label htmlFor="email" className="text-sm font-medium">
                     Email address
                   </Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="email"
-                      type="email"
-                      placeholder="you@example.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      onKeyDown={(e) => e.key === "Enter" && handleEmailSubmit()}
-                      className="pl-10"
-                      autoFocus
-                      data-testid="input-email"
-                    />
-                  </div>
+                  <ActionInput
+                    id="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleEmailSubmit()}
+                    icon={<Mail className="h-5 w-5" />}
+                    autoFocus
+                    data-testid="input-email"
+                  />
                 </div>
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
@@ -737,7 +731,7 @@ export default function Login() {
                   <Label htmlFor="name" className="text-sm font-medium">
                     Full name
                   </Label>
-                  <Input
+                  <ActionInput
                     id="name"
                     type="text"
                     placeholder="John Doe"
@@ -790,39 +784,31 @@ export default function Login() {
                   <Label htmlFor="alt-contact" className="text-sm font-medium">
                     {needsPhone ? "Phone number" : "Email address"}
                   </Label>
-                  <div className="relative">
-                    {needsPhone ? (
-                      <>
-                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="alt-contact"
-                          type="tel"
-                          placeholder="(555) 123-4567"
-                          value={phoneNumber}
-                          onChange={(e) => setPhoneNumber(e.target.value)}
-                          onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
-                          className="pl-10"
-                          autoFocus
-                          data-testid="input-alt-contact"
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="alt-contact"
-                          type="email"
-                          placeholder="you@example.com"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
-                          className="pl-10"
-                          autoFocus
-                          data-testid="input-alt-contact"
-                        />
-                      </>
-                    )}
-                  </div>
+                  {needsPhone ? (
+                    <ActionInput
+                      id="alt-contact"
+                      type="tel"
+                      placeholder="(555) 123-4567"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
+                      icon={<Phone className="h-5 w-5" />}
+                      autoFocus
+                      data-testid="input-alt-contact"
+                    />
+                  ) : (
+                    <ActionInput
+                      id="alt-contact"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAltContactSubmit()}
+                      icon={<Mail className="h-5 w-5" />}
+                      autoFocus
+                      data-testid="input-alt-contact"
+                    />
+                  )}
                 </div>
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
