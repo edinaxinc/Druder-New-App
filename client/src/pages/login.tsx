@@ -10,7 +10,8 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/contexts/auth-context";
 import appScreenshot from "@assets/Screenshot_2026-02-08_at_6.18.32_PM_1770592723219.png";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
@@ -75,6 +76,7 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
 
 export default function Login() {
   const [, setLocation] = useLocation();
+  const { login: authLogin } = useAuth();
 
   const [step, setStep] = useState<LoginStep>("welcome");
   const [isLoading, setIsLoading] = useState(false);
@@ -102,15 +104,6 @@ export default function Login() {
     },
   });
 
-  const loginMutation = useMutation({
-    mutationFn: async (data: { userId: string }) => {
-      const res = await apiRequest("POST", "/api/auth/login", data);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
-    },
-  });
 
   const handlePhoneSubmit = async () => {
     if (!phoneNumber.trim()) {
@@ -148,7 +141,7 @@ export default function Login() {
         } else {
           const result = await checkUserMutation.mutateAsync({ type: "phone", value: phoneNumber });
           if (result.userId) {
-            await loginMutation.mutateAsync({ userId: result.userId });
+            await authLogin(result.userId);
             setSuccessMessage("Welcome back! You're all set.");
             setStep("success");
           }
@@ -160,7 +153,7 @@ export default function Login() {
         setOtp("");
       }
     },
-    [isNewUser, phoneNumber, checkUserMutation, loginMutation]
+    [isNewUser, phoneNumber, checkUserMutation, authLogin]
   );
 
   const handlePhoneOtpSubmit = async () => {
@@ -207,7 +200,7 @@ export default function Login() {
         } else {
           const result = await checkUserMutation.mutateAsync({ type: "email", value: email });
           if (result.userId) {
-            await loginMutation.mutateAsync({ userId: result.userId });
+            await authLogin(result.userId);
             setSuccessMessage("Welcome back! You're all set.");
             setStep("success");
           }
@@ -219,7 +212,7 @@ export default function Login() {
         setOtp("");
       }
     },
-    [isNewUser, email, checkUserMutation, loginMutation]
+    [isNewUser, email, checkUserMutation, authLogin]
   );
 
   const handleEmailOtpSubmit = async () => {
@@ -272,7 +265,7 @@ export default function Login() {
         };
 
         const newUser = await createUserMutation.mutateAsync(userData);
-        await loginMutation.mutateAsync({ userId: newUser.id });
+        await authLogin(newUser.id);
         setSuccessMessage("Your account is ready. Let's get started!");
         setStep("success");
       } catch {
@@ -281,7 +274,7 @@ export default function Login() {
         setIsLoading(false);
       }
     },
-    [phoneNumber, email, fullName, createUserMutation, loginMutation]
+    [phoneNumber, email, fullName, createUserMutation, authLogin]
   );
 
   const handleAltOtpSubmit = async () => {
@@ -301,7 +294,7 @@ export default function Login() {
       });
 
       if (checkResult.exists && checkResult.userId) {
-        await loginMutation.mutateAsync({ userId: checkResult.userId });
+        await authLogin(checkResult.userId);
         setSuccessMessage("Welcome back! You're all set.");
         setStep("success");
       } else {
