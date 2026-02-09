@@ -5,8 +5,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
 import { Route, Driver } from "@shared/schema";
+
 import { UserMinus, Users, Pencil } from "lucide-react";
 import { RouteCard } from "./route-card";
 import { Separator } from "@/components/ui/separator";
@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { ActionButton } from "@/components/action-button";
 
 interface AssignedRouteSheetProps {
   route: Route | null;
@@ -104,9 +105,11 @@ export function AssignedRouteSheet({
                   ))}
                 </SelectContent>
               </Select>
-              <div className="flex gap-2">
-                <Button
+              <div className="flex gap-3">
+                <ActionButton
                   variant="outline"
+                  size="compact"
+                  fullWidth={false}
                   className="flex-1"
                   onClick={() => {
                     setShowReassign(false);
@@ -115,23 +118,26 @@ export function AssignedRouteSheet({
                   data-testid="button-cancel-reassign"
                 >
                   Cancel
-                </Button>
-                <Button
+                </ActionButton>
+                <ActionButton
+                  variant="dark"
+                  size="compact"
+                  fullWidth={false}
                   className="flex-1"
                   disabled={!selectedDriverId}
                   onClick={handleReassign}
                   data-testid="button-confirm-reassign"
                 >
                   Confirm Reassign
-                </Button>
+                </ActionButton>
               </div>
             </div>
           ) : (
             <div className="space-y-2">
-              <Button
+              <ActionButton
                 variant="outline"
-                size="lg"
-                className="w-full justify-start gap-3"
+                size="compact"
+                className="justify-start gap-3"
                 onClick={() => {
                   onEdit(route);
                   onOpenChange(false);
@@ -140,29 +146,29 @@ export function AssignedRouteSheet({
               >
                 <Pencil className="h-5 w-5" />
                 Edit Route
-              </Button>
+              </ActionButton>
               
-              <Button
+              <ActionButton
                 variant="outline"
-                size="lg"
-                className="w-full justify-start gap-3"
+                size="compact"
+                className="justify-start gap-3"
                 onClick={() => setShowReassign(true)}
                 data-testid="button-reassign-route"
               >
                 <Users className="h-5 w-5" />
                 Reassign to Different Driver
-              </Button>
+              </ActionButton>
               
-              <Button
+              <ActionButton
                 variant="outline"
-                size="lg"
-                className="w-full justify-start gap-3 text-destructive"
+                size="compact"
+                className="justify-start gap-3 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
                 onClick={handleUnassign}
                 data-testid="button-unassign-route"
               >
                 <UserMinus className="h-5 w-5" />
                 Unassign Driver
-              </Button>
+              </ActionButton>
             </div>
           )}
         </div>
