@@ -235,9 +235,11 @@ export class DatabaseStorage implements IStorage {
 
   async createDriver(insertDriver: InsertDriver, ownerId?: string): Promise<Driver> {
     const id = randomUUID();
+    const driverColors = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"];
+    const color = insertDriver.color || driverColors[Math.floor(Math.random() * driverColors.length)];
     const [driver] = await db
       .insert(drivers)
-      .values({ ...insertDriver, id, ownerId: ownerId || null })
+      .values({ ...insertDriver, color, id, ownerId: ownerId || null })
       .returning();
     return driver;
   }

@@ -927,8 +927,11 @@ export function CreateRouteSheet({
                                 }}
                                 data-testid={`select-driver-${driver.id}`}
                               >
-                                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                                <div
+                                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                  style={{ backgroundColor: driver.color || "#6B7280" }}
+                                >
+                                  <span className="text-white text-sm font-bold">{initials}</span>
                                 </div>
                                 <div className="flex-1 min-w-0">
                                   <p className="font-semibold text-base truncate">{driver.name}</p>
@@ -1195,8 +1198,11 @@ export function CreateRouteSheet({
                                 const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
                                 return (
                                   <div key={driver.id} className="flex items-center gap-3 p-3 border border-border rounded-[20px]">
-                                    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                                      <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                                    <div
+                                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                      style={{ backgroundColor: driver.color || "#6B7280" }}
+                                    >
+                                      <span className="text-white text-sm font-bold">{initials}</span>
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <p className="font-semibold text-base truncate">{driver.name}</p>
