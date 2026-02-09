@@ -26,6 +26,7 @@ import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
+import incomingEmptyImage from "@assets/ChatGPT_Image_Feb_8,_2026,_09_31_31_PM_1770604307131.png";
 
 type MainTab = "my-routes" | "assigned" | "incoming";
 type ViewMode = "weekly" | "calendar";
@@ -634,7 +635,12 @@ export default function Home() {
     <div className="space-y-3">
       {Object.keys(routesBySender).length === 0 ? (
         <Card className="p-6 text-center">
-          <Inbox className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+          <img 
+            src={incomingEmptyImage} 
+            alt="No incoming routes" 
+            className="w-48 h-48 object-contain mx-auto mb-3"
+            data-testid="img-incoming-empty-state"
+          />
           <p className="text-muted-foreground">No incoming route requests</p>
           <p className="text-sm text-muted-foreground/70 mt-1">
             Routes assigned to you by others will appear here
