@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
 import { ClientContactCard } from "@/components/client-contact-card";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 
 interface ContactInfo {
   name: string;
@@ -115,6 +116,7 @@ export function RouteActionsSheet({
   const { toast } = useToast();
   const [showDurationInput, setShowDurationInput] = useState(false);
   const [showEarlyPrompt, setShowEarlyPrompt] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
@@ -376,7 +378,7 @@ export function RouteActionsSheet({
       {/* Delete Route button - outlined with red text matching Figma */}
       <button
         className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-red-600"
-        onClick={() => handleAction(() => onDelete(route.id))}
+        onClick={() => setShowDeleteConfirm(true)}
         data-testid="button-delete"
       >
         Delete Route
@@ -662,6 +664,22 @@ export function RouteActionsSheet({
           </section>
         </div>
       </SheetContent>
+
+      <ConfirmSheet
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete this route?"
+        description={`This route${route.clientNames?.length ? ` for ${route.clientNames.join(", ")}` : ""} will be permanently deleted. This action cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          onDelete(route.id);
+          setShowDeleteConfirm(false);
+          onOpenChange(false);
+        }}
+        variant="destructive"
+        data-testid-confirm="button-confirm-delete-route"
+        data-testid-cancel="button-cancel-delete-route"
+      />
     </Sheet>
   );
 }

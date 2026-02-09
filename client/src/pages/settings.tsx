@@ -4,7 +4,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/contexts/auth-context";
-import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile } from "@shared/schema";
+import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile, generatePastelColor } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 
 type SheetView = "list" | "form";
@@ -69,9 +69,20 @@ export default function SettingsPage() {
   const [profileEmail, setProfileEmail] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
   
-  // Driver phone lookup state
   const [matchedUser, setMatchedUser] = useState<{ id: string; fullName: string; phone: string } | null>(null);
   const [isLookingUpPhone, setIsLookingUpPhone] = useState(false);
+
+  const [driverToDelete, setDriverToDelete] = useState<Driver | null>(null);
+  const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [addressToDelete, setAddressToDelete] = useState<Address | null>(null);
+
+  const [driverSearchQuery, setDriverSearchQuery] = useState("");
+  const [driverSearchResults, setDriverSearchResults] = useState<{ id: string; fullName: string; phone: string }[]>([]);
+  const [isSearchingDrivers, setIsSearchingDrivers] = useState(false);
+
+  const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
+  const [swipingDriverId, setSwipingDriverId] = useState<string | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; isHorizontal: boolean | null; didSwipe: boolean }>({ x: 0, y: 0, isHorizontal: null, didSwipe: false });
 
   // Debounced phone lookup for driver linking
   useEffect(() => {
@@ -94,6 +105,62 @@ export default function SettingsPage() {
 
     return () => clearTimeout(timeout);
   }, [driverPhone]);
+
+  useEffect(() => {
+    if (!driverSearchQuery.trim() || driverSearchQuery.length < 2) {
+      setDriverSearchResults([]);
+      return;
+    }
+    const timeout = setTimeout(async () => {
+      setIsSearchingDrivers(true);
+      try {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(driverSearchQuery.trim())}`);
+        const data = await res.json();
+        setDriverSearchResults(data.users || []);
+      } catch {
+        setDriverSearchResults([]);
+      }
+      setIsSearchingDrivers(false);
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [driverSearchQuery]);
+
+  const handleDriverSwipeStart = useCallback((e: React.TouchEvent, driverId: string) => {
+    const touch = e.touches[0];
+    swipeStartRef.current = { x: touch.clientX, y: touch.clientY, isHorizontal: null, didSwipe: false };
+    setSwipingDriverId(driverId);
+  }, []);
+
+  const handleDriverSwipeMove = useCallback((e: React.TouchEvent, driverId: string) => {
+    const touch = e.touches[0];
+    const deltaX = touch.clientX - swipeStartRef.current.x;
+    const deltaY = touch.clientY - swipeStartRef.current.y;
+
+    if (swipeStartRef.current.isHorizontal === null) {
+      if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+        swipeStartRef.current.isHorizontal = Math.abs(deltaX) > Math.abs(deltaY);
+      }
+      return;
+    }
+    if (!swipeStartRef.current.isHorizontal) return;
+
+    e.preventDefault();
+    swipeStartRef.current.didSwipe = true;
+    const resisted = deltaX * 0.6;
+    if (resisted < 0) {
+      setSwipeOffsets((prev) => ({ ...prev, [driverId]: resisted }));
+    }
+  }, []);
+
+  const handleDriverSwipeEnd = useCallback((driver: Driver) => {
+    const offset = swipeOffsets[driver.id] || 0;
+    if (offset < -100) {
+      setDriverToDelete(driver);
+    }
+    setSwipeOffsets((prev) => ({ ...prev, [driver.id]: 0 }));
+    setSwipingDriverId(null);
+    swipeStartRef.current = { x: 0, y: 0, isHorizontal: null, didSwipe: false };
+  }, [swipeOffsets]);
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
@@ -161,7 +228,11 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (!driversSheetOpen) {
-      const timer = setTimeout(() => setDriversView("list"), 300);
+      const timer = setTimeout(() => {
+        setDriversView("list");
+        setDriverSearchQuery("");
+        setDriverSearchResults([]);
+      }, 300);
       return () => clearTimeout(timer);
     }
   }, [driversSheetOpen]);
@@ -801,27 +872,20 @@ export default function SettingsPage() {
                 ) : (
                   clients.map((client) => (
                     <Card key={client.id} className="p-4 flex items-center justify-between gap-3" data-testid={`card-client-${client.id}`}>
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer" onClick={() => openEditClient(client)}>
                         <div 
                           className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold shrink-0"
                           style={{ backgroundColor: client.color }}
                         >
                           {client.name.charAt(0).toUpperCase()}
                         </div>
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-medium truncate">{client.name}</p>
                           {client.phone && (
                             <p className="text-sm text-muted-foreground truncate">{client.phone}</p>
                           )}
                         </div>
-                      </div>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditClient(client)} data-testid={`button-edit-client-${client.id}`}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => deleteClientMutation.mutate(client.id)} data-testid={`button-delete-client-${client.id}`}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                       </div>
                     </Card>
                   ))
@@ -926,6 +990,19 @@ export default function SettingsPage() {
                       Save
                     </ActionButton>
                   </div>
+                  {editingClient && (
+                    <div className="pt-6 border-t border-border mt-6">
+                      <ActionButton
+                        variant="outline"
+                        className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                        onClick={() => setClientToDelete(editingClient)}
+                        data-testid="button-delete-client-form"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete Client
+                      </ActionButton>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -945,7 +1022,7 @@ export default function SettingsPage() {
               aria-hidden={driversView !== "list"}
               {...(driversView !== "list" ? { inert: "" } : {})}
             >
-              <SheetHeader className="pb-4 shrink-0">
+              <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
                 <div className="flex items-center justify-between gap-4">
                   <SheetDescription className="text-left flex-1">Add and manage drivers for your routes</SheetDescription>
@@ -955,6 +1032,64 @@ export default function SettingsPage() {
                   </Button>
                 </div>
               </SheetHeader>
+              <div className="pb-3 shrink-0">
+                <div className="relative">
+                  <ActionInput
+                    value={driverSearchQuery}
+                    onChange={(e) => setDriverSearchQuery(e.target.value)}
+                    placeholder="Search users by name or phone..."
+                    data-testid="input-search-drivers"
+                  />
+                  {driverSearchQuery && (
+                    <button
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-muted flex items-center justify-center"
+                      onClick={() => { setDriverSearchQuery(""); setDriverSearchResults([]); }}
+                      data-testid="button-clear-driver-search"
+                    >
+                      <X className="h-3 w-3 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+                {driverSearchQuery.length >= 2 && (
+                  <div className="mt-2 space-y-1">
+                    {isSearchingDrivers ? (
+                      <p className="text-sm text-muted-foreground px-1">Searching...</p>
+                    ) : driverSearchResults.length > 0 ? (
+                      driverSearchResults.map((u) => (
+                        <button
+                          key={u.id}
+                          className="w-full flex items-center gap-3 p-3 rounded-lg border border-border text-left"
+                          onClick={() => {
+                            setDriverName(u.fullName);
+                            setDriverPhone(u.phone || "");
+                            setMatchedUser(u);
+                            setDriverSearchQuery("");
+                            setDriverSearchResults([]);
+                            setDriversView("form");
+                          }}
+                          data-testid={`search-result-user-${u.id}`}
+                        >
+                          <div
+                            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                            style={{ backgroundColor: generatePastelColor(u.fullName) }}
+                          >
+                            <span className="text-gray-700 text-xs font-bold">
+                              {u.fullName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                            </span>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-medium text-sm truncate">{u.fullName}</p>
+                            {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
+                          </div>
+                          <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground px-1">No users found</p>
+                    )}
+                  </div>
+                )}
+              </div>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {drivers.length === 0 ? (
                   <div className="text-center py-12">
@@ -963,34 +1098,70 @@ export default function SettingsPage() {
                     <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
                   </div>
                 ) : (
-                  drivers.map((driver) => (
-                    <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center">
-                          <span className="text-white dark:text-black text-sm font-bold">
-                            {driver.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-                          </span>
-                        </div>
-                        <div>
-                          <span className="font-medium block">{driver.name}</span>
-                          {driver.phone && (
-                            <span className="text-sm text-muted-foreground flex items-center gap-1">
-                              <Phone className="h-3 w-3" />
-                              {driver.phone}
-                            </span>
-                          )}
+                  drivers.map((driver) => {
+                    const offset = swipeOffsets[driver.id] || 0;
+                    const progress = Math.min(Math.abs(offset) / 100, 1);
+                    const isSwiping = swipingDriverId === driver.id;
+                    return (
+                      <div
+                        key={driver.id}
+                        className="relative overflow-hidden rounded-[10px]"
+                        style={{ touchAction: "pan-y" }}
+                        onTouchStart={(e) => handleDriverSwipeStart(e, driver.id)}
+                        onTouchMove={(e) => handleDriverSwipeMove(e, driver.id)}
+                        onTouchEnd={() => handleDriverSwipeEnd(driver)}
+                        data-testid={`swipeable-driver-${driver.id}`}
+                      >
+                        {offset < 0 && (
+                          <div
+                            className="absolute inset-0 flex items-center justify-end pr-6 rounded-[10px]"
+                            style={{ backgroundColor: `rgba(239, 68, 68, ${0.15 + progress * 0.25})` }}
+                          >
+                            <div className="flex items-center gap-2" style={{ opacity: 0.4 + progress * 0.6 }}>
+                              <span className="font-bold text-red-700 dark:text-red-400 text-sm">Delete</span>
+                              <div className="w-10 h-10 rounded-full bg-red-500 flex items-center justify-center">
+                                <Trash2 className="h-5 w-5 text-white" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        <div
+                          style={{
+                            transform: `translateX(${offset}px)`,
+                            transition: isSwiping ? "none" : "transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+                            willChange: isSwiping ? "transform" : "auto",
+                          }}
+                        >
+                          <Card
+                            className="p-4 flex items-center gap-3 cursor-pointer"
+                            onClick={() => {
+                              if (!swipeStartRef.current.didSwipe) openEditDriver(driver);
+                            }}
+                            data-testid={`card-driver-${driver.id}`}
+                          >
+                            <div
+                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: generatePastelColor(driver.name) }}
+                            >
+                              <span className="text-gray-700 text-sm font-bold">
+                                {driver.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                              </span>
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="font-medium block">{driver.name}</span>
+                              {driver.phone && (
+                                <span className="text-sm text-muted-foreground flex items-center gap-1">
+                                  <Phone className="h-3 w-3" />
+                                  {driver.phone}
+                                </span>
+                              )}
+                            </div>
+                            <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                          </Card>
                         </div>
                       </div>
-                      <div className="flex gap-1">
-                        <Button variant="ghost" size="icon" onClick={() => openEditDriver(driver)} data-testid={`button-edit-driver-${driver.id}`}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => deleteDriverMutation.mutate(driver.id)} data-testid={`button-delete-driver-${driver.id}`}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
-                      </div>
-                    </Card>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -1084,6 +1255,19 @@ export default function SettingsPage() {
                       Save
                     </ActionButton>
                   </div>
+                  {editingDriver && (
+                    <div className="pt-6 border-t border-border mt-6">
+                      <ActionButton
+                        variant="outline"
+                        className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                        onClick={() => setDriverToDelete(editingDriver)}
+                        data-testid="button-delete-driver-form"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete Driver
+                      </ActionButton>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1122,24 +1306,15 @@ export default function SettingsPage() {
                   </div>
                 ) : (
                   savedAddresses.map((addr) => (
-                    <Card key={addr.id} className="p-4 flex items-center justify-between" data-testid={`card-address-${addr.id}`}>
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                          {getAddressIcon(addr.icon)}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <span className="font-medium block">{addr.name}</span>
-                          <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
-                        </div>
+                    <Card key={addr.id} className="p-4 flex items-center gap-3 cursor-pointer" onClick={() => openEditAddress(addr)} data-testid={`card-address-${addr.id}`}>
+                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                        {getAddressIcon(addr.icon)}
                       </div>
-                      <div className="flex gap-1 shrink-0">
-                        <Button variant="ghost" size="icon" onClick={() => openEditAddress(addr)} data-testid={`button-edit-address-${addr.id}`}>
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon" onClick={() => deleteAddressMutation.mutate(addr.id)} data-testid={`button-delete-address-${addr.id}`}>
-                          <Trash2 className="h-4 w-4 text-destructive" />
-                        </Button>
+                      <div className="min-w-0 flex-1">
+                        <span className="font-medium block">{addr.name}</span>
+                        <span className="text-sm text-muted-foreground line-clamp-1">{addr.address}</span>
                       </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     </Card>
                   ))
                 )}
@@ -1225,6 +1400,19 @@ export default function SettingsPage() {
                       Save
                     </ActionButton>
                   </div>
+                  {editingAddress && (
+                    <div className="pt-6 border-t border-border mt-6">
+                      <ActionButton
+                        variant="outline"
+                        className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                        onClick={() => setAddressToDelete(editingAddress)}
+                        data-testid="button-delete-address-form"
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete Address
+                      </ActionButton>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -1608,6 +1796,72 @@ export default function SettingsPage() {
         loading={resetAllMutation.isPending}
         data-testid-confirm="button-confirm-reset"
         data-testid-cancel="button-cancel-reset"
+      />
+
+      <ConfirmSheet
+        open={!!driverToDelete}
+        onOpenChange={(open) => { if (!open) setDriverToDelete(null); }}
+        title="Delete this driver?"
+        description={driverToDelete ? `"${driverToDelete.name}" will be permanently removed from your drivers list.` : ""}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          if (driverToDelete) {
+            deleteDriverMutation.mutate(driverToDelete.id);
+            setDriverToDelete(null);
+            if (driversView === "form") {
+              resetDriverForm();
+              setDriversView("list");
+            }
+          }
+        }}
+        variant="destructive"
+        loading={deleteDriverMutation.isPending}
+        data-testid-confirm="button-confirm-delete-driver"
+        data-testid-cancel="button-cancel-delete-driver"
+      />
+
+      <ConfirmSheet
+        open={!!clientToDelete}
+        onOpenChange={(open) => { if (!open) setClientToDelete(null); }}
+        title="Delete this client?"
+        description={clientToDelete ? `"${clientToDelete.name}" will be permanently removed from your clients list.` : ""}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          if (clientToDelete) {
+            deleteClientMutation.mutate(clientToDelete.id);
+            setClientToDelete(null);
+            if (clientsView === "form") {
+              resetClientForm();
+              setClientsView("list");
+            }
+          }
+        }}
+        variant="destructive"
+        loading={deleteClientMutation.isPending}
+        data-testid-confirm="button-confirm-delete-client"
+        data-testid-cancel="button-cancel-delete-client"
+      />
+
+      <ConfirmSheet
+        open={!!addressToDelete}
+        onOpenChange={(open) => { if (!open) setAddressToDelete(null); }}
+        title="Delete this address?"
+        description={addressToDelete ? `"${addressToDelete.name}" will be permanently removed from your saved addresses.` : ""}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          if (addressToDelete) {
+            deleteAddressMutation.mutate(addressToDelete.id);
+            setAddressToDelete(null);
+            if (addressesView === "form") {
+              resetAddressForm();
+              setAddressesView("list");
+            }
+          }
+        }}
+        variant="destructive"
+        loading={deleteAddressMutation.isPending}
+        data-testid-confirm="button-confirm-delete-address"
+        data-testid-cancel="button-cancel-delete-address"
       />
     </div>
   );

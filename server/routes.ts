@@ -729,6 +729,34 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/users/search", async (req, res) => {
+    try {
+      const query = (req.query.q as string || "").trim().toLowerCase();
+      if (!query || query.length < 2) {
+        return res.json({ users: [] });
+      }
+
+      const allUsers = await storage.getAllAppUsers();
+      const normalizedQuery = query.replace(/\D/g, "");
+      const results = allUsers
+        .filter((u) => {
+          const nameMatch = u.fullName.toLowerCase().includes(query);
+          const phoneMatch = normalizedQuery.length >= 2 && u.phone && u.phone.includes(normalizedQuery);
+          return nameMatch || phoneMatch;
+        })
+        .slice(0, 10)
+        .map((u) => ({
+          id: u.id,
+          fullName: u.fullName,
+          phone: u.phone,
+        }));
+
+      res.json({ users: results });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to search users" });
+    }
+  });
+
   // Get current session user
   app.get("/api/auth/me", async (req, res) => {
     try {
