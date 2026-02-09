@@ -966,8 +966,10 @@ export default function SettingsPage() {
                   drivers.map((driver) => (
                     <Card key={driver.id} className="p-4 flex items-center justify-between" data-testid={`card-driver-${driver.id}`}>
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Car className="h-5 w-5 text-primary" />
+                        <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center">
+                          <span className="text-white dark:text-black text-sm font-bold">
+                            {driver.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                          </span>
                         </div>
                         <div>
                           <span className="font-medium block">{driver.name}</span>
