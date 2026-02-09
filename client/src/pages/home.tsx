@@ -1052,6 +1052,8 @@ export default function Home() {
         onResumeDriving={(id) => resumeDrivingMutation.mutate(id)}
         onCompleteRoute={(id) => completeRouteMutation.mutate(id)}
         clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
+        contactInfo={selectedRoute ? getRouteContactInfo(selectedRoute) : null}
+        secondaryContactInfo={selectedRoute ? getSecondaryContactInfo(selectedRoute) : null}
       />
 
       <AssignedRouteSheet
@@ -1079,6 +1081,8 @@ export default function Home() {
           updateAssignmentStatusMutation.mutate({ id, status: "rejected" });
         }}
         isPending={updateAssignmentStatusMutation.isPending}
+        contactInfo={selectedIncomingRoute ? getRouteContactInfo(selectedIncomingRoute) : null}
+        secondaryContactInfo={selectedIncomingRoute ? getSecondaryContactInfo(selectedIncomingRoute) : null}
         clientColors={selectedIncomingRoute ? getClientColors(selectedIncomingRoute.clientIds) : []}
       />
 

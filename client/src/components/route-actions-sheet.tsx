@@ -10,30 +10,16 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Clock, AlertTriangle, MapPin, Navigation, Phone, Copy, StickyNote, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Octagon, Car, CircleCheckBig } from "lucide-react";
+import { Check, Ban, Trash2, X, Clock, AlertTriangle, StickyNote, Repeat, Car, CircleCheckBig } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
+import { AddressCard } from "@/components/address-card";
+import { ClientContactCard } from "@/components/client-contact-card";
 
-function getAddressIcon(iconId: string | null | undefined) {
-  const iconClass = "h-5 w-5 text-primary shrink-0";
-  switch (iconId) {
-    case "home": return <Home className={iconClass} />;
-    case "school": return <School className={iconClass} />;
-    case "synagogue": return <Church className={iconClass} />;
-    case "restaurant": return <UtensilsCrossed className={iconClass} />;
-    case "store": return <Store className={iconClass} />;
-    case "office": return <Building2 className={iconClass} />;
-    case "park": return <Trees className={iconClass} />;
-    case "hospital": return <Hospital className={iconClass} />;
-    case "other":
-    default: return <MapPin className={iconClass} />;
-  }
-}
-
-function openGoogleMaps(address: string) {
-  const encodedAddress = encodeURIComponent(address);
-  window.open(`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`, '_blank');
+interface ContactInfo {
+  name: string;
+  phone: string;
 }
 
 interface RouteActionsSheetProps {
@@ -51,6 +37,8 @@ interface RouteActionsSheetProps {
   onResumeDriving?: (id: string) => void;
   onCompleteRoute?: (id: string) => void;
   clientColors?: string[];
+  contactInfo?: ContactInfo | null;
+  secondaryContactInfo?: ContactInfo | null;
 }
 
 function formatDuration(startTime: Date | null, endTime: Date | null): string {
@@ -121,6 +109,8 @@ export function RouteActionsSheet({
   onResumeDriving,
   onCompleteRoute,
   clientColors = [],
+  contactInfo,
+  secondaryContactInfo,
 }: RouteActionsSheetProps) {
   const { toast } = useToast();
   const [showDurationInput, setShowDurationInput] = useState(false);
@@ -128,7 +118,6 @@ export function RouteActionsSheet({
   const [hours, setHours] = useState("0");
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
-  const [copiedPhone, setCopiedPhone] = useState<string | null>(null);
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -517,12 +506,9 @@ export function RouteActionsSheet({
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   const isRecurring = !route.isOneTime;
   
-  const handleCopyPhone = (phone: string, contactId: string) => {
-    navigator.clipboard.writeText(phone);
-    setCopiedPhone(contactId);
-    toast({ title: "Phone number copied", variant: "success" });
-    setTimeout(() => setCopiedPhone(null), 2000);
-  };
+  const sheetTitle = route.assignerName
+    ? `${route.assignerName}'s Route`
+    : `${displayNames}'s Route`;
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
@@ -532,7 +518,7 @@ export function RouteActionsSheet({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">{displayNames}'s Route</SheetTitle>
+          <SheetTitle className="text-lg">{sheetTitle}</SheetTitle>
         </SheetHeader>
         
         <div className="flex-1 overflow-y-auto scrollbar-hide pb-4 space-y-6">
@@ -575,121 +561,81 @@ export function RouteActionsSheet({
           {/* Route Details Section */}
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Route</h3>
-            <div className="bg-muted/50 dark:bg-muted/30 rounded-lg p-3 space-y-3">
-              {/* From */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
-                  {getAddressIcon(route.fromAddressIcon)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">From</span>
-                  {route.fromAddressName ? (
-                    <>
-                      <p className={cn("font-semibold text-base truncate", route.isCompleted && "line-through text-muted-foreground")}>
-                        {route.fromAddressName}
-                      </p>
-                      <p className={cn("text-xs text-muted-foreground truncate", route.isCompleted && "line-through")}>
-                        {route.fromAddress}
-                      </p>
-                    </>
-                  ) : (
-                    <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
-                      {route.fromAddress}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="shrink-0"
-                  onClick={() => openGoogleMaps(route.fromAddress)}
-                  data-testid="button-maps-from"
-                >
-                  <Navigation className="h-4 w-4 text-primary" />
-                </Button>
-              </div>
+            <div className="space-y-2">
+              <AddressCard
+                label="From"
+                addressName={route.fromAddressName}
+                address={route.fromAddress}
+                iconId={route.fromAddressIcon}
+                isCompleted={route.isCompleted}
+                showNavigate
+                data-testid="address-from"
+              />
 
-              {/* Stops */}
               {route.stops && route.stops.length > 0 && (
-                <>
-                  <div className="border-t border-border/50" />
-                  {route.stops.filter((s): s is string => !!s).map((stop, index) => (
-                    <div key={index} className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-9 h-9 rounded-full bg-amber-500/10 dark:bg-amber-500/20">
-                        <Octagon className="h-5 w-5 text-amber-500 shrink-0" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-xs font-medium text-amber-600 dark:text-amber-400 uppercase tracking-wide">Stop {index + 1}</span>
-                        <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
-                          {stop}
-                        </p>
-                      </div>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="shrink-0"
-                        onClick={() => openGoogleMaps(stop)}
-                        data-testid={`button-maps-stop-${index}`}
-                      >
-                        <Navigation className="h-4 w-4 text-primary" />
-                      </Button>
-                    </div>
-                  ))}
-                </>
+                route.stops.filter((s): s is string => !!s).map((stop, index) => (
+                  <AddressCard
+                    key={index}
+                    label={`Stop ${index + 1}`}
+                    address={stop}
+                    isCompleted={route.isCompleted}
+                    showNavigate
+                    variant="stop"
+                    data-testid={`address-stop-${index}`}
+                  />
+                ))
               )}
-              
-              <div className="border-t border-border/50" />
-              
-              {/* To */}
-              <div className="flex items-center gap-3">
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20">
-                  {getAddressIcon(route.toAddressIcon)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">To</span>
-                  {route.toAddressName ? (
-                    <>
-                      <p className={cn("font-semibold text-base truncate", route.isCompleted && "line-through text-muted-foreground")}>
-                        {route.toAddressName}
-                      </p>
-                      <p className={cn("text-xs text-muted-foreground truncate", route.isCompleted && "line-through")}>
-                        {route.toAddress}
-                      </p>
-                    </>
-                  ) : (
-                    <p className={cn("font-medium truncate", route.isCompleted && "line-through text-muted-foreground")}>
-                      {route.toAddress}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="shrink-0"
-                  onClick={() => openGoogleMaps(route.toAddress)}
-                  data-testid="button-maps-to"
-                >
-                  <Navigation className="h-4 w-4 text-primary" />
-                </Button>
-              </div>
 
-              {/* Round-trip return indicator */}
+              <AddressCard
+                label="To"
+                addressName={route.toAddressName}
+                address={route.toAddress}
+                iconId={route.toAddressIcon}
+                isCompleted={route.isCompleted}
+                showNavigate
+                data-testid="address-to"
+              />
+
               {route.isRoundTrip && (
-                <>
-                  <div className="border-t border-border/50" />
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-9 h-9 rounded-full bg-blue-500/10 dark:bg-blue-500/20">
-                      <Car className="h-5 w-5 text-blue-500 shrink-0" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Return</span>
-                      <p className="font-medium text-muted-foreground">Back to pickup location</p>
-                    </div>
-                  </div>
-                </>
+                <AddressCard
+                  label="Return"
+                  addressName={route.fromAddressName}
+                  address={route.fromAddress}
+                  iconId={route.fromAddressIcon}
+                  isCompleted={route.isCompleted}
+                  showNavigate
+                  data-testid="address-return"
+                />
               )}
             </div>
           </section>
+
+          {/* Client Contact Section */}
+          {(contactInfo?.phone || secondaryContactInfo?.phone) && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                {contactInfo?.phone && (
+                  <ClientContactCard
+                    name={contactInfo.name}
+                    phone={contactInfo.phone}
+                    label={secondaryContactInfo?.phone ? "Dispatcher" : "Contact"}
+                    isCompleted={route.isCompleted}
+                    data-testid="contact-card-primary"
+                  />
+                )}
+                {secondaryContactInfo?.phone && (
+                  <ClientContactCard
+                    name={secondaryContactInfo.name}
+                    phone={secondaryContactInfo.phone}
+                    sharedFrom={route.assignerName}
+                    isCompleted={route.isCompleted}
+                    data-testid="contact-card-secondary"
+                  />
+                )}
+              </section>
+            </>
+          )}
 
           {/* Note Section */}
           {route.note && (
