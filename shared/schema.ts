@@ -129,6 +129,16 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
   friday: "Friday",
 };
 
+export function generatePastelColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    hash = hash & hash;
+  }
+  const hue = Math.abs(hash) % 360;
+  return `hsl(${hue}, 55%, 85%)`;
+}
+
 export const CLIENT_COLORS = [
   "#3B82F6", // blue
   "#10B981", // green
