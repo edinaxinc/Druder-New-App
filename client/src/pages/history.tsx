@@ -79,6 +79,7 @@ interface ClientSummary {
 type ViewMode = "overview" | "client-detail";
 type BreakdownMode = "weekly" | "daily" | "monthly";
 type PeriodType = "today" | "this-week" | "this-month" | "custom" | "all";
+type PageTab = "history" | "invoices";
 
 export default function HistoryPage() {
   const { toast } = useToast();
@@ -98,6 +99,7 @@ export default function HistoryPage() {
   const [invoiceSelectionMode, setInvoiceSelectionMode] = useState(false);
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [tempSelectedMonth, setTempSelectedMonth] = useState<Date>(new Date());
+  const [activeTab, setActiveTab] = useState<PageTab>("history");
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -1012,69 +1014,116 @@ export default function HistoryPage() {
             {viewMode === "client-detail" ? "Client Details" : "Trip History"}
           </h1>
         </div>
+        {viewMode !== "client-detail" && (
+          <div className="px-4 flex">
+            <button
+              onClick={() => setActiveTab("history")}
+              className={`flex-1 pb-3 text-sm font-medium text-center transition-colors relative ${
+                activeTab === "history"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+              }`}
+              data-testid="tab-history"
+            >
+              History
+              {activeTab === "history" && (
+                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-foreground" />
+              )}
+            </button>
+            <button
+              onClick={() => setActiveTab("invoices")}
+              className={`flex-1 pb-3 text-sm font-medium text-center transition-colors relative ${
+                activeTab === "invoices"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+              }`}
+              data-testid="tab-invoices"
+            >
+              Invoices
+              {activeTab === "invoices" && (
+                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-foreground" />
+              )}
+            </button>
+          </div>
+        )}
       </header>
       <div className="px-4">
 
-      {viewMode === "overview" && (
+      {activeTab === "history" && (
         <>
-          {renderPeriodSelector()}
+          {viewMode === "overview" && (
+            <>
+              {renderPeriodSelector()}
 
-          {history.length > 0 && (
-            <div className="mb-4">
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search client, address, driver..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-9"
-                    data-testid="input-search"
-                  />
+              {history.length > 0 && (
+                <div className="mb-4">
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <Input
+                        placeholder="Search client, address, driver..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-9"
+                        data-testid="input-search"
+                      />
+                    </div>
+                    {searchQuery && (
+                      <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
+                        <X className="h-5 w-5" />
+                      </Button>
+                    )}
+                  </div>
                 </div>
-                {searchQuery && (
-                  <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
-                    <X className="h-5 w-5" />
-                  </Button>
-                )}
-              </div>
-            </div>
+              )}
+            </>
           )}
+
+          {history.length === 0 ? (
+            <Card className="p-8 text-center">
+              <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No trip history yet</p>
+              <p className="text-sm text-muted-foreground/70">Completed trips will appear here</p>
+            </Card>
+          ) : filteredHistory.length === 0 ? (
+            <Card className="p-8 text-center">
+              <Search className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+              <p className="text-muted-foreground">No results found</p>
+              <p className="text-sm text-muted-foreground/70">Try adjusting your filters or period</p>
+            </Card>
+          ) : viewMode === "overview" ? (
+            <>
+              {renderSummaryCard()}
+              {renderClientList()}
+              {renderAllRides()}
+            </>
+          ) : (
+            renderClientDetail()
+          )}
+
+          <CreateRouteSheet
+            open={editSheetOpen}
+            onOpenChange={setEditSheetOpen}
+            onSubmit={() => {}}
+            isPending={updateMutation.isPending}
+            editingRide={selectedRide}
+            onUpdateRide={handleSubmitRide}
+            onDeleteRide={handleDeleteRide}
+            isDeleting={deleteMutation.isPending}
+          />
         </>
       )}
 
-      {history.length === 0 ? (
-        <Card className="p-8 text-center">
-          <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">No trip history yet</p>
-          <p className="text-sm text-muted-foreground/70">Completed trips will appear here</p>
-        </Card>
-      ) : filteredHistory.length === 0 ? (
-        <Card className="p-8 text-center">
-          <Search className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">No results found</p>
-          <p className="text-sm text-muted-foreground/70">Try adjusting your filters or period</p>
-        </Card>
-      ) : viewMode === "overview" ? (
-        <>
-          {renderSummaryCard()}
-          {renderClientList()}
-          {renderAllRides()}
-        </>
-      ) : (
-        renderClientDetail()
+      {activeTab === "invoices" && (
+        <div className="py-4">
+          <Card className="p-8 text-center">
+            <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+            <p className="text-muted-foreground">No invoices yet</p>
+            <p className="text-sm text-muted-foreground/70">Generated invoices will appear here</p>
+          </Card>
+        </div>
       )}
 
-      <CreateRouteSheet
-        open={editSheetOpen}
-        onOpenChange={setEditSheetOpen}
-        onSubmit={() => {}}
-        isPending={updateMutation.isPending}
-        editingRide={selectedRide}
-        onUpdateRide={handleSubmitRide}
-        onDeleteRide={handleDeleteRide}
-        isDeleting={deleteMutation.isPending}
-      />
       </div>
     </div>
   );
