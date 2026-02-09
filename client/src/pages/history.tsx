@@ -1453,7 +1453,7 @@ export default function HistoryPage() {
                   </Card>
                 </div>
               ) : (
-                <div className="space-y-4 py-2">
+                <Accordion type="multiple" className="py-2">
                   {(() => {
                     const grouped = new Map<string, Invoice[]>();
                     invoicesList.forEach(inv => {
@@ -1469,79 +1469,82 @@ export default function HistoryPage() {
                         .reduce((sum, i) => sum + (i.totalAmount - i.amountPaid), 0);
 
                       return (
-                        <div key={key}>
-                          <div className="flex items-center gap-3 mb-2">
-                            <div 
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"
-                              style={{ backgroundColor: first.clientColor }}
-                            >
-                              {first.clientName.charAt(0).toUpperCase()}
+                        <AccordionItem key={key} value={key} className="border-b-0">
+                          <AccordionTrigger className="py-3 hover:no-underline" data-testid={`invoice-client-${key}`}>
+                            <div className="flex items-center gap-3 flex-1">
+                              <div 
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
+                                style={{ backgroundColor: first.clientColor }}
+                              >
+                                {first.clientName.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="flex-1 text-left">
+                                <p className="font-semibold text-sm">{first.clientName}</p>
+                                {totalUnpaid > 0 && (
+                                  <p className="text-xs text-orange-500">${totalUnpaid.toFixed(2)} outstanding</p>
+                                )}
+                              </div>
+                              <Badge variant="secondary" className="mr-2">{clientInvoices.length}</Badge>
                             </div>
-                            <div className="flex-1">
-                              <p className="font-semibold text-sm">{first.clientName}</p>
-                              {totalUnpaid > 0 && (
-                                <p className="text-xs text-orange-500">${totalUnpaid.toFixed(2)} outstanding</p>
-                              )}
-                            </div>
-                            <Badge variant="secondary">{clientInvoices.length}</Badge>
-                          </div>
-                          
-                          <div className="space-y-2 ml-11">
-                            {clientInvoices
-                              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-                              .map(invoice => (
-                                <Card
-                                  key={invoice.id}
-                                  className="p-3 cursor-pointer hover-elevate"
-                                  onClick={() => setSelectedInvoiceId(invoice.id)}
-                                  data-testid={`invoice-card-${invoice.id}`}
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
+                          </AccordionTrigger>
+                          <AccordionContent>
+                            <div className="space-y-2 ml-11 pb-2">
+                              {clientInvoices
+                                .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                                .map(invoice => (
+                                  <Card
+                                    key={invoice.id}
+                                    className="p-3 cursor-pointer hover-elevate"
+                                    onClick={() => setSelectedInvoiceId(invoice.id)}
+                                    data-testid={`invoice-card-${invoice.id}`}
+                                  >
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-2">
+                                          <span className="font-medium text-sm">{invoice.invoiceNumber}</span>
+                                          <Badge 
+                                            variant={invoice.status === "paid" ? "default" : "secondary"}
+                                            className={
+                                              invoice.status === "paid" ? "bg-green-600 text-white" :
+                                              invoice.status === "sent" ? "bg-blue-600 text-white" : ""
+                                            }
+                                          >
+                                            {invoice.status === "draft" ? "Draft" :
+                                             invoice.status === "sent" ? "Sent" : "Paid"}
+                                          </Badge>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground mt-1">
+                                          {format(new Date(invoice.createdAt), "MMM d, yyyy")}
+                                        </p>
+                                      </div>
                                       <div className="flex items-center gap-2">
-                                        <span className="font-medium text-sm">{invoice.invoiceNumber}</span>
-                                        <Badge 
-                                          variant={invoice.status === "paid" ? "default" : "secondary"}
-                                          className={
-                                            invoice.status === "paid" ? "bg-green-600 text-white" :
-                                            invoice.status === "sent" ? "bg-blue-600 text-white" : ""
-                                          }
-                                        >
-                                          {invoice.status === "draft" ? "Draft" :
-                                           invoice.status === "sent" ? "Sent" : "Paid"}
-                                        </Badge>
-                                      </div>
-                                      <p className="text-xs text-muted-foreground mt-1">
-                                        {format(new Date(invoice.createdAt), "MMM d, yyyy")}
-                                      </p>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-bold">${invoice.totalAmount.toFixed(2)}</span>
-                                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                                    </div>
-                                  </div>
-                                  {invoice.status === "sent" && invoice.amountPaid > 0 && invoice.amountPaid < invoice.totalAmount && (
-                                    <div className="mt-2 pt-2 border-t">
-                                      <div className="flex justify-between text-xs">
-                                        <span className="text-muted-foreground">Paid: ${invoice.amountPaid.toFixed(2)}</span>
-                                        <span className="text-orange-500">Due: ${(invoice.totalAmount - invoice.amountPaid).toFixed(2)}</span>
-                                      </div>
-                                      <div className="mt-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                                        <div 
-                                          className="h-full bg-green-600 rounded-full transition-all"
-                                          style={{ width: `${Math.min(100, (invoice.amountPaid / invoice.totalAmount) * 100)}%` }}
-                                        />
+                                        <span className="font-bold">${invoice.totalAmount.toFixed(2)}</span>
+                                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
                                       </div>
                                     </div>
-                                  )}
-                                </Card>
-                              ))}
-                          </div>
-                        </div>
+                                    {invoice.status === "sent" && invoice.amountPaid > 0 && invoice.amountPaid < invoice.totalAmount && (
+                                      <div className="mt-2 pt-2 border-t">
+                                        <div className="flex justify-between text-xs">
+                                          <span className="text-muted-foreground">Paid: ${invoice.amountPaid.toFixed(2)}</span>
+                                          <span className="text-orange-500">Due: ${(invoice.totalAmount - invoice.amountPaid).toFixed(2)}</span>
+                                        </div>
+                                        <div className="mt-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                                          <div 
+                                            className="h-full bg-green-600 rounded-full transition-all"
+                                            style={{ width: `${Math.min(100, (invoice.amountPaid / invoice.totalAmount) * 100)}%` }}
+                                          />
+                                        </div>
+                                      </div>
+                                    )}
+                                  </Card>
+                                ))}
+                            </div>
+                          </AccordionContent>
+                        </AccordionItem>
                       );
                     });
                   })()}
-                </div>
+                </Accordion>
               )}
             </>
           )}
