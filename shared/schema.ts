@@ -60,6 +60,7 @@ export const drivers = pgTable("drivers", {
   id: varchar("id", { length: 36 }).primaryKey(),
   name: text("name").notNull(),
   phone: text("phone").notNull().default(""),
+  color: text("color").notNull().default("#6B7280"),
   userId: varchar("user_id", { length: 36 }),
   ownerId: varchar("owner_id", { length: 36 }),
 });
@@ -69,6 +70,7 @@ export type Driver = typeof drivers.$inferSelect;
 export const insertDriverSchema = z.object({
   name: z.string().min(1, "Name is required"),
   phone: z.string().optional().default(""),
+  color: z.string().optional(),
   userId: z.string().optional().nullable(),
 });
 

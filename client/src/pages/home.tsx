@@ -583,8 +583,11 @@ export default function Home() {
             data-testid="button-back-assigned"
           >
             <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-            <div className="w-8 h-8 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
-              <span className="text-white dark:text-black text-xs font-bold">{initials}</span>
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: drivers.find(d => d.id === selectedDriverId)?.color || "#6B7280" }}
+            >
+              <span className="text-white text-xs font-bold">{initials}</span>
             </div>
             <span className="font-medium">{selectedDriverData.name}</span>
           </button>
@@ -626,8 +629,11 @@ export default function Home() {
                 className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
                 data-testid={`card-driver-${driverId}`}
               >
-                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
-                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: drivers.find(d => d.id === driverId)?.color || "#6B7280" }}
+                >
+                  <span className="text-white text-sm font-bold">{initials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-base truncate">{name}</p>
@@ -668,8 +674,11 @@ export default function Home() {
             data-testid="button-back-incoming"
           >
             <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-            <div className="w-8 h-8 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
-              <span className="text-white dark:text-black text-xs font-bold">{initials}</span>
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"][selectedSenderData.name.split("").reduce((a: number, c: string) => a + c.charCodeAt(0), 0) % 10] }}
+            >
+              <span className="text-white text-xs font-bold">{initials}</span>
             </div>
             <span className="font-medium">{selectedSenderData.name}</span>
           </button>
@@ -714,8 +723,11 @@ export default function Home() {
                 className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
                 data-testid={`card-sender-${senderId}`}
               >
-                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
-                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"][name.split("").reduce((a, c) => a + c.charCodeAt(0), 0) % 10] }}
+                >
+                  <span className="text-white text-sm font-bold">{initials}</span>
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-base truncate">{name}</p>
