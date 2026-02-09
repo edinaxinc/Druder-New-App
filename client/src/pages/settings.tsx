@@ -7,8 +7,9 @@ import { useAuth } from "@/contexts/auth-context";
 import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ActionButton } from "@/components/action-button";
+import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
@@ -884,24 +885,22 @@ export default function SettingsPage() {
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="clientName">Name</Label>
-                    <Input
+                    <ActionInput
                       id="clientName"
                       value={clientName}
                       onChange={(e) => setClientName(e.target.value)}
                       placeholder="Enter client's name"
-                      className="h-12"
                       data-testid="input-client-name"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="clientPhone">Phone (optional)</Label>
-                    <Input
+                    <ActionInput
                       id="clientPhone"
                       type="tel"
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
                       placeholder="Enter phone number"
-                      className="h-12"
                       data-testid="input-client-phone"
                     />
                   </div>
@@ -944,17 +943,20 @@ export default function SettingsPage() {
                     )}
                   </div>
                   <div className="flex gap-3 pt-4">
-                    <Button variant="outline" onClick={handleClientsBack} className="flex-1 h-12" data-testid="button-cancel-client">
+                    <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={handleClientsBack} data-testid="button-cancel-client">
                       Cancel
-                    </Button>
-                    <Button 
+                    </ActionButton>
+                    <ActionButton 
+                      variant="dark"
+                      fullWidth={false}
+                      className="flex-1"
                       onClick={handleSaveClient} 
-                      className="flex-1 h-12"
-                      disabled={!clientName.trim() || createClientMutation.isPending || updateClientMutation.isPending}
+                      loading={createClientMutation.isPending || updateClientMutation.isPending}
+                      disabled={!clientName.trim()}
                       data-testid="button-save-client"
                     >
-                      {createClientMutation.isPending || updateClientMutation.isPending ? "Saving..." : "Save"}
-                    </Button>
+                      Save
+                    </ActionButton>
                   </div>
                 </div>
               </div>
@@ -1047,24 +1049,22 @@ export default function SettingsPage() {
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="driverName">Name</Label>
-                    <Input
+                    <ActionInput
                       id="driverName"
                       value={driverName}
                       onChange={(e) => setDriverName(e.target.value)}
                       placeholder="Enter driver's name"
-                      className="h-12"
                       data-testid="input-driver-name"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="driverPhone">Phone (optional)</Label>
-                    <Input
+                    <ActionInput
                       id="driverPhone"
                       type="tel"
                       value={driverPhone}
                       onChange={(e) => setDriverPhone(e.target.value)}
                       placeholder="Enter phone number"
-                      className="h-12"
                       data-testid="input-driver-phone"
                     />
                     {/* Driver match indicator */}
@@ -1099,17 +1099,20 @@ export default function SettingsPage() {
                     )}
                   </div>
                   <div className="flex gap-3 pt-4">
-                    <Button variant="outline" onClick={handleDriversBack} className="flex-1 h-12" data-testid="button-cancel-driver">
+                    <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={handleDriversBack} data-testid="button-cancel-driver">
                       Cancel
-                    </Button>
-                    <Button 
+                    </ActionButton>
+                    <ActionButton 
+                      variant="dark"
+                      fullWidth={false}
+                      className="flex-1"
                       onClick={handleSaveDriver}
-                      className="flex-1 h-12"
-                      disabled={!driverName.trim() || createDriverMutation.isPending || updateDriverMutation.isPending}
+                      loading={createDriverMutation.isPending || updateDriverMutation.isPending}
+                      disabled={!driverName.trim()}
                       data-testid="button-save-driver"
                     >
-                      {createDriverMutation.isPending || updateDriverMutation.isPending ? "Saving..." : "Save"}
-                    </Button>
+                      Save
+                    </ActionButton>
                   </div>
                 </div>
               </div>
@@ -1197,23 +1200,21 @@ export default function SettingsPage() {
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <Label htmlFor="addressName">Name</Label>
-                    <Input
+                    <ActionInput
                       id="addressName"
                       value={addressName}
                       onChange={(e) => setAddressName(e.target.value)}
                       placeholder="e.g. Home, School, Synagogue"
-                      className="h-12"
                       data-testid="input-address-name"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="addressValue">Address</Label>
-                    <Input
+                    <ActionInput
                       id="addressValue"
                       value={addressValue}
                       onChange={(e) => setAddressValue(e.target.value)}
                       placeholder="Enter full address"
-                      className="h-12"
                       data-testid="input-address-value"
                     />
                   </div>
@@ -1239,17 +1240,20 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="flex gap-3 pt-4">
-                    <Button variant="outline" onClick={handleAddressesBack} className="flex-1 h-12" data-testid="button-cancel-address">
+                    <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={handleAddressesBack} data-testid="button-cancel-address">
                       Cancel
-                    </Button>
-                    <Button 
+                    </ActionButton>
+                    <ActionButton 
+                      variant="dark"
+                      fullWidth={false}
+                      className="flex-1"
                       onClick={handleSaveAddress}
-                      className="flex-1 h-12"
-                      disabled={!addressName.trim() || !addressValue.trim() || createAddressMutation.isPending || updateAddressMutation.isPending}
+                      loading={createAddressMutation.isPending || updateAddressMutation.isPending}
+                      disabled={!addressName.trim() || !addressValue.trim()}
                       data-testid="button-save-address"
                     >
-                      {createAddressMutation.isPending || updateAddressMutation.isPending ? "Saving..." : "Save"}
-                    </Button>
+                      Save
+                    </ActionButton>
                   </div>
                 </div>
               </div>
@@ -1272,107 +1276,92 @@ export default function SettingsPage() {
             <div className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="weeklyRate">Weekly Rate (Recurring Routes)</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="weeklyRate"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="pl-9 h-12"
-                    value={weeklyRate}
-                    onChange={(e) => setWeeklyRate(e.target.value)}
-                    placeholder="0.00"
-                    data-testid="input-weekly-rate"
-                  />
-                </div>
+                <ActionInput
+                  id="weeklyRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<DollarSign className="h-4 w-4" />}
+                  value={weeklyRate}
+                  onChange={(e) => setWeeklyRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-weekly-rate"
+                />
                 <p className="text-sm text-muted-foreground">Amount charged per week for recurring routes</p>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="hourlyDrivingRate">Hourly Driving Rate</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="hourlyDrivingRate"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="pl-9 h-12"
-                    value={hourlyDrivingRate}
-                    onChange={(e) => setHourlyDrivingRate(e.target.value)}
-                    placeholder="0.00"
-                    data-testid="input-hourly-driving-rate"
-                  />
-                </div>
+                <ActionInput
+                  id="hourlyDrivingRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<DollarSign className="h-4 w-4" />}
+                  value={hourlyDrivingRate}
+                  onChange={(e) => setHourlyDrivingRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-hourly-driving-rate"
+                />
                 <p className="text-sm text-muted-foreground">Amount charged per hour while driving</p>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="hourlyWaitingRate">Hourly Waiting Rate</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="hourlyWaitingRate"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="pl-9 h-12"
-                    value={hourlyWaitingRate}
-                    onChange={(e) => setHourlyWaitingRate(e.target.value)}
-                    placeholder="0.00"
-                    data-testid="input-hourly-waiting-rate"
-                  />
-                </div>
+                <ActionInput
+                  id="hourlyWaitingRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<DollarSign className="h-4 w-4" />}
+                  value={hourlyWaitingRate}
+                  onChange={(e) => setHourlyWaitingRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-hourly-waiting-rate"
+                />
                 <p className="text-sm text-muted-foreground">Amount charged per hour while waiting at stops</p>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="pricePerStop">Price Per Stop</Label>
-                <div className="relative">
-                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="pricePerStop"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="pl-9 h-12"
-                    value={pricePerStop}
-                    onChange={(e) => setPricePerStop(e.target.value)}
-                    placeholder="0.00"
-                    data-testid="input-price-per-stop"
-                  />
-                </div>
+                <ActionInput
+                  id="pricePerStop"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<DollarSign className="h-4 w-4" />}
+                  value={pricePerStop}
+                  onChange={(e) => setPricePerStop(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-price-per-stop"
+                />
                 <p className="text-sm text-muted-foreground">Fixed amount charged for each stop on a route</p>
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="roundTripPercent">Round-Trip Add-on (%)</Label>
-                <div className="relative">
-                  <Input
-                    id="roundTripPercent"
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="100"
-                    className="h-12"
-                    value={roundTripPercent}
-                    onChange={(e) => setRoundTripPercent(e.target.value)}
-                    placeholder="50"
-                    data-testid="input-round-trip-percent"
-                  />
-                </div>
+                <ActionInput
+                  id="roundTripPercent"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={roundTripPercent}
+                  onChange={(e) => setRoundTripPercent(e.target.value)}
+                  placeholder="50"
+                  data-testid="input-round-trip-percent"
+                />
                 <p className="text-sm text-muted-foreground">Percentage of driving cost added for round-trip return</p>
               </div>
 
-              <Button 
+              <ActionButton 
+                variant="dark"
                 onClick={handleSavePricing} 
-                className="w-full h-12"
-                disabled={updatePricingMutation.isPending}
+                loading={updatePricingMutation.isPending}
                 data-testid="button-save-pricing"
               >
-                {updatePricingMutation.isPending ? "Saving..." : "Save Pricing"}
-              </Button>
+                Save Pricing
+              </ActionButton>
             </div>
           </div>
         </SheetContent>
@@ -1438,12 +1427,11 @@ export default function SettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="companyName">Company Name</Label>
-                <Input
+                <ActionInput
                   id="companyName"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   placeholder="Your company or business name"
-                  className="h-12"
                   data-testid="input-company-name"
                 />
               </div>
@@ -1477,11 +1465,11 @@ export default function SettingsPage() {
                       style={{ backgroundColor: primaryColor }}
                     />
                   </div>
-                  <Input
+                  <ActionInput
                     value={primaryColor}
                     onChange={(e) => setPrimaryColor(e.target.value)}
                     placeholder="#3B82F6"
-                    className="h-12 flex-1 font-mono"
+                    className="font-mono"
                   />
                 </div>
                 <p className="text-sm text-muted-foreground">Used for headers and accents on invoices</p>
@@ -1489,38 +1477,35 @@ export default function SettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="contactEmail">Contact Email</Label>
-                <Input
+                <ActionInput
                   id="contactEmail"
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="billing@example.com"
-                  className="h-12"
                   data-testid="input-contact-email"
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="phoneNumber">Phone Number</Label>
-                <Input
+                <ActionInput
                   id="phoneNumber"
                   type="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="(555) 123-4567"
-                  className="h-12"
                   data-testid="input-phone-number"
                 />
               </div>
 
               <div className="space-y-2">
                 <Label htmlFor="taxId">Tax ID / VAT Number</Label>
-                <Input
+                <ActionInput
                   id="taxId"
                   value={taxId}
                   onChange={(e) => setTaxId(e.target.value)}
                   placeholder="XX-XXXXXXX"
-                  className="h-12"
                   data-testid="input-tax-id"
                 />
               </div>
@@ -1551,14 +1536,14 @@ export default function SettingsPage() {
                 <p className="text-sm text-muted-foreground">Thank you message or terms at the bottom of invoices</p>
               </div>
 
-              <Button 
+              <ActionButton 
+                variant="dark"
                 onClick={handleSaveBranding} 
-                className="w-full h-12"
-                disabled={updateBrandingMutation.isPending}
+                loading={updateBrandingMutation.isPending}
                 data-testid="button-save-branding"
               >
-                {updateBrandingMutation.isPending ? "Saving..." : "Save Branding"}
-              </Button>
+                Save Branding
+              </ActionButton>
             </div>
           </div>
         </SheetContent>
@@ -1577,7 +1562,7 @@ export default function SettingsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="profileFirstName">First Name</Label>
-                  <Input
+                  <ActionInput
                     id="profileFirstName"
                     value={profileFirstName}
                     onChange={(e) => setProfileFirstName(e.target.value)}
@@ -1587,7 +1572,7 @@ export default function SettingsPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="profileLastName">Last Name</Label>
-                  <Input
+                  <ActionInput
                     id="profileLastName"
                     value={profileLastName}
                     onChange={(e) => setProfileLastName(e.target.value)}
@@ -1599,7 +1584,7 @@ export default function SettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="profileEmail">Email Address</Label>
-                <Input
+                <ActionInput
                   id="profileEmail"
                   type="email"
                   value={profileEmail}
@@ -1611,7 +1596,7 @@ export default function SettingsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="profilePhone">Phone Number</Label>
-                <Input
+                <ActionInput
                   id="profilePhone"
                   type="tel"
                   value={profilePhone}
@@ -1621,7 +1606,8 @@ export default function SettingsPage() {
                 />
               </div>
 
-              <Button 
+              <ActionButton 
+                variant="dark"
                 onClick={() => {
                   updateProfileMutation.mutate({
                     firstName: profileFirstName,
@@ -1630,13 +1616,12 @@ export default function SettingsPage() {
                     phone: profilePhone,
                   });
                 }} 
-                className="w-full"
-                size="lg"
-                disabled={updateProfileMutation.isPending || !profileFirstName || !profileLastName || !profileEmail}
+                loading={updateProfileMutation.isPending}
+                disabled={!profileFirstName || !profileLastName || !profileEmail}
                 data-testid="button-save-profile"
               >
-                {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
-              </Button>
+                Save Profile
+              </ActionButton>
             </div>
           </div>
         </SheetContent>
