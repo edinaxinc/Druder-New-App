@@ -8,6 +8,7 @@ interface ActionButtonProps {
   disabled?: boolean;
   loading?: boolean;
   variant?: "dark" | "light" | "outline";
+  fullWidth?: boolean;
   className?: string;
   type?: "button" | "submit" | "reset";
   "data-testid"?: string;
@@ -19,6 +20,7 @@ export function ActionButton({
   disabled,
   loading,
   variant = "dark",
+  fullWidth = true,
   className,
   type = "button",
   "data-testid": testId,
@@ -37,7 +39,8 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled || loading}
       className={cn(
-        "w-full rounded-[20px] min-h-[55px] text-base font-medium",
+        "rounded-[20px] min-h-[55px] text-base font-medium",
+        fullWidth && "w-full",
         variantClasses[variant],
         className
       )}

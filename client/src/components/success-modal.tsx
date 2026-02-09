@@ -4,7 +4,7 @@ import {
   DrawerContent,
   DrawerFooter,
 } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
+import { ActionButton } from "@/components/action-button";
 import { CheckCircle2 } from "lucide-react";
 
 interface SuccessModalProps {
@@ -54,14 +54,13 @@ export function SuccessModal({
           )}
         </div>
         <DrawerFooter className="px-6 pb-8">
-          <Button
+          <ActionButton
+            variant="dark"
             onClick={onClose}
-            size="lg"
-            className="w-full text-base font-medium"
             data-testid="button-success-done"
           >
             {buttonText}
-          </Button>
+          </ActionButton>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

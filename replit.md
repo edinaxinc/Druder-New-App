@@ -17,6 +17,7 @@ Preferred communication style: Simple, everyday language.
 - **UI Components**: shadcn/ui component library built on Radix UI primitives
 - **Styling**: Tailwind CSS with custom CSS variables for theming
 - **Design System**: Material Design-inspired adaptation with mobile-optimized touch targets (minimum 48px height)
+- **ActionButton Component** (`client/src/components/action-button.tsx`): Reusable button for all primary user-facing actions (auth flow, main app). Variants: dark (black bg, white text), light (white bg, dark text), outline. Props: variant, fullWidth (default true), loading, disabled. Use standard Shadcn Button for small utility actions in settings/admin.
 
 ### Backend Architecture
 - **Runtime**: Node.js with Express
