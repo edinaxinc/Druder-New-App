@@ -26,8 +26,8 @@ export function ActionButton({
   "data-testid": testId,
 }: ActionButtonProps) {
   const variantClasses = {
-    dark: "bg-[#101828] text-white border-[#9ea3ae] dark:bg-[#101828] dark:text-white",
-    light: "bg-white text-[#101828] border-[#e5e7eb] dark:bg-white dark:text-[#101828]",
+    dark: "bg-black text-white border-[#333] shadow-sm dark:bg-black dark:text-white dark:border-[#444]",
+    light: "bg-white text-black border-[#d1d5db] shadow-sm dark:bg-white dark:text-black dark:border-[#e5e7eb]",
     outline: "bg-transparent text-foreground border-border",
   };
 
