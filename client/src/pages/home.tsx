@@ -266,22 +266,23 @@ export default function Home() {
     return getClientColors(route.clientIds);
   };
 
-  // Get contact info for routes - for incoming/assigned routes, show assigner contact
+  // Get contact info for routes
+  // For own routes: show the client's contact info
+  // For incoming/accepted routes from someone else: show the sender (assigner) as primary contact
   const getRouteContactInfo = (route: Route): { name: string; phone: string } | null => {
-    // If route was assigned to us, show assigner's contact info first
-    if (route.assignerName && route.assignerPhone) {
+    // If this is someone else's route assigned to me, show sender's contact
+    if (!route.isMyRoute && route.assignerName && route.assignerPhone) {
       return { name: route.assignerName, phone: route.assignerPhone };
     }
-    // Otherwise fall back to client contact info
+    // For my own routes, show client contact info
     return getContactInfo(route.clientIds);
   };
 
-  // Get secondary contact info (client contact) - only shown when shareClientInfo is enabled
+  // Get secondary contact info (shared client contact from sender)
+  // Only shown on incoming/accepted routes when sender checked "share client contact"
   const getSecondaryContactInfo = (route: Route): { name: string; phone: string } | null => {
-    // Only show secondary contact if shareClientInfo is enabled and this is an assigned route
-    if (route.shareClientInfo && route.assignerName && route.assignerPhone) {
-      // Return the actual client contact info
-      return getContactInfo(route.clientIds);
+    if (!route.isMyRoute && route.shareClientInfo && route.sharedClientName && route.sharedClientPhone) {
+      return { name: route.sharedClientName, phone: route.sharedClientPhone };
     }
     return null;
   };
@@ -498,25 +499,28 @@ export default function Home() {
   const selectedDateRoutes = selectedDate ? getRoutesForDate(selectedDate) : [];
 
   // Filter routes by ownership and assignment
-  // My routes: Routes I own with no driver assigned, OR routes assigned TO ME that I accepted
+  // My routes: Routes I need to personally complete
   const myRoutes = routes.filter(r => {
-    // My own routes with no driver assigned
-    const isMyUnassignedRoute = r.isMyRoute && (!r.driverId || r.driverId === "none");
-    // Routes assigned to me that I've accepted
-    const isAcceptedAssignedToMe = r.isAssignedToMe && r.assignmentStatus === "accepted";
-    return isMyUnassignedRoute || isAcceptedAssignedToMe;
+    // Routes I own with no driver assigned (or driver is "none")
+    if (r.isMyRoute && (!r.driverId || r.driverId === "none")) return true;
+    // Routes I own AND assigned to myself (self-assigned) — only if accepted
+    if (r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
+    // Routes someone else sent me that I've accepted
+    if (!r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
+    return false;
   });
   
-  // Assigned routes: Routes I own that are assigned to someone else
+  // Assigned routes: Routes I own that are assigned to someone else (not to me)
   const assignedRoutes = routes.filter(r => 
     r.isMyRoute && 
     r.driverId && 
     r.driverId !== "none" && 
-    !r.isAssignedToMe // Assigned to someone else, not to me
+    !r.isAssignedToMe
   );
   
-  // Incoming routes: Routes assigned to me with pending status (or null status, which means newly assigned)
+  // Incoming routes: Routes someone else sent to me that I haven't accepted yet
   const incomingRoutes = routes.filter(r => 
+    !r.isMyRoute && 
     r.isAssignedToMe && 
     (r.assignmentStatus === "pending" || r.assignmentStatus === null)
   );

@@ -199,7 +199,32 @@ export async function registerRoutes(
         console.error("Validation error:", parsed.error.errors);
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const route = await storage.createRoute(parsed.data, userId);
+      
+      const routeData = { ...parsed.data };
+      
+      // If shareClientInfo is enabled and route has clients, embed the client contact info
+      if (routeData.shareClientInfo && routeData.clientIds && routeData.clientIds.length > 0) {
+        const allClients = await storage.getAllClients(userId);
+        for (const clientId of routeData.clientIds) {
+          const client = allClients.find(c => c.id === clientId);
+          if (client?.phone) {
+            routeData.sharedClientName = client.name;
+            routeData.sharedClientPhone = client.phone;
+            break;
+          }
+        }
+      }
+      
+      // If the assigned driver is linked to the route owner, auto-accept (self-assigned)
+      if (routeData.driverId && routeData.driverId !== "none") {
+        const myDrivers = await storage.getAllDrivers(userId);
+        const myDriverIds = myDrivers.map((d: { id: string }) => d.id);
+        if (myDriverIds.includes(routeData.driverId)) {
+          routeData.assignmentStatus = "accepted";
+        }
+      }
+      
+      const route = await storage.createRoute(routeData, userId);
       res.status(201).json(route);
     } catch (error) {
       console.error("Failed to create route:", error);
@@ -214,7 +239,36 @@ export async function registerRoutes(
       if (!parsed.success) {
         return res.status(400).json({ error: parsed.error.errors });
       }
-      const route = await storage.updateRoute(req.params.id, parsed.data, userId);
+      const routeData = { ...parsed.data };
+      
+      // If the assigned driver is linked to the route owner, auto-accept (self-assigned)
+      if (routeData.driverId && routeData.driverId !== "none") {
+        const myDrivers = await storage.getAllDrivers(userId);
+        const myDriverIds = myDrivers.map((d: { id: string }) => d.id);
+        if (myDriverIds.includes(routeData.driverId)) {
+          routeData.assignmentStatus = "accepted";
+        }
+      }
+      
+      // Recompute shared client fields when shareClientInfo or clientIds change
+      if (routeData.shareClientInfo && routeData.clientIds && routeData.clientIds.length > 0) {
+        const allClients = await storage.getAllClients(userId);
+        routeData.sharedClientName = null;
+        routeData.sharedClientPhone = null;
+        for (const clientId of routeData.clientIds) {
+          const client = allClients.find(c => c.id === clientId);
+          if (client?.phone) {
+            routeData.sharedClientName = client.name;
+            routeData.sharedClientPhone = client.phone;
+            break;
+          }
+        }
+      } else if (!routeData.shareClientInfo) {
+        routeData.sharedClientName = null;
+        routeData.sharedClientPhone = null;
+      }
+      
+      const route = await storage.updateRoute(req.params.id, routeData, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
@@ -360,10 +414,38 @@ export async function registerRoutes(
       }
       
       // Now that access is verified and status is updated, 
-      // if accepting and there's assigner info, auto-create client for the assigner
-      if (status === "accepted" && route.assignerName && !route.assignerClientId) {
+      // if accepting, auto-create the sender as a client (first time only)
+      // Only proceed if the route is from someone else (ownerId != current user)
+      if (status === "accepted" && route.ownerId && route.ownerId !== userId && !route.assignerClientId) {
+        // Get the sender's user profile for accurate name/phone
+        const senderProfile = await storage.getUserProfile(route.ownerId);
+        const senderFirstName = senderProfile?.firstName || "";
+        const senderLastName = senderProfile?.lastName || "";
+        const senderFullName = [senderFirstName, senderLastName].filter(Boolean).join(" ") || route.assignerName || "";
+        const senderPhone = senderProfile?.phone || route.assignerPhone || "";
+        
+        // Only create client if we have at least a real name
+        if (!senderFullName) {
+          // Skip client creation if we don't have a name
+          res.json(route);
+          return;
+        }
+        
         const existingClients = await storage.getAllClients(userId);
-        const existingClient = existingClients.find((c: { name: string }) => c.name === route.assignerName);
+        
+        // Check for duplicate by normalized phone first, then by name
+        const normalizedSenderPhone = senderPhone.replace(/\D/g, "");
+        let existingClient = null;
+        if (normalizedSenderPhone) {
+          existingClient = existingClients.find(c => 
+            c.phone && c.phone.replace(/\D/g, "") === normalizedSenderPhone
+          );
+        }
+        if (!existingClient) {
+          existingClient = existingClients.find(c => 
+            c.name.toLowerCase().trim() === senderFullName.toLowerCase().trim()
+          );
+        }
         
         let assignerClientId: string;
         if (existingClient) {
@@ -377,14 +459,14 @@ export async function registerRoutes(
           const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
           
           const newClient = await storage.createClient({
-            name: route.assignerName,
+            name: senderFullName,
             color: availableColor,
-            phone: route.assignerPhone || "",
+            phone: senderPhone,
           }, userId);
           assignerClientId = newClient.id;
         }
         
-        // Update route with assigner client ID - driver can update assigned route
+        // Update route with assigner client ID
         await storage.updateRouteAssignerClientId(req.params.id, assignerClientId, userId);
       }
       
