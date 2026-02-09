@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OtpInput } from "@/components/otp-input";
 import { SuccessModal } from "@/components/success-modal";
+import { ActionButton } from "@/components/action-button";
 import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -58,23 +59,17 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
   });
 
   return (
-    <Button
-      variant="outline"
+    <ActionButton
+      variant="dark"
       onClick={() => googleLogin()}
-      disabled={disabled || loading}
-      size="lg"
-      className="w-full rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+      disabled={disabled}
+      loading={loading}
+      className="font-bold"
       data-testid="button-google"
     >
-      {loading ? (
-        <Loader2 className="h-5 w-5 animate-spin" />
-      ) : (
-        <>
-          <SiGoogle className="h-[18px] w-[18px] mr-2" />
-          Continue with Google
-        </>
-      )}
-    </Button>
+      <SiGoogle className="h-[18px] w-[18px] mr-2" />
+      Continue with Google
+    </ActionButton>
   );
 }
 
@@ -401,26 +396,26 @@ export default function Login() {
 
             <div className="space-y-3">
               <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="outline"
+                <ActionButton
+                  variant="light"
+                  fullWidth={false}
                   onClick={() => { setError(""); setStep("phone"); }}
                   disabled={isLoading}
-                  size="lg"
-                  className="flex-1 rounded-[20px] min-h-[55px] text-base font-medium bg-white text-[#101828] border-[#e5e7eb] dark:bg-white dark:text-[#101828]"
+                  className="flex-1"
                   data-testid="button-enter-phone"
                 >
                   Phone
-                </Button>
-                <Button
-                  variant="outline"
+                </ActionButton>
+                <ActionButton
+                  variant="dark"
+                  fullWidth={false}
                   onClick={() => { setError(""); setStep("email"); }}
                   disabled={isLoading}
-                  size="lg"
-                  className="flex-1 rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+                  className="flex-1 font-bold"
                   data-testid="button-continue-email"
                 >
                   Email
-                </Button>
+                </ActionButton>
               </div>
 
               {hasGoogleAuth ? (
@@ -430,16 +425,15 @@ export default function Login() {
                   disabled={isLoading}
                 />
               ) : (
-                <Button
-                  variant="outline"
+                <ActionButton
+                  variant="dark"
                   disabled
-                  size="lg"
-                  className="w-full rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+                  className="font-bold"
                   data-testid="button-google"
                 >
                   <SiGoogle className="h-[18px] w-[18px] mr-2" />
                   Continue with Google
-                </Button>
+                </ActionButton>
               )}
             </div>
 
@@ -500,15 +494,15 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handlePhoneSubmit}
                   disabled={isLoading}
-                  size="lg"
-                  className="w-full text-base font-medium"
+                  loading={isLoading}
                   data-testid="button-send-code"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
-                </Button>
+                  Send verification code
+                </ActionButton>
 
                 <div className="text-center">
                   <Button
@@ -570,15 +564,15 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handleEmailSubmit}
                   disabled={isLoading}
-                  size="lg"
-                  className="w-full text-base font-medium"
+                  loading={isLoading}
                   data-testid="button-send-code"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Send verification code"}
-                </Button>
+                  Send verification code
+                </ActionButton>
 
                 <div className="text-center">
                   <Button
@@ -634,15 +628,15 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handlePhoneOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  size="lg"
-                  className="w-full text-base font-medium"
+                  loading={isLoading}
                   data-testid="button-verify"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify"}
-                </Button>
+                  Verify
+                </ActionButton>
 
                 <Button
                   variant="ghost"
@@ -694,15 +688,15 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handleEmailOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  size="lg"
-                  className="w-full text-base font-medium"
+                  loading={isLoading}
                   data-testid="button-verify"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Verify"}
-                </Button>
+                  Verify
+                </ActionButton>
 
                 <Button
                   variant="ghost"
@@ -757,14 +751,13 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handleNameSubmit}
-                  size="lg"
-                  className="w-full text-base font-medium"
                   data-testid="button-continue"
                 >
                   Continue
-                </Button>
+                </ActionButton>
               </div>
             </>
           )}
@@ -834,14 +827,13 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handleAltContactSubmit}
-                  size="lg"
-                  className="w-full text-base font-medium"
                   data-testid="button-send-code"
                 >
                   Send verification code
-                </Button>
+                </ActionButton>
               </div>
             </>
           )}
@@ -887,15 +879,15 @@ export default function Login() {
 
                 {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
 
-                <Button
+                <ActionButton
+                  variant="dark"
                   onClick={handleAltOtpSubmit}
                   disabled={isLoading || otp.length !== 4}
-                  size="lg"
-                  className="w-full text-base font-medium"
+                  loading={isLoading}
                   data-testid="button-complete"
                 >
-                  {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Complete setup"}
-                </Button>
+                  Complete setup
+                </ActionButton>
 
                 <Button
                   variant="ghost"
