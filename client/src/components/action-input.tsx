@@ -16,7 +16,7 @@ const ActionInput = React.forwardRef<HTMLInputElement, ActionInputProps>(
         )}
         <input
           className={cn(
-            "flex w-full rounded-[20px] border border-input bg-background min-h-[55px] px-5 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+            "flex w-full rounded-[20px] border-2 border-input bg-background min-h-[55px] px-5 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 transition-colors",
             icon && "pl-11",
             className
           )}
