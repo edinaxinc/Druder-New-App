@@ -63,7 +63,7 @@ function GoogleLoginButton({ onSuccess, onError, disabled }: GoogleLoginButtonPr
       onClick={() => googleLogin()}
       disabled={disabled || loading}
       size="lg"
-      className="w-full rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+      className="w-full rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
       data-testid="button-google"
     >
       {loading ? (
@@ -406,7 +406,7 @@ export default function Login() {
                   onClick={() => { setError(""); setStep("phone"); }}
                   disabled={isLoading}
                   size="lg"
-                  className="flex-1 rounded-full text-base font-medium bg-white text-[#101828] border-[#e5e7eb] dark:bg-white dark:text-[#101828]"
+                  className="flex-1 rounded-[20px] min-h-[55px] text-base font-medium bg-white text-[#101828] border-[#e5e7eb] dark:bg-white dark:text-[#101828]"
                   data-testid="button-enter-phone"
                 >
                   Phone
@@ -416,7 +416,7 @@ export default function Login() {
                   onClick={() => { setError(""); setStep("email"); }}
                   disabled={isLoading}
                   size="lg"
-                  className="flex-1 rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+                  className="flex-1 rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
                   data-testid="button-continue-email"
                 >
                   Email
@@ -434,7 +434,7 @@ export default function Login() {
                   variant="outline"
                   disabled
                   size="lg"
-                  className="w-full rounded-full text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
+                  className="w-full rounded-[20px] min-h-[55px] text-base font-bold border-[#9ea3ae] bg-black text-white dark:bg-black dark:text-white"
                   data-testid="button-google"
                 >
                   <SiGoogle className="h-[18px] w-[18px] mr-2" />
