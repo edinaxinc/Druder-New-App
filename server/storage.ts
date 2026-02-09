@@ -11,6 +11,10 @@ import { db } from "./db";
 import { eq, asc, desc, and, or, inArray } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
+function normalizePhone(phone: string): string {
+  return phone.replace(/\D/g, "");
+}
+
 function getWeekNumber(): number {
   const now = new Date();
   const start = new Date(now.getFullYear(), 0, 1);
@@ -1073,12 +1077,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAppUserByPhone(phone: string): Promise<AppUser | undefined> {
-    const [user] = await db.select().from(appUsers).where(eq(appUsers.phone, phone));
+    const normalized = normalizePhone(phone);
+    const [user] = await db.select().from(appUsers).where(eq(appUsers.phone, normalized));
     return user || undefined;
   }
 
   async getAppUserByEmail(email: string): Promise<AppUser | undefined> {
-    const [user] = await db.select().from(appUsers).where(eq(appUsers.email, email));
+    const normalized = email.trim().toLowerCase();
+    const [user] = await db.select().from(appUsers).where(eq(appUsers.email, normalized));
     return user || undefined;
   }
 
@@ -1088,8 +1094,8 @@ export class DatabaseStorage implements IStorage {
       .insert(appUsers)
       .values({
         id,
-        phone: insertUser.phone || null,
-        email: insertUser.email || null,
+        phone: insertUser.phone ? normalizePhone(insertUser.phone) : null,
+        email: insertUser.email ? insertUser.email.trim().toLowerCase() : null,
         fullName: insertUser.fullName,
         phoneVerified: insertUser.phoneVerified || false,
         emailVerified: insertUser.emailVerified || false,
@@ -1102,9 +1108,17 @@ export class DatabaseStorage implements IStorage {
     const [existing] = await db.select().from(appUsers).where(eq(appUsers.id, id));
     if (!existing) return undefined;
     
+    const normalizedUpdates = { ...updates };
+    if (normalizedUpdates.phone) {
+      normalizedUpdates.phone = normalizePhone(normalizedUpdates.phone);
+    }
+    if (normalizedUpdates.email) {
+      normalizedUpdates.email = normalizedUpdates.email.trim().toLowerCase();
+    }
+    
     const [updated] = await db
       .update(appUsers)
-      .set(updates)
+      .set(normalizedUpdates)
       .where(eq(appUsers.id, id))
       .returning();
     return updated;
