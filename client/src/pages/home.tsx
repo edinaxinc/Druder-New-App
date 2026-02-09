@@ -17,6 +17,8 @@ import { RouteActionsSheet } from "@/components/route-actions-sheet";
 import { AssignedRouteSheet } from "@/components/assigned-route-sheet";
 import { RouteCard } from "@/components/route-card";
 import { CompactRouteCard } from "@/components/compact-route-card";
+import { SwipeableRouteCard } from "@/components/swipeable-route-card";
+import { IncomingRouteSheet } from "@/components/incoming-route-sheet";
 import { getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend, cn, formatTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
@@ -36,6 +38,8 @@ export default function Home() {
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
+  const [incomingSheetOpen, setIncomingSheetOpen] = useState(false);
+  const [selectedIncomingRoute, setSelectedIncomingRoute] = useState<Route | null>(null);
   const [exportSheetOpen, setExportSheetOpen] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>("my-routes");
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
@@ -389,6 +393,11 @@ export default function Home() {
     setActionsSheetOpen(true);
   };
 
+  const handleOpenIncomingActions = (route: Route) => {
+    setSelectedIncomingRoute(route);
+    setIncomingSheetOpen(true);
+  };
+
   const handleEdit = (route: Route) => {
     setSelectedRoute(route);
     setEditSheetOpen(true);
@@ -678,44 +687,15 @@ export default function Home() {
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
                   {senderRoutes.map((route) => (
-                    <div key={route.id} className="space-y-2">
-                      <CompactRouteCard
-                        route={route}
-                        onClick={() => handleOpenActions(route)}
-                        clientColors={getRouteColors(route)}
-                        showAssignmentStatus={true}
-                      />
-                      <div className="flex gap-2 justify-end px-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="bg-green-500/10 text-green-600 border-green-500/30"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAssignmentStatusMutation.mutate({ id: route.id, status: "accepted" });
-                          }}
-                          disabled={updateAssignmentStatusMutation.isPending}
-                          data-testid={`button-accept-route-${route.id}`}
-                        >
-                          <Check className="h-4 w-4 mr-1" />
-                          Accept
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="bg-red-500/10 text-red-600 border-red-500/30"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            updateAssignmentStatusMutation.mutate({ id: route.id, status: "rejected" });
-                          }}
-                          disabled={updateAssignmentStatusMutation.isPending}
-                          data-testid={`button-reject-route-${route.id}`}
-                        >
-                          <X className="h-4 w-4 mr-1" />
-                          Decline
-                        </Button>
-                      </div>
-                    </div>
+                    <SwipeableRouteCard
+                      key={route.id}
+                      route={route}
+                      onClick={() => handleOpenIncomingActions(route)}
+                      clientColors={getRouteColors(route)}
+                      onAccept={(id) => updateAssignmentStatusMutation.mutate({ id, status: "accepted" })}
+                      onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
+                      disabled={updateAssignmentStatusMutation.isPending}
+                    />
                   ))}
                 </div>
               )}
@@ -1086,6 +1066,20 @@ export default function Home() {
         }}
         drivers={drivers}
         clientColors={selectedAssignedRoute ? getClientColors(selectedAssignedRoute.clientIds) : []}
+      />
+
+      <IncomingRouteSheet
+        route={selectedIncomingRoute}
+        open={incomingSheetOpen}
+        onOpenChange={setIncomingSheetOpen}
+        onAccept={(id) => {
+          updateAssignmentStatusMutation.mutate({ id, status: "accepted" });
+        }}
+        onReject={(id) => {
+          updateAssignmentStatusMutation.mutate({ id, status: "rejected" });
+        }}
+        isPending={updateAssignmentStatusMutation.isPending}
+        clientColors={selectedIncomingRoute ? getClientColors(selectedIncomingRoute.clientIds) : []}
       />
 
       <ExportSheet
