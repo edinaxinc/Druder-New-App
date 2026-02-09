@@ -2,16 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { Route } from "@shared/schema";
 import { CompactRouteCard } from "@/components/compact-route-card";
 import { Check, X } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 
 const SWIPE_THRESHOLD = 100;
 const RESISTANCE_FACTOR = 0.6;
@@ -185,30 +176,19 @@ export function SwipeableRouteCard({
         </div>
       </div>
 
-      <AlertDialog open={confirmAction !== null} onOpenChange={(open) => { if (!open) setConfirmAction(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirmAction === "accept" ? "Accept this route?" : "Decline this route?"}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirmAction === "accept"
-                ? "This route will be added to your schedule. You can start driving it anytime."
-                : "This route will be declined and removed from your incoming requests."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-confirm">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirm}
-              className={confirmAction === "reject" ? "bg-red-600 text-white" : ""}
-              data-testid={`button-confirm-${confirmAction}`}
-            >
-              {confirmAction === "accept" ? "Accept" : "Decline"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmSheet
+        open={confirmAction !== null}
+        onOpenChange={(open) => { if (!open) setConfirmAction(null); }}
+        title={confirmAction === "accept" ? "Accept this route?" : "Decline this route?"}
+        description={confirmAction === "accept"
+          ? "This route will be added to your schedule. You can start driving it anytime."
+          : "This route will be declined and removed from your incoming requests."}
+        confirmLabel={confirmAction === "accept" ? "Accept" : "Decline"}
+        onConfirm={handleConfirm}
+        variant={confirmAction === "reject" ? "destructive" : "default"}
+        data-testid-confirm={`button-confirm-${confirmAction}`}
+        data-testid-cancel="button-cancel-confirm"
+      />
     </>
   );
 }
