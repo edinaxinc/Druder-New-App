@@ -27,8 +27,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft } from "lucide-react";
-import { ClientMultiSelect } from "@/components/client-multi-select";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X } from "lucide-react";
+import { ActionButton } from "@/components/action-button";
+import { ActionInput } from "@/components/action-input";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -79,6 +80,13 @@ export function CreateRouteSheet({
   const [selectedClientIds, setSelectedClientIds] = useState<string[]>([]);
   const [manualClientName, setManualClientName] = useState("");
   
+  // Sub-view state
+  const [clientSubView, setClientSubView] = useState(false);
+  const [driverSubView, setDriverSubView] = useState(false);
+  const [clientSearch, setClientSearch] = useState("");
+  const [driverSearch, setDriverSearch] = useState("");
+  const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
+
   // Driver state
   const [driverId, setDriverId] = useState<string>("");
   const [shareClientInfo, setShareClientInfo] = useState(false);
@@ -213,6 +221,17 @@ export function CreateRouteSheet({
     clearPredictions();
   };
 
+  // Sync selectedDriverIds -> driverId for submit logic
+  useEffect(() => {
+    if (selectedDriverIds.includes("__self__")) {
+      setDriverId("none");
+    } else if (selectedDriverIds.length > 0) {
+      setDriverId(selectedDriverIds[0]);
+    } else {
+      setDriverId("");
+    }
+  }, [selectedDriverIds]);
+
   // Clear search state when focus changes
   useEffect(() => {
     if (!focusedAddressField) {
@@ -237,6 +256,13 @@ export function CreateRouteSheet({
       }
       setManualClientName("");
       setDriverId(editingRoute.driverId || "");
+      if (editingRoute.driverId === "none") {
+        setSelectedDriverIds(["__self__"]);
+      } else if (editingRoute.driverId) {
+        setSelectedDriverIds([editingRoute.driverId]);
+      } else {
+        setSelectedDriverIds([]);
+      }
       setShareClientInfo(editingRoute.shareClientInfo || false);
       setFromAddress(editingRoute.fromAddress);
       setFromAddressName(editingRoute.fromAddressName || null);
@@ -290,6 +316,11 @@ export function CreateRouteSheet({
       }
       setManualClientName("");
       setDriverId(editingRide.driverId || "none");
+      if (editingRide.driverId === "none" || !editingRide.driverId) {
+        setSelectedDriverIds(["__self__"]);
+      } else {
+        setSelectedDriverIds([editingRide.driverId]);
+      }
       setFromAddress(editingRide.fromAddress);
       setFromAddressName(editingRide.fromAddressName || null);
       setFromAddressIcon(editingRide.fromAddressIcon || "other");
@@ -364,6 +395,11 @@ export function CreateRouteSheet({
     setHistoryWaitingSeconds(0);
     setHistoryStopsCount(0);
     setPriceOverride(false);
+    setClientSubView(false);
+    setDriverSubView(false);
+    setClientSearch("");
+    setDriverSearch("");
+    setSelectedDriverIds([]);
   };
 
   // Calculate price for history editing based on pricing breakdown
@@ -761,272 +797,476 @@ export function CreateRouteSheet({
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
             {/* STEP 1: Schedule, Client, Driver */}
             {step === 1 && (
-              <div className="space-y-6 pb-8">
-                {/* Collapsible Schedule Section - collapsible for new routes, expanded for editing */}
-                {!needsPricingStep && !isEditingRoute ? (
-                  <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
-                    <CollapsibleTrigger asChild>
-                      <Button 
-                        variant="outline" 
-                        className="w-full h-14 justify-between px-4"
-                        data-testid="button-schedule-toggle"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Clock className="h-5 w-5 text-muted-foreground" />
-                          <div className="text-left">
-                            {scheduleExpanded ? (
-                              <span className="font-medium">Schedule</span>
-                            ) : (
-                              <>
-                                <span className="font-medium">Departs now</span>
-                                <span className="text-sm text-muted-foreground ml-2">
-                                  {getCurrentTimeDisplay()}, {getCurrentDateDisplay()}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        {scheduleExpanded ? (
-                          <ChevronDown className="h-5 w-5 text-muted-foreground" />
-                        ) : (
-                          <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                        )}
-                      </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="space-y-4 pt-4">
-                      <p className="text-sm text-muted-foreground">
-                        Leave blank for immediate departure
-                      </p>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="recurring-toggle" className="flex items-center gap-2 cursor-pointer">
-                          <Repeat className="h-4 w-4 text-muted-foreground" />
-                          Recurring route
-                        </Label>
-                        <Switch 
-                          id="recurring-toggle"
-                          checked={routeType === "recurring"}
-                          onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
-                          data-testid="switch-recurring"
-                        />
-                      </div>
-
-                      {routeType === "recurring" ? (
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-muted-foreground" />
-                            Day of Week
-                          </Label>
-                          <Select value={day} onValueChange={setDay}>
-                            <SelectTrigger className="h-12" data-testid="select-day">
-                              <SelectValue placeholder="Select day" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {DAYS_OF_WEEK.map((d) => (
-                                <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                                  {DAY_LABELS[d]}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <Label className="flex items-center gap-2">
-                            <Calendar className="h-4 w-4 text-muted-foreground" />
-                            Date
-                          </Label>
-                          <Input
-                            type="date"
-                            value={scheduledDate}
-                            onChange={(e) => setScheduledDate(e.target.value)}
-                            className="h-12"
-                            data-testid="input-date"
-                          />
-                        </div>
-                      )}
-
-                      <div className="space-y-2">
-                        <Label className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-muted-foreground" />
-                          Pickup Time
-                        </Label>
-                        <Input
-                          type="time"
-                          value={pickupTime}
-                          onChange={(e) => setPickupTime(e.target.value)}
-                          className="h-12"
-                          data-testid="input-pickup-time"
-                        />
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
-                ) : (
-                  /* Editing mode - show full schedule (history shows date/time, route editing shows recurring toggle) */
-                  <div className="space-y-4">
-                    {/* Show recurring toggle only for incomplete route editing */}
-                    {isEditingRoute && !isEditingCompletedRoute && (
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
-                          <Repeat className="h-4 w-4 text-muted-foreground" />
-                          Recurring route
-                        </Label>
-                        <Switch 
-                          id="recurring-toggle-edit"
-                          checked={routeType === "recurring"}
-                          onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
-                          data-testid="switch-recurring"
-                        />
-                      </div>
-                    )}
-
-                    {/* For completed routes, show read-only route type indicator */}
-                    {isEditingCompletedRoute && (
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Repeat className="h-4 w-4" />
-                        <span>{routeType === "recurring" ? "Recurring Route" : "One-Time Ride"}</span>
-                      </div>
-                    )}
-
-                    {/* For recurring routes (incomplete or completed), show day picker; otherwise show date picker */}
-                    {routeType === "recurring" && !isEditingHistory ? (
-                      <div className="space-y-2">
-                        <Label className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          Day of Week
-                        </Label>
-                        <Select value={day} onValueChange={setDay} disabled={isEditingCompletedRoute}>
-                          <SelectTrigger className="h-12" data-testid="select-day">
-                            <SelectValue placeholder="Select day" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DAYS_OF_WEEK.map((d) => (
-                              <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
-                                {DAY_LABELS[d]}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          Date
-                        </Label>
-                        <Input
-                          type="date"
-                          value={scheduledDate}
-                          onChange={(e) => setScheduledDate(e.target.value)}
-                          className="h-12"
-                          data-testid="input-date"
-                        />
-                      </div>
-                    )}
+              <>
+                {clientSubView ? (
+                  <div className="space-y-4 pb-8">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Select Client</p>
+                    
+                    <div className="relative">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <input
+                        type="text"
+                        value={clientSearch}
+                        onChange={(e) => setClientSearch(e.target.value)}
+                        placeholder="Search Client by Name / Phone"
+                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                        data-testid="input-search-clients"
+                      />
+                    </div>
                     
                     <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Clock className="h-4 w-4 text-muted-foreground" />
-                        {needsPricingStep ? "Time" : "Pickup Time"}
-                      </Label>
-                      <Input
-                        type="time"
-                        value={pickupTime}
-                        onChange={(e) => setPickupTime(e.target.value)}
-                        className="h-12"
-                        data-testid="input-pickup-time"
+                      {clients
+                        .filter(c => {
+                          if (!clientSearch.trim()) return true;
+                          const search = clientSearch.toLowerCase();
+                          return c.name.toLowerCase().includes(search) || (c.phone || "").includes(search);
+                        })
+                        .map((client) => {
+                          const isSelected = selectedClientIds.includes(client.id);
+                          const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                          return (
+                            <button
+                              key={client.id}
+                              type="button"
+                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                              onClick={() => {
+                                if (isSelected) {
+                                  setSelectedClientIds(selectedClientIds.filter(id => id !== client.id));
+                                } else {
+                                  setSelectedClientIds([...selectedClientIds, client.id]);
+                                }
+                              }}
+                              data-testid={`select-client-${client.id}`}
+                            >
+                              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                                <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-base truncate">{client.name}</p>
+                                <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "No phone"}</p>
+                              </div>
+                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                              }`}>
+                                {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+                    
+                    <div className="flex gap-3 pt-4">
+                      <ActionButton
+                        variant="outline"
+                        size="compact"
+                        fullWidth={false}
+                        className="flex-1"
+                        onClick={() => { setClientSubView(false); setClientSearch(""); }}
+                        data-testid="button-client-back"
+                      >
+                        Back
+                      </ActionButton>
+                      <ActionButton
+                        variant="dark"
+                        size="compact"
+                        fullWidth={false}
+                        className="flex-1"
+                        onClick={() => { setClientSubView(false); setClientSearch(""); }}
+                        data-testid="button-client-select"
+                      >
+                        Select
+                      </ActionButton>
+                    </div>
+                  </div>
+                ) : driverSubView ? (
+                  <div className="space-y-4 pb-8">
+                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Assign To</p>
+                    
+                    <div className="relative">
+                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <input
+                        type="text"
+                        value={driverSearch}
+                        onChange={(e) => setDriverSearch(e.target.value)}
+                        placeholder="Search Driver by Name"
+                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                        data-testid="input-search-drivers"
                       />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      {(!driverSearch.trim() || "assign to me".includes(driverSearch.toLowerCase())) && (
+                        <button
+                          type="button"
+                          className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                          onClick={() => {
+                            if (selectedDriverIds.includes("__self__")) {
+                              setSelectedDriverIds(selectedDriverIds.filter(id => id !== "__self__"));
+                            } else {
+                              setSelectedDriverIds(["__self__"]);
+                            }
+                          }}
+                          data-testid="select-driver-self"
+                        >
+                          <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                            <User className="h-5 w-5 text-white dark:text-black" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-base truncate">Assign to me</p>
+                          </div>
+                          <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                            selectedDriverIds.includes("__self__") ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                          }`}>
+                            {selectedDriverIds.includes("__self__") && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                          </div>
+                        </button>
+                      )}
+                      
+                      {drivers
+                        .filter(d => {
+                          if (!driverSearch.trim()) return true;
+                          return d.name.toLowerCase().includes(driverSearch.toLowerCase());
+                        })
+                        .map((driver) => {
+                          const isSelected = selectedDriverIds.includes(driver.id);
+                          const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                          return (
+                            <button
+                              key={driver.id}
+                              type="button"
+                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                              onClick={() => {
+                                if (isSelected) {
+                                  setSelectedDriverIds(selectedDriverIds.filter(id => id !== driver.id));
+                                } else {
+                                  setSelectedDriverIds([driver.id]);
+                                }
+                              }}
+                              data-testid={`select-driver-${driver.id}`}
+                            >
+                              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                                <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="font-semibold text-base truncate">{driver.name}</p>
+                              </div>
+                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                              }`}>
+                                {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                              </div>
+                            </button>
+                          );
+                        })}
+                    </div>
+                    
+                    <div className="flex gap-3 pt-4">
+                      <ActionButton
+                        variant="outline"
+                        size="compact"
+                        fullWidth={false}
+                        className="flex-1"
+                        onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
+                        data-testid="button-driver-back"
+                      >
+                        Back
+                      </ActionButton>
+                      <ActionButton
+                        variant="dark"
+                        size="compact"
+                        fullWidth={false}
+                        className="flex-1"
+                        onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
+                        data-testid="button-driver-select"
+                      >
+                        Select
+                      </ActionButton>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-6 pb-8">
+                    {/* Collapsible Schedule Section - collapsible for new routes, expanded for editing */}
+                    {!needsPricingStep && !isEditingRoute ? (
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Schedule</p>
+                        <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
+                          <CollapsibleTrigger asChild>
+                            <button
+                              type="button"
+                              className="w-full flex items-center justify-between px-4 py-3.5 border border-border rounded-[20px] hover-elevate"
+                              data-testid="button-schedule-toggle"
+                            >
+                              <div className="flex items-center gap-3">
+                                <Clock className="h-5 w-5 text-muted-foreground" />
+                                <span className="font-medium text-base">
+                                  {scheduleExpanded ? "Schedule" : "Departs now"}
+                                </span>
+                              </div>
+                              {scheduleExpanded ? (
+                                <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                              ) : (
+                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                              )}
+                            </button>
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="space-y-4 pt-4">
+                            <p className="text-sm text-muted-foreground">
+                              Leave blank for immediate departure
+                            </p>
+                            
+                            <div className="flex items-center justify-between">
+                              <Label htmlFor="recurring-toggle" className="flex items-center gap-2 cursor-pointer">
+                                <Repeat className="h-4 w-4 text-muted-foreground" />
+                                Recurring route
+                              </Label>
+                              <Switch 
+                                id="recurring-toggle"
+                                checked={routeType === "recurring"}
+                                onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                                data-testid="switch-recurring"
+                              />
+                            </div>
+
+                            {routeType === "recurring" ? (
+                              <div className="space-y-2">
+                                <Label className="flex items-center gap-2">
+                                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                                  Day of Week
+                                </Label>
+                                <Select value={day} onValueChange={setDay}>
+                                  <SelectTrigger className="h-12 rounded-[20px]" data-testid="select-day">
+                                    <SelectValue placeholder="Select day" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {DAYS_OF_WEEK.map((d) => (
+                                      <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                                        {DAY_LABELS[d]}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                <Label className="flex items-center gap-2">
+                                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                                  Date
+                                </Label>
+                                <Input
+                                  type="date"
+                                  value={scheduledDate}
+                                  onChange={(e) => setScheduledDate(e.target.value)}
+                                  className="h-12 rounded-[20px]"
+                                  data-testid="input-date"
+                                />
+                              </div>
+                            )}
+
+                            <div className="space-y-2">
+                              <Label className="flex items-center gap-2">
+                                <Clock className="h-4 w-4 text-muted-foreground" />
+                                Pickup Time
+                              </Label>
+                              <Input
+                                type="time"
+                                value={pickupTime}
+                                onChange={(e) => setPickupTime(e.target.value)}
+                                className="h-12 rounded-[20px]"
+                                data-testid="input-pickup-time"
+                              />
+                            </div>
+                          </CollapsibleContent>
+                        </Collapsible>
+                      </div>
+                    ) : (
+                      /* Editing mode - show full schedule (history shows date/time, route editing shows recurring toggle) */
+                      <div className="space-y-4">
+                        {/* Show recurring toggle only for incomplete route editing */}
+                        {isEditingRoute && !isEditingCompletedRoute && (
+                          <div className="flex items-center justify-between">
+                            <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
+                              <Repeat className="h-4 w-4 text-muted-foreground" />
+                              Recurring route
+                            </Label>
+                            <Switch 
+                              id="recurring-toggle-edit"
+                              checked={routeType === "recurring"}
+                              onCheckedChange={(checked) => setRouteType(checked ? "recurring" : "one-time")}
+                              data-testid="switch-recurring"
+                            />
+                          </div>
+                        )}
+
+                        {/* For completed routes, show read-only route type indicator */}
+                        {isEditingCompletedRoute && (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                            <Repeat className="h-4 w-4" />
+                            <span>{routeType === "recurring" ? "Recurring Route" : "One-Time Ride"}</span>
+                          </div>
+                        )}
+
+                        {/* For recurring routes (incomplete or completed), show day picker; otherwise show date picker */}
+                        {routeType === "recurring" && !isEditingHistory ? (
+                          <div className="space-y-2">
+                            <Label className="flex items-center gap-2">
+                              <Calendar className="h-4 w-4 text-muted-foreground" />
+                              Day of Week
+                            </Label>
+                            <Select value={day} onValueChange={setDay} disabled={isEditingCompletedRoute}>
+                              <SelectTrigger className="h-12 rounded-[20px]" data-testid="select-day">
+                                <SelectValue placeholder="Select day" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {DAYS_OF_WEEK.map((d) => (
+                                  <SelectItem key={d} value={d} data-testid={`option-day-${d}`}>
+                                    {DAY_LABELS[d]}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label className="flex items-center gap-2">
+                              <Calendar className="h-4 w-4 text-muted-foreground" />
+                              Date
+                            </Label>
+                            <Input
+                              type="date"
+                              value={scheduledDate}
+                              onChange={(e) => setScheduledDate(e.target.value)}
+                              className="h-12 rounded-[20px]"
+                              data-testid="input-date"
+                            />
+                          </div>
+                        )}
+                        
+                        <div className="space-y-2">
+                          <Label className="flex items-center gap-2">
+                            <Clock className="h-4 w-4 text-muted-foreground" />
+                            {needsPricingStep ? "Time" : "Pickup Time"}
+                          </Label>
+                          <Input
+                            type="time"
+                            value={pickupTime}
+                            onChange={(e) => setPickupTime(e.target.value)}
+                            className="h-12 rounded-[20px]"
+                            data-testid="input-pickup-time"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Client Selection */}
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Client</p>
+                      <button
+                        type="button"
+                        className="w-full flex items-center justify-center px-4 py-3.5 border border-border rounded-[20px] hover-elevate"
+                        onClick={() => setClientSubView(true)}
+                        data-testid="select-clients"
+                      >
+                        <span className="font-medium text-base">
+                          {selectedClientIds.length > 0
+                            ? clients.filter(c => selectedClientIds.includes(c.id)).map(c => c.name).join(", ")
+                            : "Select"}
+                        </span>
+                      </button>
+                      {selectedClientIds.length === 0 && (
+                        <button
+                          type="button"
+                          className="text-sm text-muted-foreground"
+                          onClick={() => setClientSubView(true)}
+                          data-testid="button-add-new-client"
+                        >
+                          + Add new client
+                        </button>
+                      )}
+                      {selectedClientIds.length > 0 && (
+                        <div className="space-y-2">
+                          {clients.filter(c => selectedClientIds.includes(c.id)).map((client) => {
+                            const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                            return (
+                              <div key={client.id} className="flex items-center gap-3 p-3 border border-border rounded-[20px]">
+                                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-base truncate">{client.name}</p>
+                                  <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedClientIds(selectedClientIds.filter(id => id !== client.id))}
+                                  className="shrink-0 p-1"
+                                >
+                                  <X className="h-4 w-4 text-muted-foreground" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Driver Selection */}
+                    {drivers.length > 0 && !needsPricingStep && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                          Driver <span className="normal-case font-normal">(optional)</span>
+                        </p>
+                        <button
+                          type="button"
+                          className="w-full flex items-center justify-center px-4 py-3.5 border border-border rounded-[20px] hover-elevate"
+                          onClick={() => setDriverSubView(true)}
+                          data-testid="select-driver"
+                        >
+                          <span className="font-medium text-base">
+                            {selectedDriverIds.includes("__self__")
+                              ? "Assign to me"
+                              : selectedDriverIds.length > 0
+                                ? drivers.filter(d => selectedDriverIds.includes(d.id)).map(d => d.name).join(", ")
+                                : "Select"}
+                          </span>
+                        </button>
+                        
+                        {driverId && driverId !== "none" && !selectedDriverIds.includes("__self__") && (
+                          <div className="flex items-center gap-3 pt-1">
+                            <Checkbox
+                              id="share-client-info"
+                              checked={shareClientInfo}
+                              onCheckedChange={(checked) => setShareClientInfo(checked === true)}
+                              data-testid="checkbox-share-client-info"
+                            />
+                            <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
+                              Share client contact info with driver
+                            </Label>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Next Step Button */}
+                    <div className="pt-4">
+                      <ActionButton
+                        variant="dark"
+                        onClick={() => setStep(2)}
+                        disabled={!isStep1Valid}
+                        data-testid="button-next-step"
+                      >
+                        Next
+                      </ActionButton>
                     </div>
                   </div>
                 )}
-
-                {/* Client Selection */}
-                <div className="space-y-3">
-                  <Label className="flex items-center gap-2 text-base">
-                    <User className="h-5 w-5 text-muted-foreground" />
-                    Select Clients
-                    {selectedClientIds.length > 0 && (
-                      <span className="text-sm text-muted-foreground">({selectedClientIds.length})</span>
-                    )}
-                  </Label>
-                  <ClientMultiSelect
-                    clients={clients}
-                    selectedClientIds={selectedClientIds}
-                    onSelectionChange={setSelectedClientIds}
-                    manualClientName={manualClientName}
-                    onManualClientNameChange={setManualClientName}
-                    showManualInput={true}
-                    data-testid="select-clients"
-                  />
-                </div>
-
-                {/* Driver Selection */}
-                {drivers.length > 0 && !needsPricingStep && (
-                  <div className="space-y-3">
-                    <Label className="flex items-center gap-2 text-base">
-                      <Car className="h-5 w-5 text-muted-foreground" />
-                      Assign Driver
-                      <span className="text-sm text-muted-foreground font-normal">(optional)</span>
-                    </Label>
-                    <Select value={driverId} onValueChange={setDriverId}>
-                      <SelectTrigger className="h-12" data-testid="select-driver">
-                        <SelectValue placeholder="Route goes to you if unassigned" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">No driver (route goes to me)</SelectItem>
-                        {drivers.map((driver) => (
-                          <SelectItem key={driver.id} value={driver.id} data-testid={`option-driver-${driver.id}`}>
-                            {driver.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    
-                    {driverId && driverId !== "none" && (
-                      <div className="flex items-center gap-3 pt-1">
-                        <Checkbox
-                          id="share-client-info"
-                          checked={shareClientInfo}
-                          onCheckedChange={(checked) => setShareClientInfo(checked === true)}
-                          data-testid="checkbox-share-client-info"
-                        />
-                        <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
-                          Share client contact info with driver
-                        </Label>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Next Step Button */}
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => handleOpenChange(false)}
-                    data-testid="button-cancel"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    className="flex-1 h-12"
-                    disabled={!isStep1Valid}
-                    onClick={() => setStep(2)}
-                    data-testid="button-next-step"
-                  >
-                    Next Step
-                  </Button>
-                </div>
-              </div>
+              </>
             )}
 
             {/* STEP 2: Addresses (Uber/Lyft style) */}
             {step === 2 && (
               <div className="space-y-4 pb-8">
                 {/* Uber/Lyft style stacked address inputs in a card with connecting line */}
-                <div className="border-2 border-border rounded-xl bg-card overflow-hidden">
+                <div className="border-2 border-border rounded-[20px] bg-card overflow-hidden">
                   <div className="flex">
                     {/* Left column: indicators with connecting line */}
                     <div className="flex flex-col items-center py-3 pl-4 pr-2">
@@ -1205,30 +1445,18 @@ export function CreateRouteSheet({
                   </div>
                 )}
 
-                {/* Next or Continue button */}
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => handleOpenChange(false)}
-                    data-testid="button-cancel"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    className="flex-1 h-12"
-                    disabled={!isStep2Valid}
-                    onClick={() => {
-                      setFocusedAddressField(null);
-                      setStep(3);
-                    }}
-                    data-testid="button-next-step-2"
-                  >
-                    Next Step
-                  </Button>
-                </div>
+                {/* Next button */}
+                <ActionButton
+                  variant="dark"
+                  disabled={!isStep2Valid}
+                  onClick={() => {
+                    setFocusedAddressField(null);
+                    setStep(3);
+                  }}
+                  data-testid="button-next-step-2"
+                >
+                  Next
+                </ActionButton>
               </div>
             )}
 
@@ -1246,13 +1474,13 @@ export function CreateRouteSheet({
                     onChange={(e) => setNote(e.target.value)}
                     placeholder="Any special instructions for this route..."
                     rows={4}
-                    className="resize-none"
+                    className="resize-none rounded-[20px]"
                     data-testid="input-note"
                   />
                 </div>
 
                 {/* Summary */}
-                <div className="bg-muted/50 rounded-lg p-4 space-y-2">
+                <div className="bg-muted/50 rounded-[20px] p-4 space-y-2">
                   <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide">Summary</h4>
                   <div className="space-y-1 text-sm">
                     <p><span className="text-muted-foreground">From:</span> {fromAddressName || fromAddress}</p>
@@ -1268,37 +1496,25 @@ export function CreateRouteSheet({
                 </div>
 
                 {/* Save Button - for new routes, save here; for history, go to Step 4 */}
-                <div className="flex gap-3 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => handleOpenChange(false)}
-                    data-testid="button-cancel"
+                {needsPricingStep ? (
+                  <ActionButton
+                    variant="dark"
+                    onClick={() => setStep(4)}
+                    data-testid="button-next-pricing"
                   >
-                    Cancel
-                  </Button>
-                  {needsPricingStep ? (
-                    <Button
-                      type="button"
-                      className="flex-1 h-12"
-                      onClick={() => setStep(4)}
-                      data-testid="button-next-pricing"
-                    >
-                      Set Pricing
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      className="flex-1 h-12"
-                      disabled={isPending}
-                      onClick={handleSubmit}
-                      data-testid="button-save-route"
-                    >
-                      {getButtonText()}
-                    </Button>
-                  )}
-                </div>
+                    Set Pricing
+                  </ActionButton>
+                ) : (
+                  <ActionButton
+                    variant="dark"
+                    disabled={isPending}
+                    loading={isPending}
+                    onClick={handleSubmit}
+                    data-testid="button-save-route"
+                  >
+                    {getButtonText()}
+                  </ActionButton>
+                )}
               </div>
             )}
 
@@ -1306,7 +1522,7 @@ export function CreateRouteSheet({
             {step === 4 && needsPricingStep && (
               <div className="space-y-6 pb-8">
                 {/* Round Trip Toggle - synced with Step 2 toggle */}
-                <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
+                <div className="flex items-center justify-between p-4 bg-muted/30 rounded-[20px]">
                   <div className="flex items-center gap-3">
                     <Repeat className="h-5 w-5 text-muted-foreground" />
                     <div>
@@ -1328,7 +1544,7 @@ export function CreateRouteSheet({
                 </div>
                 
                 {/* Time Breakdown */}
-                <div className="space-y-4 p-4 bg-muted/30 rounded-lg">
+                <div className="space-y-4 p-4 bg-muted/30 rounded-[20px]">
                   <Label className="flex items-center gap-2 text-base font-medium">
                     <Timer className="h-5 w-5 text-muted-foreground" />
                     Time Breakdown
@@ -1416,7 +1632,7 @@ export function CreateRouteSheet({
                 </div>
                 
                 {/* Price Section */}
-                <div className="space-y-4 p-4 bg-primary/5 rounded-lg border border-primary/20">
+                <div className="space-y-4 p-4 bg-primary/5 rounded-[20px] border border-primary/20">
                   <div className="flex items-center justify-between">
                     <Label className="flex items-center gap-2 text-base font-medium">
                       <DollarSign className="h-5 w-5 text-primary" />
@@ -1465,44 +1681,36 @@ export function CreateRouteSheet({
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
                       placeholder="Enter custom price"
-                      className="h-12"
+                      className="h-12 rounded-[20px]"
                       data-testid="input-price-override"
                     />
                   )}
                 </div>
                 
                 {/* Save Button */}
-                <div className="flex gap-3 pt-4">
-                  {isEditingHistory && onDeleteRide && (
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      className="h-12"
-                      onClick={handleDelete}
-                      disabled={isDeleting}
-                      data-testid="button-delete-ride"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="flex-1 h-12"
-                    onClick={() => handleOpenChange(false)}
-                    data-testid="button-cancel"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    className="flex-1 h-12"
+                <div className="space-y-3 pt-4">
+                  <ActionButton
+                    variant="dark"
                     disabled={isPending}
+                    loading={isPending}
                     onClick={handleSubmit}
                     data-testid="button-save-ride"
                   >
-                    {isPending ? "Saving..." : (isEditingHistory ? "Save Ride" : "Update Route")}
-                  </Button>
+                    {isEditingHistory ? "Save Ride" : "Update Route"}
+                  </ActionButton>
+                  {isEditingHistory && onDeleteRide && (
+                    <ActionButton
+                      variant="outline"
+                      onClick={handleDelete}
+                      disabled={isDeleting}
+                      loading={isDeleting}
+                      className="text-destructive border-destructive"
+                      data-testid="button-delete-ride"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Delete Ride
+                    </ActionButton>
+                  )}
                 </div>
               </div>
             )}
@@ -1562,7 +1770,7 @@ export function CreateRouteSheet({
                     value={tempStops[focusedStopIndex]?.address || ""}
                     onChange={(e) => handleStopChange(focusedStopIndex, e.target.value)}
                     placeholder="Enter stop address"
-                    className="h-14 pl-12 text-lg"
+                    className="h-14 pl-12 text-lg rounded-[20px]"
                     data-testid={`input-stop-${focusedStopIndex}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && tempStops[focusedStopIndex]?.address?.trim()) {
@@ -1577,14 +1785,13 @@ export function CreateRouteSheet({
 
                 {/* Confirm button */}
                 {tempStops[focusedStopIndex]?.address?.trim() && (
-                  <Button
-                    type="button"
-                    className="w-full h-12"
+                  <ActionButton
+                    variant="dark"
                     onClick={handleConfirmStop}
                     data-testid="button-confirm-stop"
                   >
                     Confirm Stop
-                  </Button>
+                  </ActionButton>
                 )}
 
                 {/* Address suggestions - saved first, then Google */}
@@ -1648,7 +1855,7 @@ export function CreateRouteSheet({
                 </p>
 
                 {/* Pickup display */}
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-[20px]">
                   {getAddressIndicator("from")}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground">Pickup</p>
@@ -1659,7 +1866,8 @@ export function CreateRouteSheet({
                 {/* Stops list */}
                 <div className="space-y-2">
                   {tempStops.map((stop, idx) => (
-                    <div key={idx} className="flex items-center gap-2 p-3 bg-muted/30 rounded-lg">
+                    <div key={idx} className="flex items-center gap-2 p-3 bg-muted/30 rounded-[20px]">
+                      <GripVertical className="h-4 w-4 text-muted-foreground/50 shrink-0" />
                       {getAddressIndicator("stop", "sm")}
                       <div 
                         className="flex-1 min-w-0 cursor-pointer"
@@ -1674,35 +1882,32 @@ export function CreateRouteSheet({
                           <p className="text-sm truncate">{stop.address || `Stop ${idx + 1}`}</p>
                         )}
                       </div>
-                      <Button
+                      <button
                         type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="shrink-0"
+                        className="shrink-0 p-1"
                         onClick={() => handleRemoveStop(idx)}
                         data-testid={`button-remove-stop-${idx}`}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                        <X className="h-4 w-4 text-muted-foreground" />
+                      </button>
                     </div>
                   ))}
 
                   {tempStops.length < 5 && (
-                    <Button
-                      type="button"
+                    <ActionButton
                       variant="outline"
-                      className="w-full h-12"
+                      size="compact"
                       onClick={handleAddStop}
                       data-testid="button-add-stop"
                     >
                       <Plus className="h-4 w-4 mr-2" />
                       Add Stop
-                    </Button>
+                    </ActionButton>
                   )}
                 </div>
 
                 {/* Drop-off display */}
-                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-[20px]">
                   {getAddressIndicator("to")}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs text-muted-foreground">Drop-off</p>
@@ -1711,16 +1916,13 @@ export function CreateRouteSheet({
                 </div>
 
                 {/* Save button */}
-                <div className="pt-4">
-                  <Button
-                    type="button"
-                    className="w-full h-12"
-                    onClick={handleSaveStops}
-                    data-testid="button-save-stops"
-                  >
-                    Save Stops
-                  </Button>
-                </div>
+                <ActionButton
+                  variant="dark"
+                  onClick={handleSaveStops}
+                  data-testid="button-save-stops"
+                >
+                  Save Stops
+                </ActionButton>
               </div>
             )}
           </div>
