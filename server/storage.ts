@@ -5,7 +5,9 @@ import {
   type Address, type InsertAddress, type InvoiceBranding, type InsertInvoiceBranding,
   type UserProfile, type InsertUserProfile,
   type AppUser, type InsertAppUser,
-  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers
+  type Invoice, type InsertInvoice, type InvoiceItem, type InvoiceStatus,
+  users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers,
+  invoices, invoiceItems
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc, and, or, inArray } from "drizzle-orm";
@@ -90,6 +92,18 @@ export interface IStorage {
   updateAppUser(id: string, user: Partial<InsertAppUser>): Promise<AppUser | undefined>;
   deleteAppUser(id: string): Promise<boolean>;
   seedTestUsers(): Promise<void>;
+
+  // Invoices
+  getAllInvoices(ownerId?: string): Promise<Invoice[]>;
+  getInvoice(id: string, ownerId?: string): Promise<Invoice | undefined>;
+  getInvoiceItems(invoiceId: string): Promise<InvoiceItem[]>;
+  createInvoice(invoice: InsertInvoice, ownerId?: string): Promise<Invoice>;
+  updateInvoiceStatus(id: string, status: InvoiceStatus, ownerId?: string): Promise<Invoice | undefined>;
+  recordPayment(id: string, amount: number, ownerId?: string): Promise<Invoice | undefined>;
+  removeInvoiceItem(invoiceId: string, itemId: string, ownerId?: string): Promise<Invoice | undefined>;
+  deleteInvoice(id: string, ownerId?: string): Promise<boolean>;
+  regenerateInvoice(id: string, ownerId?: string): Promise<Invoice | undefined>;
+  getRideInvoiceStatus(rideHistoryIds: string[], ownerId?: string): Promise<Record<string, { invoiceId: string; invoiceNumber: string; status: InvoiceStatus }>>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1127,6 +1141,237 @@ export class DatabaseStorage implements IStorage {
   async deleteAppUser(id: string): Promise<boolean> {
     const result = await db.delete(appUsers).where(eq(appUsers.id, id)).returning();
     return result.length > 0;
+  }
+
+  // Invoice methods
+
+  async getAllInvoices(ownerId?: string): Promise<Invoice[]> {
+    if (ownerId) {
+      return db.select().from(invoices).where(eq(invoices.ownerId, ownerId)).orderBy(desc(invoices.createdAt));
+    }
+    return db.select().from(invoices).orderBy(desc(invoices.createdAt));
+  }
+
+  async getInvoice(id: string, ownerId?: string): Promise<Invoice | undefined> {
+    if (ownerId) {
+      const [invoice] = await db.select().from(invoices).where(and(eq(invoices.id, id), eq(invoices.ownerId, ownerId)));
+      return invoice || undefined;
+    }
+    const [invoice] = await db.select().from(invoices).where(eq(invoices.id, id));
+    return invoice || undefined;
+  }
+
+  async getInvoiceItems(invoiceId: string): Promise<InvoiceItem[]> {
+    return db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, invoiceId)).orderBy(asc(invoiceItems.completedAt));
+  }
+
+  async createInvoice(insertInvoice: InsertInvoice, ownerId?: string): Promise<Invoice> {
+    const id = randomUUID();
+    const invoiceNumber = `INV-${String(Math.floor(Math.random() * 10000)).padStart(4, "0")}`;
+
+    const [invoice] = await db
+      .insert(invoices)
+      .values({
+        id,
+        invoiceNumber,
+        clientId: insertInvoice.clientId || null,
+        clientName: insertInvoice.clientName,
+        clientColor: insertInvoice.clientColor || "#6B7280",
+        status: "draft",
+        totalAmount: 0,
+        amountPaid: 0,
+        ownerId: ownerId || null,
+      })
+      .returning();
+
+    let totalAmount = 0;
+
+    for (const rideHistoryId of insertInvoice.rideHistoryIds) {
+      const [ride] = await db.select().from(rideHistory).where(eq(rideHistory.id, rideHistoryId));
+      if (!ride) continue;
+
+      const fromLabel = ride.fromAddressName || ride.fromAddress;
+      const toLabel = ride.toAddressName || ride.toAddress;
+      const description = `Trip: ${fromLabel} → ${toLabel}`;
+      const amount = ride.price || 0;
+      totalAmount += amount;
+
+      await db.insert(invoiceItems).values({
+        id: randomUUID(),
+        invoiceId: id,
+        rideHistoryId,
+        description,
+        amount,
+        completedAt: ride.completedAt,
+        fromAddress: ride.fromAddress,
+        toAddress: ride.toAddress,
+      });
+    }
+
+    const [updated] = await db
+      .update(invoices)
+      .set({ totalAmount })
+      .where(eq(invoices.id, id))
+      .returning();
+
+    return updated;
+  }
+
+  async updateInvoiceStatus(id: string, status: InvoiceStatus, ownerId?: string): Promise<Invoice | undefined> {
+    const whereClause = ownerId
+      ? and(eq(invoices.id, id), eq(invoices.ownerId, ownerId))
+      : eq(invoices.id, id);
+    const [existing] = await db.select().from(invoices).where(whereClause);
+    if (!existing) return undefined;
+
+    const updateData: Record<string, any> = { status };
+    if (status === "sent") {
+      updateData.sentAt = new Date();
+    } else if (status === "paid") {
+      updateData.paidAt = new Date();
+      updateData.amountPaid = existing.totalAmount;
+    }
+
+    const [updated] = await db
+      .update(invoices)
+      .set(updateData)
+      .where(whereClause)
+      .returning();
+    return updated;
+  }
+
+  async recordPayment(id: string, amount: number, ownerId?: string): Promise<Invoice | undefined> {
+    const whereClause = ownerId
+      ? and(eq(invoices.id, id), eq(invoices.ownerId, ownerId))
+      : eq(invoices.id, id);
+    const [existing] = await db.select().from(invoices).where(whereClause);
+    if (!existing) return undefined;
+
+    const newAmountPaid = existing.amountPaid + amount;
+    const updateData: Record<string, any> = { amountPaid: newAmountPaid };
+
+    if (newAmountPaid >= existing.totalAmount) {
+      updateData.status = "paid";
+      updateData.paidAt = new Date();
+    }
+
+    const [updated] = await db
+      .update(invoices)
+      .set(updateData)
+      .where(whereClause)
+      .returning();
+    return updated;
+  }
+
+  async removeInvoiceItem(invoiceId: string, itemId: string, ownerId?: string): Promise<Invoice | undefined> {
+    const whereClause = ownerId
+      ? and(eq(invoices.id, invoiceId), eq(invoices.ownerId, ownerId))
+      : eq(invoices.id, invoiceId);
+    const [existing] = await db.select().from(invoices).where(whereClause);
+    if (!existing) return undefined;
+
+    await db.delete(invoiceItems).where(eq(invoiceItems.id, itemId));
+
+    const remainingItems = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, invoiceId));
+
+    if (remainingItems.length === 0) {
+      await db.delete(invoices).where(eq(invoices.id, invoiceId));
+      return undefined;
+    }
+
+    const newTotal = remainingItems.reduce((sum, item) => sum + item.amount, 0);
+    const cappedAmountPaid = Math.min(existing.amountPaid, newTotal);
+
+    const [updated] = await db
+      .update(invoices)
+      .set({ totalAmount: newTotal, amountPaid: cappedAmountPaid })
+      .where(eq(invoices.id, invoiceId))
+      .returning();
+    return updated;
+  }
+
+  async deleteInvoice(id: string, ownerId?: string): Promise<boolean> {
+    const whereClause = ownerId
+      ? and(eq(invoices.id, id), eq(invoices.ownerId, ownerId))
+      : eq(invoices.id, id);
+
+    await db.delete(invoiceItems).where(eq(invoiceItems.invoiceId, id));
+    const result = await db.delete(invoices).where(whereClause).returning();
+    return result.length > 0;
+  }
+
+  async regenerateInvoice(id: string, ownerId?: string): Promise<Invoice | undefined> {
+    const whereClause = ownerId
+      ? and(eq(invoices.id, id), eq(invoices.ownerId, ownerId))
+      : eq(invoices.id, id);
+    const [existing] = await db.select().from(invoices).where(whereClause);
+    if (!existing) return undefined;
+
+    const oldItems = await db.select().from(invoiceItems).where(eq(invoiceItems.invoiceId, id));
+    await db.delete(invoiceItems).where(eq(invoiceItems.invoiceId, id));
+
+    let totalAmount = 0;
+    let validCount = 0;
+
+    for (const oldItem of oldItems) {
+      const [ride] = await db.select().from(rideHistory).where(eq(rideHistory.id, oldItem.rideHistoryId));
+      if (!ride) continue;
+
+      const fromLabel = ride.fromAddressName || ride.fromAddress;
+      const toLabel = ride.toAddressName || ride.toAddress;
+      const description = `Trip: ${fromLabel} → ${toLabel}`;
+      const amount = ride.price || 0;
+      totalAmount += amount;
+      validCount++;
+
+      await db.insert(invoiceItems).values({
+        id: randomUUID(),
+        invoiceId: id,
+        rideHistoryId: oldItem.rideHistoryId,
+        description,
+        amount,
+        completedAt: ride.completedAt,
+        fromAddress: ride.fromAddress,
+        toAddress: ride.toAddress,
+      });
+    }
+
+    if (validCount === 0) {
+      await db.delete(invoices).where(eq(invoices.id, id));
+      return undefined;
+    }
+
+    const [updated] = await db
+      .update(invoices)
+      .set({ totalAmount })
+      .where(eq(invoices.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getRideInvoiceStatus(rideHistoryIds: string[], ownerId?: string): Promise<Record<string, { invoiceId: string; invoiceNumber: string; status: InvoiceStatus }>> {
+    if (rideHistoryIds.length === 0) return {};
+
+    const items = await db
+      .select({
+        rideHistoryId: invoiceItems.rideHistoryId,
+        invoiceId: invoiceItems.invoiceId,
+        invoiceNumber: invoices.invoiceNumber,
+        status: invoices.status,
+      })
+      .from(invoiceItems)
+      .innerJoin(invoices, eq(invoiceItems.invoiceId, invoices.id))
+      .where(inArray(invoiceItems.rideHistoryId, rideHistoryIds));
+
+    const result: Record<string, { invoiceId: string; invoiceNumber: string; status: InvoiceStatus }> = {};
+    for (const item of items) {
+      result[item.rideHistoryId] = {
+        invoiceId: item.invoiceId,
+        invoiceNumber: item.invoiceNumber,
+        status: item.status as InvoiceStatus,
+      };
+    }
+    return result;
   }
 
   async seedTestUsers(): Promise<void> {

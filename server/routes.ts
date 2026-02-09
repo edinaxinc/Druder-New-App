@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, routes, clients, drivers, appUsers, addresses, rideHistory } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
 
 export async function registerRoutes(
@@ -1006,6 +1006,132 @@ export async function registerRoutes(
       ]);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch endpoints" });
+    }
+  });
+
+  // Invoice endpoints
+  app.get("/api/invoices", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const allInvoices = await storage.getAllInvoices(userId);
+      res.json(allInvoices);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch invoices" });
+    }
+  });
+
+  app.get("/api/invoices/:id", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const invoice = await storage.getInvoice(req.params.id, userId);
+      if (!invoice) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      const items = await storage.getInvoiceItems(req.params.id);
+      res.json({ ...invoice, items });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch invoice" });
+    }
+  });
+
+  app.post("/api/invoices", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const parsed = insertInvoiceSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: parsed.error.errors });
+      }
+      const invoice = await storage.createInvoice(parsed.data, userId);
+      res.status(201).json(invoice);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to create invoice" });
+    }
+  });
+
+  app.patch("/api/invoices/:id/status", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const { status } = req.body;
+      if (!["draft", "sent", "paid"].includes(status)) {
+        return res.status(400).json({ error: "Invalid status" });
+      }
+      const invoice = await storage.updateInvoiceStatus(req.params.id, status, userId);
+      if (!invoice) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update invoice status" });
+    }
+  });
+
+  app.post("/api/invoices/:id/payment", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const { amount } = req.body;
+      if (typeof amount !== "number" || amount <= 0) {
+        return res.status(400).json({ error: "Invalid payment amount" });
+      }
+      const invoice = await storage.recordPayment(req.params.id, amount, userId);
+      if (!invoice) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to record payment" });
+    }
+  });
+
+  app.delete("/api/invoices/:id/items/:itemId", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const invoice = await storage.removeInvoiceItem(req.params.id, req.params.itemId, userId);
+      if (!invoice) {
+        return res.status(200).json({ deleted: true });
+      }
+      res.json(invoice);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to remove invoice item" });
+    }
+  });
+
+  app.post("/api/invoices/:id/regenerate", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const invoice = await storage.regenerateInvoice(req.params.id, userId);
+      if (!invoice) {
+        return res.status(404).json({ error: "Invoice not found or no valid items" });
+      }
+      res.json(invoice);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to regenerate invoice" });
+    }
+  });
+
+  app.delete("/api/invoices/:id", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const deleted = await storage.deleteInvoice(req.params.id, userId);
+      if (!deleted) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete invoice" });
+    }
+  });
+
+  app.post("/api/ride-history/invoice-status", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const { rideHistoryIds } = req.body;
+      if (!Array.isArray(rideHistoryIds)) {
+        return res.status(400).json({ error: "rideHistoryIds must be an array" });
+      }
+      const result = await storage.getRideInvoiceStatus(rideHistoryIds, userId);
+      res.json(result);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch ride invoice status" });
     }
   });
 

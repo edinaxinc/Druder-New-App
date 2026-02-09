@@ -330,3 +330,44 @@ export const insertInvoiceBrandingSchema = z.object({
 });
 
 export type InsertInvoiceBranding = z.infer<typeof insertInvoiceBrandingSchema>;
+
+export type InvoiceStatus = "draft" | "sent" | "paid";
+
+export const invoices = pgTable("invoices", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  invoiceNumber: text("invoice_number").notNull(),
+  clientId: varchar("client_id", { length: 36 }),
+  clientName: text("client_name").notNull(),
+  clientColor: text("client_color").notNull().default("#6B7280"),
+  status: text("status").$type<InvoiceStatus>().notNull().default("draft"),
+  totalAmount: real("total_amount").notNull().default(0),
+  amountPaid: real("amount_paid").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  sentAt: timestamp("sent_at"),
+  paidAt: timestamp("paid_at"),
+  ownerId: varchar("owner_id", { length: 36 }),
+});
+
+export type Invoice = typeof invoices.$inferSelect;
+
+export const insertInvoiceSchema = z.object({
+  clientId: z.string().optional().nullable(),
+  clientName: z.string().min(1, "Client name is required"),
+  clientColor: z.string().optional().default("#6B7280"),
+  rideHistoryIds: z.array(z.string()).min(1, "At least one ride is required"),
+});
+
+export type InsertInvoice = z.infer<typeof insertInvoiceSchema>;
+
+export const invoiceItems = pgTable("invoice_items", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  invoiceId: varchar("invoice_id", { length: 36 }).notNull(),
+  rideHistoryId: varchar("ride_history_id", { length: 36 }).notNull(),
+  description: text("description").notNull(),
+  amount: real("amount").notNull().default(0),
+  completedAt: timestamp("completed_at"),
+  fromAddress: text("from_address"),
+  toAddress: text("to_address"),
+});
+
+export type InvoiceItem = typeof invoiceItems.$inferSelect;
