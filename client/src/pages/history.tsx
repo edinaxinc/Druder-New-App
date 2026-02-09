@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { RideHistory, Client, InsertRideHistory, InvoiceBranding } from "@shared/schema";
+import { RideHistory, Client, InsertRideHistory, InvoiceBranding, Invoice, InvoiceItem, type InvoiceStatus } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,8 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
   ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, 
   AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
-  ChevronRight, ChevronLeft, Users, Check
+  ChevronRight, ChevronLeft, Users, Check, Send, CreditCard, RefreshCw, Trash2,
+  MapPin, ChevronDown
 } from "lucide-react";
 import { 
   format, startOfWeek, endOfWeek, getWeek, getYear, 
@@ -100,6 +101,9 @@ export default function HistoryPage() {
   const [monthPickerOpen, setMonthPickerOpen] = useState(false);
   const [tempSelectedMonth, setTempSelectedMonth] = useState<Date>(new Date());
   const [activeTab, setActiveTab] = useState<PageTab>("history");
+  const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState("");
+  const [showPaymentInput, setShowPaymentInput] = useState(false);
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -164,6 +168,106 @@ export default function HistoryPage() {
     queryKey: ["/api/invoice-branding"],
   });
 
+  const { data: invoicesList = [], isLoading: invoicesLoading } = useQuery<Invoice[]>({
+    queryKey: ["/api/invoices"],
+  });
+
+  const { data: selectedInvoiceData } = useQuery<{ items: InvoiceItem[] } & Invoice>({
+    queryKey: ["/api/invoices", selectedInvoiceId],
+    enabled: !!selectedInvoiceId,
+  });
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: (data: { clientId: string | null; clientName: string; clientColor: string; rideHistoryIds: string[] }) =>
+      apiRequest("POST", "/api/invoices", data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      toast({ title: "Invoice created", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create invoice", variant: "destructive" });
+    },
+  });
+
+  const updateInvoiceStatusMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: InvoiceStatus }) =>
+      apiRequest("PATCH", `/api/invoices/${id}/status`, { status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      if (selectedInvoiceId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
+      }
+      toast({ title: "Invoice updated", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update invoice", variant: "destructive" });
+    },
+  });
+
+  const recordPaymentMutation = useMutation({
+    mutationFn: ({ id, amount }: { id: string; amount: number }) =>
+      apiRequest("POST", `/api/invoices/${id}/payment`, { amount }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      if (selectedInvoiceId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
+      }
+      setShowPaymentInput(false);
+      setPaymentAmount("");
+      toast({ title: "Payment recorded", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to record payment", variant: "destructive" });
+    },
+  });
+
+  const removeInvoiceItemMutation = useMutation({
+    mutationFn: ({ invoiceId, itemId }: { invoiceId: string; itemId: string }) =>
+      apiRequest("DELETE", `/api/invoices/${invoiceId}/items/${itemId}`),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices", variables.invoiceId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      toast({ title: "Item removed", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to remove item", variant: "destructive" });
+    },
+  });
+
+  const regenerateInvoiceMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest("POST", `/api/invoices/${id}/regenerate`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      if (selectedInvoiceId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
+      }
+      toast({ title: "Invoice regenerated", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to regenerate invoice", variant: "destructive" });
+    },
+  });
+
+  const deleteInvoiceMutation = useMutation({
+    mutationFn: (id: string) =>
+      apiRequest("DELETE", `/api/invoices/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      setSelectedInvoiceId(null);
+      toast({ title: "Invoice deleted", variant: "success" });
+    },
+    onError: () => {
+      toast({ title: "Failed to delete invoice", variant: "destructive" });
+    },
+  });
+
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
     if (!clientIds || clientIds.length === 0) return ["#6B7280"];
     return clientIds
@@ -225,6 +329,18 @@ export default function HistoryPage() {
 
     return filtered;
   }, [history, getDateRange, selectedClientId, searchQuery]);
+
+  const rideIds = useMemo(() => filteredHistory.map(r => r.id), [filteredHistory]);
+  
+  const { data: rideInvoiceStatus = {} } = useQuery<Record<string, { invoiceId: string; invoiceNumber: string; status: string }>>({
+    queryKey: ["/api/ride-history/invoice-status", rideIds],
+    queryFn: async () => {
+      if (rideIds.length === 0) return {};
+      const res = await apiRequest("POST", "/api/ride-history/invoice-status", { rideHistoryIds: rideIds });
+      return res.json();
+    },
+    enabled: rideIds.length > 0,
+  });
 
   const getWeeklySummaries = (rides: RideHistory[]): WeeklySummary[] => {
     const weekMap = new Map<string, WeeklySummary>();
@@ -398,54 +514,36 @@ export default function HistoryPage() {
       return;
     }
 
-    const weeklySummary: WeeklySummary = {
-      weekKey: "custom",
-      weekLabel: periodType === "custom" && customDateFrom && customDateTo
-        ? `${format(customDateFrom, "MMM d")} - ${format(customDateTo, "MMM d, yyyy")}`
-        : periodType === "today"
-        ? format(new Date(), "MMMM d, yyyy")
-        : periodType === "this-week"
-        ? `Week of ${format(startOfWeek(new Date(), { weekStartsOn: 0 }), "MMM d")} - ${format(endOfWeek(new Date(), { weekStartsOn: 0 }), "MMM d, yyyy")}`
-        : periodType === "this-month"
-        ? format(selectedMonth, "MMMM yyyy")
-        : "Selected Trips",
-      startDate: selectedRides.reduce((min, r) => {
-        const d = new Date(r.completedAt);
-        return d < min ? d : min;
-      }, new Date()),
-      endDate: selectedRides.reduce((max, r) => {
-        const d = new Date(r.completedAt);
-        return d > max ? d : max;
-      }, new Date(0)),
-      recurringRides: selectedRides.filter(r => r.isRecurring),
-      oneTimeRides: selectedRides.filter(r => !r.isRecurring),
-      recurringTotal: 0,
-      oneTimeTotal: 0,
-      grandTotal: 0,
-    };
-
-    const weeklyBase = weeklySummary.recurringRides.length > 0 ? (pricing?.weeklyRate || 0) : 0;
-    const recurringExtras = weeklySummary.recurringRides.reduce((sum, ride) => {
-      return sum + (ride.duration && ride.price ? ride.price : 0);
-    }, 0);
-    weeklySummary.recurringTotal = weeklyBase + recurringExtras;
-    weeklySummary.oneTimeTotal = weeklySummary.oneTimeRides.reduce((sum, ride) => {
-      return sum + (ride.price || 0);
-    }, 0);
-    weeklySummary.grandTotal = weeklySummary.recurringTotal + weeklySummary.oneTimeTotal;
+    const clientGroups = new Map<string, { clientId: string | null; clientName: string; clientColor: string; rideIds: string[] }>();
+    
+    for (const ride of selectedRides) {
+      const clientId = ride.clientIds?.[0] || null;
+      const clientName = ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+      const client = clientId ? clients.find(c => c.id === clientId) : null;
+      const clientColor = client?.color || "#6B7280";
+      const key = clientId || `unknown-${clientName}`;
+      
+      if (!clientGroups.has(key)) {
+        clientGroups.set(key, { clientId, clientName, clientColor, rideIds: [] });
+      }
+      clientGroups.get(key)!.rideIds.push(ride.id);
+    }
 
     try {
-      await generateInvoicePDF({
-        week: weeklySummary,
-        branding: branding || null,
-        weeklyRate: pricing?.weeklyRate || 0,
-      });
-      toast({ title: "Invoice generated", description: "PDF download started", variant: "success" });
+      for (const group of Array.from(clientGroups.values())) {
+        await createInvoiceMutation.mutateAsync({
+          clientId: group.clientId,
+          clientName: group.clientName,
+          clientColor: group.clientColor,
+          rideHistoryIds: group.rideIds,
+        });
+      }
+      
       setInvoiceSelectionMode(false);
       setSelectedRidesForInvoice(new Set());
+      setActiveTab("invoices");
     } catch (error) {
-      console.error("Failed to generate PDF:", error);
-      toast({ title: "Failed to generate invoice", variant: "destructive" });
+      console.error("Failed to create invoice:", error);
     }
   };
 
@@ -743,6 +841,21 @@ export default function HistoryPage() {
               Recurring
             </Badge>
           )}
+          {rideInvoiceStatus[ride.id]?.status === "paid" && (
+            <Badge variant="default" className="text-xs bg-green-600 text-white no-default-hover-elevate no-default-active-elevate">
+              Paid
+            </Badge>
+          )}
+          {rideInvoiceStatus[ride.id]?.status === "sent" && (
+            <Badge variant="default" className="text-xs bg-blue-600 text-white no-default-hover-elevate no-default-active-elevate">
+              Invoiced
+            </Badge>
+          )}
+          {rideInvoiceStatus[ride.id]?.status === "draft" && (
+            <Badge variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">
+              Draft
+            </Badge>
+          )}
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
           <Clock className="h-3 w-3" />
@@ -999,22 +1112,30 @@ export default function HistoryPage() {
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4">
         <div className="px-4 py-4 flex items-center gap-3">
-          {viewMode === "client-detail" && (
+          {(viewMode === "client-detail" || selectedInvoiceId) && (
             <Button 
               variant="ghost" 
               size="icon" 
               className="h-10 w-10 -ml-2" 
-              onClick={handleBackToOverview}
+              onClick={() => {
+                if (selectedInvoiceId) {
+                  setSelectedInvoiceId(null);
+                  setShowPaymentInput(false);
+                  setPaymentAmount("");
+                } else {
+                  handleBackToOverview();
+                }
+              }}
               data-testid="button-back-to-overview"
             >
               <ArrowLeft className="h-5 w-5" />
             </Button>
           )}
           <h1 className="text-2xl font-bold" data-testid="text-history-title">
-            {viewMode === "client-detail" ? "Client Details" : "Trip History"}
+            {viewMode === "client-detail" ? "Client Details" : selectedInvoiceId ? "Invoice Details" : "Trip History"}
           </h1>
         </div>
-        {viewMode !== "client-detail" && (
+        {viewMode !== "client-detail" && !selectedInvoiceId && (
           <div className="px-4 flex">
             <button
               onClick={() => setActiveTab("history")}
@@ -1115,13 +1236,316 @@ export default function HistoryPage() {
       )}
 
       {activeTab === "invoices" && (
-        <div className="py-4">
-          <Card className="p-8 text-center">
-            <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
-            <p className="text-muted-foreground">No invoices yet</p>
-            <p className="text-sm text-muted-foreground/70">Generated invoices will appear here</p>
-          </Card>
-        </div>
+        <>
+          {selectedInvoiceId && selectedInvoiceData ? (
+            <div className="space-y-4">
+              <Card className="p-4">
+                <div className="flex items-center gap-3 mb-3">
+                  <div 
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
+                    style={{ backgroundColor: selectedInvoiceData.clientColor }}
+                  >
+                    {selectedInvoiceData.clientName.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold">{selectedInvoiceData.clientName}</p>
+                    <p className="text-sm text-muted-foreground">{selectedInvoiceData.invoiceNumber}</p>
+                  </div>
+                  <Badge 
+                    variant={selectedInvoiceData.status === "paid" ? "default" : "secondary"}
+                    className={
+                      selectedInvoiceData.status === "paid" ? "bg-green-600 text-white" :
+                      selectedInvoiceData.status === "sent" ? "bg-blue-600 text-white" : ""
+                    }
+                    data-testid="badge-invoice-status"
+                  >
+                    {selectedInvoiceData.status === "draft" ? "Draft" :
+                     selectedInvoiceData.status === "sent" ? "Sent" : "Paid"}
+                  </Badge>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 py-3 border-t border-b">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Total Amount</p>
+                    <p className="text-lg font-bold">${selectedInvoiceData.totalAmount.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground">Amount Paid</p>
+                    <p className="text-lg font-bold text-green-600">${selectedInvoiceData.amountPaid.toFixed(2)}</p>
+                  </div>
+                  {selectedInvoiceData.status !== "paid" && selectedInvoiceData.totalAmount > selectedInvoiceData.amountPaid && (
+                    <>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Balance Due</p>
+                        <p className="text-lg font-bold text-orange-500">
+                          ${(selectedInvoiceData.totalAmount - selectedInvoiceData.amountPaid).toFixed(2)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <p className="text-xs text-muted-foreground">Created</p>
+                    <p className="text-sm">{format(new Date(selectedInvoiceData.createdAt), "MMM d, yyyy")}</p>
+                  </div>
+                </div>
+
+                {selectedInvoiceData.sentAt && (
+                  <div className="mt-2 text-xs text-muted-foreground">
+                    Sent: {format(new Date(selectedInvoiceData.sentAt), "MMM d, yyyy h:mm a")}
+                  </div>
+                )}
+                {selectedInvoiceData.paidAt && (
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    Paid: {format(new Date(selectedInvoiceData.paidAt), "MMM d, yyyy h:mm a")}
+                  </div>
+                )}
+              </Card>
+
+              <div className="space-y-2">
+                <h3 className="font-semibold flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Line Items ({selectedInvoiceData.items?.length || 0})
+                </h3>
+                {selectedInvoiceData.items?.map((item) => (
+                  <div 
+                    key={item.id}
+                    className="flex items-center gap-3 p-3 bg-muted/30 rounded-lg"
+                    data-testid={`invoice-item-${item.id}`}
+                  >
+                    <MapPin className="h-4 w-4 text-muted-foreground shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{item.description}</p>
+                      {item.completedAt && (
+                        <p className="text-xs text-muted-foreground">
+                          {format(new Date(item.completedAt), "MMM d, yyyy")}
+                        </p>
+                      )}
+                    </div>
+                    <span className="font-medium text-sm">${item.amount.toFixed(2)}</span>
+                    {selectedInvoiceData.status === "draft" && (
+                      <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={() => removeInvoiceItemMutation.mutate({ invoiceId: selectedInvoiceData.id, itemId: item.id })}
+                        disabled={removeInvoiceItemMutation.isPending}
+                        data-testid={`button-remove-item-${item.id}`}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="space-y-2 pt-2">
+                {selectedInvoiceData.status === "draft" && (
+                  <Button
+                    className="w-full"
+                    onClick={() => updateInvoiceStatusMutation.mutate({ id: selectedInvoiceData.id, status: "sent" })}
+                    disabled={updateInvoiceStatusMutation.isPending}
+                    data-testid="button-mark-sent"
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    Mark as Sent
+                  </Button>
+                )}
+                
+                {selectedInvoiceData.status === "sent" && (
+                  <>
+                    {!showPaymentInput ? (
+                      <Button
+                        className="w-full"
+                        onClick={() => {
+                          setShowPaymentInput(true);
+                          setPaymentAmount((selectedInvoiceData.totalAmount - selectedInvoiceData.amountPaid).toFixed(2));
+                        }}
+                        data-testid="button-record-payment"
+                      >
+                        <CreditCard className="h-4 w-4 mr-2" />
+                        Record Payment
+                      </Button>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="flex gap-2">
+                          <div className="relative flex-1">
+                            <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              value={paymentAmount}
+                              onChange={(e) => setPaymentAmount(e.target.value)}
+                              className="pl-9"
+                              placeholder="Amount"
+                              data-testid="input-payment-amount"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            className="flex-1"
+                            onClick={() => {
+                              const amount = parseFloat(paymentAmount);
+                              if (amount > 0) {
+                                recordPaymentMutation.mutate({ id: selectedInvoiceData.id, amount });
+                              }
+                            }}
+                            disabled={!paymentAmount || parseFloat(paymentAmount) <= 0 || recordPaymentMutation.isPending}
+                            data-testid="button-confirm-payment"
+                          >
+                            <Check className="h-4 w-4 mr-2" />
+                            Confirm Payment
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => {
+                              setShowPaymentInput(false);
+                              setPaymentAmount("");
+                            }}
+                            data-testid="button-cancel-payment"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {selectedInvoiceData.status !== "paid" && (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => regenerateInvoiceMutation.mutate(selectedInvoiceData.id)}
+                    disabled={regenerateInvoiceMutation.isPending}
+                    data-testid="button-regenerate-invoice"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Regenerate Invoice
+                  </Button>
+                )}
+
+                <Button
+                  variant="outline"
+                  className="w-full text-destructive"
+                  onClick={() => deleteInvoiceMutation.mutate(selectedInvoiceData.id)}
+                  disabled={deleteInvoiceMutation.isPending}
+                  data-testid="button-delete-invoice"
+                >
+                  <Trash2 className="h-4 w-4 mr-2" />
+                  Delete Invoice
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {invoicesLoading ? (
+                <div className="space-y-3 py-4">
+                  <Skeleton className="h-20 w-full rounded-lg" />
+                  <Skeleton className="h-20 w-full rounded-lg" />
+                </div>
+              ) : invoicesList.length === 0 ? (
+                <div className="py-4">
+                  <Card className="p-8 text-center">
+                    <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <p className="text-muted-foreground">No invoices yet</p>
+                    <p className="text-sm text-muted-foreground/70">Create invoices from the History tab by selecting trips</p>
+                  </Card>
+                </div>
+              ) : (
+                <div className="space-y-4 py-2">
+                  {(() => {
+                    const grouped = new Map<string, Invoice[]>();
+                    invoicesList.forEach(inv => {
+                      const key = inv.clientId || inv.clientName;
+                      if (!grouped.has(key)) grouped.set(key, []);
+                      grouped.get(key)!.push(inv);
+                    });
+
+                    return Array.from(grouped.entries()).map(([key, clientInvoices]) => {
+                      const first = clientInvoices[0];
+                      const totalUnpaid = clientInvoices
+                        .filter(i => i.status !== "paid")
+                        .reduce((sum, i) => sum + (i.totalAmount - i.amountPaid), 0);
+
+                      return (
+                        <div key={key}>
+                          <div className="flex items-center gap-3 mb-2">
+                            <div 
+                              className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"
+                              style={{ backgroundColor: first.clientColor }}
+                            >
+                              {first.clientName.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="flex-1">
+                              <p className="font-semibold text-sm">{first.clientName}</p>
+                              {totalUnpaid > 0 && (
+                                <p className="text-xs text-orange-500">${totalUnpaid.toFixed(2)} outstanding</p>
+                              )}
+                            </div>
+                            <Badge variant="secondary">{clientInvoices.length}</Badge>
+                          </div>
+                          
+                          <div className="space-y-2 ml-11">
+                            {clientInvoices
+                              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+                              .map(invoice => (
+                                <Card
+                                  key={invoice.id}
+                                  className="p-3 cursor-pointer hover-elevate"
+                                  onClick={() => setSelectedInvoiceId(invoice.id)}
+                                  data-testid={`invoice-card-${invoice.id}`}
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-2">
+                                        <span className="font-medium text-sm">{invoice.invoiceNumber}</span>
+                                        <Badge 
+                                          variant={invoice.status === "paid" ? "default" : "secondary"}
+                                          className={
+                                            invoice.status === "paid" ? "bg-green-600 text-white" :
+                                            invoice.status === "sent" ? "bg-blue-600 text-white" : ""
+                                          }
+                                        >
+                                          {invoice.status === "draft" ? "Draft" :
+                                           invoice.status === "sent" ? "Sent" : "Paid"}
+                                        </Badge>
+                                      </div>
+                                      <p className="text-xs text-muted-foreground mt-1">
+                                        {format(new Date(invoice.createdAt), "MMM d, yyyy")}
+                                      </p>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold">${invoice.totalAmount.toFixed(2)}</span>
+                                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                                    </div>
+                                  </div>
+                                  {invoice.status === "sent" && invoice.amountPaid > 0 && invoice.amountPaid < invoice.totalAmount && (
+                                    <div className="mt-2 pt-2 border-t">
+                                      <div className="flex justify-between text-xs">
+                                        <span className="text-muted-foreground">Paid: ${invoice.amountPaid.toFixed(2)}</span>
+                                        <span className="text-orange-500">Due: ${(invoice.totalAmount - invoice.amountPaid).toFixed(2)}</span>
+                                      </div>
+                                      <div className="mt-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                                        <div 
+                                          className="h-full bg-green-600 rounded-full transition-all"
+                                          style={{ width: `${Math.min(100, (invoice.amountPaid / invoice.totalAmount) * 100)}%` }}
+                                        />
+                                      </div>
+                                    </div>
+                                  )}
+                                </Card>
+                              ))}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+              )}
+            </>
+          )}
+        </>
       )}
 
       </div>
