@@ -476,6 +476,7 @@ export default function Login() {
               By continuing, you agree to our Terms of Service and Privacy Policy
             </p>
             </div>
+            <div className="bg-background h-[200px] shrink-0" />
           </div>
         </div>
       )}
