@@ -13,17 +13,7 @@ import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Users, Car, DollarSign, Plus, Pencil, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 
 type SheetView = "list" | "form";
 
@@ -38,6 +28,7 @@ export default function SettingsPage() {
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
@@ -770,32 +761,9 @@ export default function SettingsPage() {
                   <p className="text-sm text-muted-foreground">Delete everything</p>
                 </div>
               </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm" data-testid="button-reset-all">
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This will permanently delete all your data including clients, drivers, routes, pricing settings, and ride history. This action cannot be undone.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel data-testid="button-cancel-reset">Cancel</AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => resetAllMutation.mutate()}
-                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                      disabled={resetAllMutation.isPending}
-                      data-testid="button-confirm-reset"
-                    >
-                      {resetAllMutation.isPending ? "Resetting..." : "Yes, Delete Everything"}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <Button variant="destructive" size="sm" onClick={() => setShowResetConfirm(true)} data-testid="button-reset-all">
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           </Card>
         </section>
@@ -1626,6 +1594,19 @@ export default function SettingsPage() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <ConfirmSheet
+        open={showResetConfirm}
+        onOpenChange={setShowResetConfirm}
+        title="Are you absolutely sure?"
+        description="This will permanently delete all your data including clients, drivers, routes, pricing settings, and ride history. This action cannot be undone."
+        confirmLabel={resetAllMutation.isPending ? "Resetting..." : "Yes, Delete Everything"}
+        onConfirm={() => resetAllMutation.mutate()}
+        variant="destructive"
+        loading={resetAllMutation.isPending}
+        data-testid-confirm="button-confirm-reset"
+        data-testid-cancel="button-cancel-reset"
+      />
     </div>
   );
 }

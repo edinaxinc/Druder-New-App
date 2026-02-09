@@ -7,16 +7,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 import {
   Collapsible,
   CollapsibleContent,
@@ -1736,43 +1727,30 @@ export function CreateRouteSheet({
         </SheetContent>
       </Sheet>
 
-      <AlertDialog open={showPastDateConfirm} onOpenChange={setShowPastDateConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Add Past Ride?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This date is in the past. The ride will be added directly to your ride history as a completed trip.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={handleCancelPastDate} data-testid="button-cancel-past-date">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirmPastDate} data-testid="button-confirm-past-date">
-              Add to History
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmSheet
+        open={showPastDateConfirm}
+        onOpenChange={setShowPastDateConfirm}
+        title="Add Past Ride?"
+        description="This date is in the past. The ride will be added directly to your ride history as a completed trip."
+        confirmLabel="Add to History"
+        onConfirm={handleConfirmPastDate}
+        onCancel={handleCancelPastDate}
+        data-testid-confirm="button-confirm-past-date"
+        data-testid-cancel="button-cancel-past-date"
+      />
 
-      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this ride?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will permanently remove this ride from your history. This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90" data-testid="button-confirm-delete">
-              {isDeleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmSheet
+        open={showDeleteConfirm}
+        onOpenChange={setShowDeleteConfirm}
+        title="Delete this ride?"
+        description="This will permanently remove this ride from your history. This action cannot be undone."
+        confirmLabel={isDeleting ? "Deleting..." : "Delete"}
+        onConfirm={confirmDelete}
+        variant="destructive"
+        loading={isDeleting}
+        data-testid-confirm="button-confirm-delete"
+        data-testid-cancel="button-cancel-delete"
+      />
     </>
   );
 }
