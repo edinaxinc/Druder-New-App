@@ -35,6 +35,12 @@ Preferred communication style: Simple, everyday language.
 - **Routes**: Contains day of week, pickup time, kid name, pickup/drop-off addresses, notes, and status flags (isOneTime, isCompleted, isDisabled)
 - **Users**: Basic authentication structure with username/password
 
+### Authentication & Data Normalization
+- **Phone numbers**: Stored as digits-only (non-digit characters stripped via `normalizePhone()` in `server/storage.ts`). Lookups also normalize input so `(555) 111-1` matches `5551111`.
+- **Emails**: Stored as lowercase trimmed. Lookups also normalize so `Jon@Gmail.COM` matches `jon@gmail.com`.
+- **Login flow**: Login page uses `useAuth().login` from auth context (not a local mutation), which calls `queryClient.clear()` to ensure session and profile always reflect the correct user.
+- **OTP**: Hardcoded "1234" for demo purposes.
+
 ### Application Logic
 - Routes are organized by day of week (Sunday through Friday, no Saturday)
 - Weekly reset mechanism clears completion status when the week number changes
