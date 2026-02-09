@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useLocation } from "wouter";
 import { useMutation } from "@tanstack/react-query";
 import { useGoogleLogin } from "@react-oauth/google";
@@ -89,6 +89,40 @@ export default function Login() {
   const [isNewUser, setIsNewUser] = useState(false);
   const [googleUser, setGoogleUser] = useState<{ email?: string; name?: string } | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
+
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const touchStartY = useRef(0);
+  const currentTranslateY = useRef(0);
+  const isDragging = useRef(false);
+
+  const handleSheetTouchStart = useCallback((e: React.TouchEvent) => {
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    const scrollTop = sheet.querySelector('.overflow-y-auto')?.scrollTop || 0;
+    if (scrollTop > 0) return;
+    touchStartY.current = e.touches[0].clientY;
+    isDragging.current = true;
+    sheet.style.transition = 'none';
+  }, []);
+
+  const handleSheetTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!isDragging.current || !sheetRef.current) return;
+    const deltaY = e.touches[0].clientY - touchStartY.current;
+    const maxPull = 40;
+    const dampened = deltaY > 0
+      ? maxPull * (1 - Math.exp(-deltaY / 120))
+      : -maxPull * (1 - Math.exp(deltaY / 120));
+    currentTranslateY.current = dampened;
+    sheetRef.current.style.transform = `translateY(${dampened}px)`;
+  }, []);
+
+  const handleSheetTouchEnd = useCallback(() => {
+    if (!isDragging.current || !sheetRef.current) return;
+    isDragging.current = false;
+    sheetRef.current.style.transition = 'transform 0.5s cubic-bezier(0.25, 1.5, 0.5, 1)';
+    sheetRef.current.style.transform = 'translateY(0px)';
+    currentTranslateY.current = 0;
+  }, []);
 
   const checkUserMutation = useMutation({
     mutationFn: async (data: { type: "phone" | "email"; value: string }) => {
@@ -374,7 +408,15 @@ export default function Login() {
 
           <div className="relative flex-1 min-h-0" />
 
-          <div className="relative bg-background rounded-t-3xl shrink-0 max-h-[75vh] flex flex-col" data-testid="welcome-bottom-sheet">
+          <div
+            ref={sheetRef}
+            onTouchStart={handleSheetTouchStart}
+            onTouchMove={handleSheetTouchMove}
+            onTouchEnd={handleSheetTouchEnd}
+            className="relative bg-background rounded-t-3xl shrink-0 max-h-[75vh] flex flex-col will-change-transform"
+            style={{ transform: 'translateY(0px)' }}
+            data-testid="welcome-bottom-sheet"
+          >
             <div className="overflow-y-auto px-6 pt-8 pb-6 space-y-5">
             <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto" />
 
