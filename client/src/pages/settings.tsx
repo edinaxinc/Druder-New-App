@@ -914,7 +914,7 @@ export default function SettingsPage() {
                         return (
                           <div
                             key={client.id}
-                            className="relative overflow-hidden rounded-[10px]"
+                            className="relative overflow-hidden rounded-[20px]"
                             style={{ touchAction: "pan-y" }}
                             onTouchStart={(e) => handleSwipeStart(e, client.id)}
                             onTouchMove={(e) => handleSwipeMove(e, client.id)}
@@ -923,7 +923,7 @@ export default function SettingsPage() {
                           >
                             {offset < 0 && (
                               <div
-                                className="absolute inset-0 flex items-center justify-end pr-6 rounded-[10px]"
+                                className="absolute inset-0 flex items-center justify-end pr-6 rounded-[20px]"
                                 style={{ backgroundColor: `rgba(239, 68, 68, ${0.15 + progress * 0.25})` }}
                               >
                                 <div className="flex items-center gap-2" style={{ opacity: 0.4 + progress * 0.6 }}>
@@ -942,7 +942,7 @@ export default function SettingsPage() {
                               }}
                             >
                               <Card
-                                className="p-4 flex items-center gap-3 cursor-pointer"
+                                className="p-4 flex items-center gap-3 cursor-pointer rounded-[20px]"
                                 onClick={() => {
                                   if (!swipeStartRef.current.didSwipe) openEditClient(client);
                                 }}
@@ -1184,7 +1184,7 @@ export default function SettingsPage() {
                     return (
                       <div
                         key={driver.id}
-                        className="relative overflow-hidden rounded-[10px]"
+                        className="relative overflow-hidden rounded-[20px]"
                         style={{ touchAction: "pan-y" }}
                         onTouchStart={(e) => handleSwipeStart(e, driver.id)}
                         onTouchMove={(e) => handleSwipeMove(e, driver.id)}
@@ -1193,7 +1193,7 @@ export default function SettingsPage() {
                       >
                         {offset < 0 && (
                           <div
-                            className="absolute inset-0 flex items-center justify-end pr-6 rounded-[10px]"
+                            className="absolute inset-0 flex items-center justify-end pr-6 rounded-[20px]"
                             style={{ backgroundColor: `rgba(239, 68, 68, ${0.15 + progress * 0.25})` }}
                           >
                             <div className="flex items-center gap-2" style={{ opacity: 0.4 + progress * 0.6 }}>
@@ -1212,7 +1212,7 @@ export default function SettingsPage() {
                           }}
                         >
                           <Card
-                            className="p-4 flex items-center gap-3 cursor-pointer"
+                            className="p-4 flex items-center gap-3 cursor-pointer rounded-[20px]"
                             onClick={() => {
                               if (!swipeStartRef.current.didSwipe) openEditDriver(driver);
                             }}
@@ -1385,7 +1385,7 @@ export default function SettingsPage() {
                   </div>
                 ) : (
                   savedAddresses.map((addr) => (
-                    <Card key={addr.id} className="p-4 flex items-center gap-3 cursor-pointer" onClick={() => openEditAddress(addr)} data-testid={`card-address-${addr.id}`}>
+                    <Card key={addr.id} className="p-4 flex items-center gap-3 cursor-pointer rounded-[20px]" onClick={() => openEditAddress(addr)} data-testid={`card-address-${addr.id}`}>
                       <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
                         {getAddressIcon(addr.icon)}
                       </div>
