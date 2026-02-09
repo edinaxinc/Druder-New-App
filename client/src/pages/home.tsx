@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, ChevronDown, User, Clock, Repeat } from "lucide-react";
+import { Car, Sun, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Check, X, User, Clock, Repeat } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
@@ -67,8 +67,8 @@ export default function Home() {
     queryKey: ["/api/profile"],
   });
 
-  const [expandedDriverId, setExpandedDriverId] = useState<string | null>(null);
-  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+  const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
+  const [selectedSenderId, setSelectedSenderId] = useState<string | null>(null);
   const [selectedAssignedRoute, setSelectedAssignedRoute] = useState<Route | null>(null);
   const [assignedRouteSheetOpen, setAssignedRouteSheetOpen] = useState(false);
 
@@ -566,40 +566,71 @@ export default function Home() {
     );
   }
 
-  // Assigned tab - shows driver cards with routes you sent them
-  const renderAssignedTab = () => (
-    <div className="space-y-3">
-      {Object.keys(routesByDriver).length === 0 ? (
-        <Card className="p-6 text-center">
-          <Users className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
-          <p className="text-muted-foreground">No routes assigned to drivers</p>
-          <p className="text-sm text-muted-foreground/70 mt-1">
-            Assign routes to drivers and they'll appear here
-          </p>
-        </Card>
-      ) : (
-        Object.entries(routesByDriver).map(([driverId, { name, routes: driverRoutes }]) => {
-          const isExpanded = expandedDriverId === driverId;
-          const pendingCount = driverRoutes.filter(r => r.assignmentStatus === "pending").length;
-          const acceptedCount = driverRoutes.filter(r => r.assignmentStatus === "accepted").length;
-          
-          return (
-            <Card key={driverId} className="overflow-hidden">
+  // Assigned tab - person cards with drill-in sub-view
+  const selectedDriverData = selectedDriverId ? routesByDriver[selectedDriverId] : null;
+  
+  const renderAssignedTab = () => {
+    if (selectedDriverData) {
+      const initials = selectedDriverData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+      return (
+        <div className="space-y-3">
+          <button
+            onClick={() => setSelectedDriverId(null)}
+            className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
+            data-testid="button-back-assigned"
+          >
+            <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+            <div className="w-8 h-8 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+              <span className="text-white dark:text-black text-xs font-bold">{initials}</span>
+            </div>
+            <span className="font-medium">{selectedDriverData.name}</span>
+          </button>
+          {selectedDriverData.routes.map((route) => (
+            <CompactRouteCard
+              key={route.id}
+              route={route}
+              onClick={() => {
+                setSelectedAssignedRoute(route);
+                setAssignedRouteSheetOpen(true);
+              }}
+              showAssignmentStatus={true}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {Object.keys(routesByDriver).length === 0 ? (
+          <Card className="p-6 text-center">
+            <Users className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
+            <p className="text-muted-foreground">No routes assigned to drivers</p>
+            <p className="text-sm text-muted-foreground/70 mt-1">
+              Assign routes to drivers and they'll appear here
+            </p>
+          </Card>
+        ) : (
+          Object.entries(routesByDriver).map(([driverId, { name, routes: driverRoutes }]) => {
+            const pendingCount = driverRoutes.filter(r => r.assignmentStatus === "pending").length;
+            const acceptedCount = driverRoutes.filter(r => r.assignmentStatus === "accepted").length;
+            const initials = name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+            
+            return (
               <button
-                onClick={() => setExpandedDriverId(isExpanded ? null : driverId)}
-                className="w-full p-4 flex items-center justify-between gap-3 hover-elevate"
+                key={driverId}
+                onClick={() => setSelectedDriverId(driverId)}
+                className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
                 data-testid={`card-driver-${driverId}`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium">{name}</p>
-                    <p className="text-sm text-muted-foreground">{driverRoutes.length} routes</p>
-                  </div>
+                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-base truncate">{name}</p>
+                  <p className="text-sm text-muted-foreground">{driverRoutes.length} {driverRoutes.length === 1 ? "route" : "routes"}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   {pendingCount > 0 && (
                     <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 border-yellow-500/30">
                       {pendingCount} Pending
@@ -610,101 +641,94 @@ export default function Home() {
                       {acceptedCount} Accepted
                     </Badge>
                   )}
-                  <ChevronDown className={cn(
-                    "h-5 w-5 text-muted-foreground transition-transform",
-                    isExpanded && "rotate-180"
-                  )} />
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
                 </div>
               </button>
-              
-              {isExpanded && (
-                <div className="px-4 pb-4 space-y-2 border-t pt-3">
-                  {driverRoutes.map((route) => (
-                    <CompactRouteCard
-                      key={route.id}
-                      route={route}
-                      onClick={() => {
-                        setSelectedAssignedRoute(route);
-                        setAssignedRouteSheetOpen(true);
-                      }}
-                      showAssignmentStatus={true}
-                    />
-                  ))}
-                </div>
-              )}
-            </Card>
-          );
-        })
-      )}
-    </div>
-  );
+            );
+          })
+        )}
+      </div>
+    );
+  };
 
-  // Incoming tab - shows user cards with routes they sent you
-  const renderIncomingTab = () => (
-    <div className="space-y-3">
-      {Object.keys(routesBySender).length === 0 ? (
-        <Card className="p-6 text-center">
-          <img 
-            src={incomingEmptyImage} 
-            alt="No incoming routes" 
-            className="w-48 h-48 object-contain mx-auto mb-3"
-            data-testid="img-incoming-empty-state"
-          />
-          <p className="text-muted-foreground">No incoming route requests</p>
-          <p className="text-sm text-muted-foreground/70 mt-1">
-            Routes assigned to you by others will appear here
-          </p>
-        </Card>
-      ) : (
-        Object.entries(routesBySender).map(([senderId, { name, routes: senderRoutes }]) => {
-          const isExpanded = expandedUserId === senderId;
-          
-          return (
-            <Card key={senderId} className="overflow-hidden">
+  // Incoming tab - person cards with drill-in sub-view
+  const selectedSenderData = selectedSenderId ? routesBySender[selectedSenderId] : null;
+  
+  const renderIncomingTab = () => {
+    if (selectedSenderData) {
+      const initials = selectedSenderData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+      return (
+        <div className="space-y-3">
+          <button
+            onClick={() => setSelectedSenderId(null)}
+            className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
+            data-testid="button-back-incoming"
+          >
+            <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+            <div className="w-8 h-8 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+              <span className="text-white dark:text-black text-xs font-bold">{initials}</span>
+            </div>
+            <span className="font-medium">{selectedSenderData.name}</span>
+          </button>
+          {selectedSenderData.routes.map((route) => (
+            <SwipeableRouteCard
+              key={route.id}
+              route={route}
+              onClick={() => handleOpenIncomingActions(route)}
+              clientColors={getRouteColors(route)}
+              onAccept={(id) => updateAssignmentStatusMutation.mutate({ id, status: "accepted" })}
+              onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
+              disabled={updateAssignmentStatusMutation.isPending}
+            />
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-3">
+        {Object.keys(routesBySender).length === 0 ? (
+          <Card className="p-6 text-center">
+            <img 
+              src={incomingEmptyImage} 
+              alt="No incoming routes" 
+              className="w-48 h-48 object-contain mx-auto mb-3"
+              data-testid="img-incoming-empty-state"
+            />
+            <p className="text-muted-foreground">No incoming route requests</p>
+            <p className="text-sm text-muted-foreground/70 mt-1">
+              Routes assigned to you by others will appear here
+            </p>
+          </Card>
+        ) : (
+          Object.entries(routesBySender).map(([senderId, { name, routes: senderRoutes }]) => {
+            const initials = name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+            
+            return (
               <button
-                onClick={() => setExpandedUserId(isExpanded ? null : senderId)}
-                className="w-full p-4 flex items-center justify-between gap-3 hover-elevate"
+                key={senderId}
+                onClick={() => setSelectedSenderId(senderId)}
+                className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
                 data-testid={`card-sender-${senderId}`}
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <User className="h-5 w-5 text-primary" />
-                  </div>
-                  <div className="text-left">
-                    <p className="font-medium">{name}</p>
-                    <p className="text-sm text-muted-foreground">{senderRoutes.length} route requests</p>
-                  </div>
+                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-base truncate">{name}</p>
+                  <p className="text-sm text-muted-foreground">{senderRoutes.length} {senderRoutes.length === 1 ? "request" : "requests"}</p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
                   <Badge variant="secondary">{senderRoutes.length}</Badge>
-                  <ChevronDown className={cn(
-                    "h-5 w-5 text-muted-foreground transition-transform",
-                    isExpanded && "rotate-180"
-                  )} />
+                  <ChevronRight className="h-5 w-5 text-muted-foreground" />
                 </div>
               </button>
-              
-              {isExpanded && (
-                <div className="px-4 pb-4 space-y-2 border-t pt-3">
-                  {senderRoutes.map((route) => (
-                    <SwipeableRouteCard
-                      key={route.id}
-                      route={route}
-                      onClick={() => handleOpenIncomingActions(route)}
-                      clientColors={getRouteColors(route)}
-                      onAccept={(id) => updateAssignmentStatusMutation.mutate({ id, status: "accepted" })}
-                      onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
-                      disabled={updateAssignmentStatusMutation.isPending}
-                    />
-                  ))}
-                </div>
-              )}
-            </Card>
-          );
-        })
-      )}
-    </div>
-  );
+            );
+          })
+        )}
+      </div>
+    );
+  };
 
   // Calendar view component
   const renderCalendarView = () => (
@@ -816,7 +840,7 @@ export default function Home() {
         <Card className="p-1">
         <div className="flex gap-1">
           <button
-            onClick={() => setMainTab("my-routes")}
+            onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "my-routes" 
@@ -836,7 +860,7 @@ export default function Home() {
             )}>{myRoutesCount}</Badge>
           </button>
           <button
-            onClick={() => setMainTab("assigned")}
+            onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "assigned" 
@@ -856,7 +880,7 @@ export default function Home() {
             )}>{assignedCount}</Badge>
           </button>
           <button
-            onClick={() => setMainTab("incoming")}
+            onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
               mainTab === "incoming" 
