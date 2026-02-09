@@ -8,6 +8,7 @@ interface ActionButtonProps {
   disabled?: boolean;
   loading?: boolean;
   variant?: "dark" | "light" | "outline";
+  size?: "default" | "compact";
   fullWidth?: boolean;
   className?: string;
   type?: "button" | "submit" | "reset";
@@ -20,6 +21,7 @@ export function ActionButton({
   disabled,
   loading,
   variant = "dark",
+  size = "default",
   fullWidth = true,
   className,
   type = "button",
@@ -31,6 +33,11 @@ export function ActionButton({
     outline: "bg-transparent text-foreground border-border",
   };
 
+  const sizeClasses = {
+    default: "min-h-[55px] text-base",
+    compact: "min-h-[48px] text-sm",
+  };
+
   return (
     <Button
       variant="outline"
@@ -39,7 +46,8 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled || loading}
       className={cn(
-        "rounded-[20px] min-h-[55px] text-base font-medium",
+        "rounded-[20px] font-medium",
+        sizeClasses[size],
         fullWidth && "w-full",
         variantClasses[variant],
         className
