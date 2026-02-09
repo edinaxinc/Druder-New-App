@@ -17,6 +17,19 @@ function normalizePhone(phone: string): string {
   return phone.replace(/\D/g, "");
 }
 
+async function getOwnerOrDriverWhereClause(id: string, userId?: string) {
+  if (!userId) return eq(routes.id, id);
+  const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
+  const myDriverIds = myDrivers.map(d => d.id);
+  if (myDriverIds.length > 0) {
+    return and(
+      eq(routes.id, id),
+      or(eq(routes.ownerId, userId), inArray(routes.driverId, myDriverIds))
+    );
+  }
+  return and(eq(routes.id, id), eq(routes.ownerId, userId));
+}
+
 function getWeekNumber(): number {
   const now = new Date();
   const start = new Date(now.getFullYear(), 0, 1);
@@ -557,9 +570,7 @@ export class DatabaseStorage implements IStorage {
 
   async toggleRouteComplete(id: string, durationMinutes?: number, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route || route.isDisabled) return undefined;
     
@@ -612,9 +623,7 @@ export class DatabaseStorage implements IStorage {
 
   async toggleRouteDisable(id: string, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
@@ -635,9 +644,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async startRouteTimer(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
@@ -650,9 +657,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route || !route.timerStarted) return undefined;
     
@@ -675,9 +680,7 @@ export class DatabaseStorage implements IStorage {
 
   // Multi-state timer methods
   async startDriving(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     
@@ -701,9 +704,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async arrivedAtLocation(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route || (route.timerState !== "driving" && route.timerState !== "driving_return") || !route.drivingStartTime) return undefined;
     
@@ -728,9 +729,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async resumeDriving(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route || route.timerState !== "waiting" || !route.waitingStartTime) return undefined;
     
@@ -758,9 +757,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async completeRoute(id: string, ownerId?: string): Promise<Route | undefined> {
-    const whereClause = ownerId 
-      ? and(eq(routes.id, id), eq(routes.ownerId, ownerId))
-      : eq(routes.id, id);
+    const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route) return undefined;
     

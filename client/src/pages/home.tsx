@@ -678,45 +678,43 @@ export default function Home() {
               {isExpanded && (
                 <div className="px-4 pb-4 space-y-2 border-t pt-3">
                   {senderRoutes.map((route) => (
-                    <div key={route.id} className="p-3 bg-muted/50 rounded-lg">
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="font-medium text-sm">{route.pickupTime}</span>
-                        <div className="flex gap-2">
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            className="bg-green-500/10 text-green-600 border-green-500/30"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              updateAssignmentStatusMutation.mutate({ id: route.id, status: "accepted" });
-                            }}
-                            disabled={updateAssignmentStatusMutation.isPending}
-                            data-testid={`button-accept-route-${route.id}`}
-                          >
-                            <Check className="h-5 w-5" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="outline"
-                            className="bg-red-500/10 text-red-600 border-red-500/30"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              updateAssignmentStatusMutation.mutate({ id: route.id, status: "rejected" });
-                            }}
-                            disabled={updateAssignmentStatusMutation.isPending}
-                            data-testid={`button-reject-route-${route.id}`}
-                          >
-                            <X className="h-5 w-5" />
-                          </Button>
-                        </div>
+                    <div key={route.id} className="space-y-2">
+                      <CompactRouteCard
+                        route={route}
+                        onClick={() => handleOpenActions(route)}
+                        clientColors={getRouteColors(route)}
+                        showAssignmentStatus={true}
+                      />
+                      <div className="flex gap-2 justify-end px-1">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="bg-green-500/10 text-green-600 border-green-500/30"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateAssignmentStatusMutation.mutate({ id: route.id, status: "accepted" });
+                          }}
+                          disabled={updateAssignmentStatusMutation.isPending}
+                          data-testid={`button-accept-route-${route.id}`}
+                        >
+                          <Check className="h-4 w-4 mr-1" />
+                          Accept
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="bg-red-500/10 text-red-600 border-red-500/30"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            updateAssignmentStatusMutation.mutate({ id: route.id, status: "rejected" });
+                          }}
+                          disabled={updateAssignmentStatusMutation.isPending}
+                          data-testid={`button-reject-route-${route.id}`}
+                        >
+                          <X className="h-4 w-4 mr-1" />
+                          Decline
+                        </Button>
                       </div>
-                      <p className="text-sm text-muted-foreground truncate">{route.fromAddressName || route.fromAddress}</p>
-                      <p className="text-sm text-muted-foreground truncate">→ {route.toAddressName || route.toAddress}</p>
-                      {route.clientNames && route.clientNames.length > 0 && (
-                        <p className="text-xs text-muted-foreground/70 mt-1">
-                          {route.clientNames.join(", ")}
-                        </p>
-                      )}
                     </div>
                   ))}
                 </div>
