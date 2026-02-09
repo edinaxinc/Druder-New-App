@@ -799,164 +799,156 @@ export function CreateRouteSheet({
             {step === 1 && (
               <>
                 {clientSubView ? (
-                  <div className="space-y-4 pb-8">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Select Client</p>
-                    
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <input
-                        type="text"
-                        value={clientSearch}
-                        onChange={(e) => setClientSearch(e.target.value)}
-                        placeholder="Search Client by Name / Phone"
-                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
-                        data-testid="input-search-clients"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {clients
-                        .filter(c => {
-                          if (!clientSearch.trim()) return true;
-                          const search = clientSearch.toLowerCase();
-                          return c.name.toLowerCase().includes(search) || (c.phone || "").includes(search);
-                        })
-                        .map((client) => {
-                          const isSelected = selectedClientIds.includes(client.id);
-                          const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                          return (
-                            <button
-                              key={client.id}
-                              type="button"
-                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                              onClick={() => {
-                                if (isSelected) {
-                                  setSelectedClientIds(selectedClientIds.filter(id => id !== client.id));
-                                } else {
-                                  setSelectedClientIds([...selectedClientIds, client.id]);
-                                }
-                              }}
-                              data-testid={`select-client-${client.id}`}
-                            >
-                              <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: client.color || "#3B82F6" }}
+                  <div className="flex flex-col min-h-full">
+                    <div className="space-y-4 flex-1">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Select Client</p>
+                      
+                      <div className="relative">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <input
+                          type="text"
+                          value={clientSearch}
+                          onChange={(e) => setClientSearch(e.target.value)}
+                          placeholder="Search Client by Name / Phone"
+                          className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                          data-testid="input-search-clients"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {clients
+                          .filter(c => {
+                            if (!clientSearch.trim()) return true;
+                            const search = clientSearch.toLowerCase();
+                            return c.name.toLowerCase().includes(search) || (c.phone || "").includes(search);
+                          })
+                          .map((client) => {
+                            const isSelected = selectedClientIds.includes(client.id);
+                            const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                            return (
+                              <button
+                                key={client.id}
+                                type="button"
+                                className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                                onClick={() => {
+                                  if (isSelected) {
+                                    setSelectedClientIds(selectedClientIds.filter(id => id !== client.id));
+                                  } else {
+                                    setSelectedClientIds([...selectedClientIds, client.id]);
+                                  }
+                                }}
+                                data-testid={`select-client-${client.id}`}
                               >
-                                <span className="text-white text-sm font-bold">{initials}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-base truncate">{client.name}</p>
-                                <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "No phone"}</p>
-                              </div>
-                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                                isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
-                              }`}>
-                                {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
-                              </div>
-                            </button>
-                          );
-                        })}
+                                <div
+                                  className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                  style={{ backgroundColor: client.color || "#3B82F6" }}
+                                >
+                                  <span className="text-white text-sm font-bold">{initials}</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-base truncate">{client.name}</p>
+                                  <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "No phone"}</p>
+                                </div>
+                                <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                                  isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                                }`}>
+                                  {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                                </div>
+                              </button>
+                            );
+                          })}
+                      </div>
                     </div>
                     
-                    <div className="flex gap-3 pt-4">
-                      <ActionButton
-                        variant="outline"
-                        size="compact"
-                        fullWidth={false}
-                        className="flex-1"
-                        onClick={() => { setClientSubView(false); setClientSearch(""); }}
-                        data-testid="button-client-back"
-                      >
-                        Back
-                      </ActionButton>
+                    <div className="sticky bottom-0 pt-4 pb-6 bg-background">
                       <ActionButton
                         variant="dark"
-                        size="compact"
-                        fullWidth={false}
-                        className="flex-1"
                         onClick={() => { setClientSubView(false); setClientSearch(""); }}
-                        data-testid="button-client-select"
+                        data-testid="button-client-done"
                       >
-                        Select
+                        Done
                       </ActionButton>
                     </div>
                   </div>
                 ) : driverSubView ? (
-                  <div className="space-y-4 pb-8">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Assign To</p>
-                    
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <input
-                        type="text"
-                        value={driverSearch}
-                        onChange={(e) => setDriverSearch(e.target.value)}
-                        placeholder="Search Driver by Name"
-                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
-                        data-testid="input-search-drivers"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {(!driverSearch.trim() || "assign to me".includes(driverSearch.toLowerCase())) && (
-                        <button
-                          type="button"
-                          className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                          onClick={() => {
-                            setSelectedDriverIds(["__self__"]);
-                            setDriverSubView(false);
-                            setDriverSearch("");
-                          }}
-                          data-testid="select-driver-self"
-                        >
-                          <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                            <User className="h-5 w-5 text-white dark:text-black" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-base truncate">Assign to me</p>
-                          </div>
-                        </button>
-                      )}
+                  <div className="flex flex-col min-h-full">
+                    <div className="space-y-4 flex-1">
+                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Assign To</p>
                       
-                      {drivers
-                        .filter(d => {
-                          if (!driverSearch.trim()) return true;
-                          return d.name.toLowerCase().includes(driverSearch.toLowerCase());
-                        })
-                        .map((driver) => {
-                          const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                          return (
-                            <button
-                              key={driver.id}
-                              type="button"
-                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                              onClick={() => {
-                                setSelectedDriverIds([driver.id]);
-                                setDriverSubView(false);
-                                setDriverSearch("");
-                              }}
-                              data-testid={`select-driver-${driver.id}`}
-                            >
-                              <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                                <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-base truncate">{driver.name}</p>
-                                <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
-                              </div>
-                            </button>
-                          );
-                        })}
+                      <div className="relative">
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <input
+                          type="text"
+                          value={driverSearch}
+                          onChange={(e) => setDriverSearch(e.target.value)}
+                          placeholder="Search Driver by Name"
+                          className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                          data-testid="input-search-drivers"
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        {(!driverSearch.trim() || "assign to me".includes(driverSearch.toLowerCase())) && (
+                          <button
+                            type="button"
+                            className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                            onClick={() => {
+                              setSelectedDriverIds(["__self__"]);
+                              setDriverSubView(false);
+                              setDriverSearch("");
+                            }}
+                            data-testid="select-driver-self"
+                          >
+                            <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                              <User className="h-5 w-5 text-white dark:text-black" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-base truncate">Assign to me</p>
+                            </div>
+                          </button>
+                        )}
+                        
+                        {drivers
+                          .filter(d => {
+                            if (!driverSearch.trim()) return true;
+                            return d.name.toLowerCase().includes(driverSearch.toLowerCase());
+                          })
+                          .map((driver) => {
+                            const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                            return (
+                              <button
+                                key={driver.id}
+                                type="button"
+                                className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                                onClick={() => {
+                                  setSelectedDriverIds([driver.id]);
+                                  setDriverSubView(false);
+                                  setDriverSearch("");
+                                }}
+                                data-testid={`select-driver-${driver.id}`}
+                              >
+                                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                                  <span className="text-white dark:text-black text-sm font-bold">{initials}</span>
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-base truncate">{driver.name}</p>
+                                  <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
+                                </div>
+                              </button>
+                            );
+                          })}
+                      </div>
                     </div>
                     
-                    <ActionButton
-                      variant="outline"
-                      size="compact"
-                      onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
-                      data-testid="button-driver-back"
-                    >
-                      Back
-                    </ActionButton>
+                    <div className="sticky bottom-0 pt-4 pb-6 bg-background">
+                      <ActionButton
+                        variant="outline"
+                        onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
+                        data-testid="button-driver-back"
+                      >
+                        Back
+                      </ActionButton>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-5 pb-8">
