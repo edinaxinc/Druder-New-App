@@ -12,7 +12,7 @@ import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/contexts/auth-context";
-import appScreenshot from "@assets/Screenshot_2026-02-08_at_6.18.32_PM_1770592723219.png";
+import appScreenshot from "@assets/Img_1770635774306.png";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
 const hasGoogleAuth = !!GOOGLE_CLIENT_ID;
@@ -401,8 +401,8 @@ export default function Login() {
       {step === "welcome" && (
         <div className="h-screen relative flex flex-col overflow-hidden" data-testid="welcome-screen">
           <div
-            className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-110"
-            style={{ backgroundImage: `url(${appScreenshot})`, filter: "blur(6px)" }}
+            className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url(${appScreenshot})` }}
           />
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/70" />
 
