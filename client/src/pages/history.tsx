@@ -108,6 +108,7 @@ export default function HistoryPage() {
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
+    refetchInterval: 30000,
   });
 
   const updateMutation = useMutation({
@@ -171,6 +172,7 @@ export default function HistoryPage() {
 
   const { data: invoicesList = [], isLoading: invoicesLoading } = useQuery<Invoice[]>({
     queryKey: ["/api/invoices"],
+    refetchInterval: 30000,
   });
 
   const { data: selectedInvoiceData } = useQuery<{ items: InvoiceItem[] } & Invoice>({

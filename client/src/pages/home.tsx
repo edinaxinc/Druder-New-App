@@ -53,14 +53,17 @@ export default function Home() {
 
   const { data: routes = [], isLoading } = useQuery<Route[]>({
     queryKey: ["/api/routes"],
+    refetchInterval: 15000,
   });
 
   const { data: clients = [] } = useQuery<Client[]>({
     queryKey: ["/api/clients"],
+    refetchInterval: 30000,
   });
 
   const { data: drivers = [] } = useQuery<Driver[]>({
     queryKey: ["/api/drivers"],
+    refetchInterval: 30000,
   });
 
   const { data: profile } = useQuery<UserProfile>({
