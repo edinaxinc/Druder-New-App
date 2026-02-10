@@ -225,6 +225,15 @@ export async function registerRoutes(
         } else {
           // Driver is someone else — set to pending so it shows as incoming for them
           routeData.assignmentStatus = "pending";
+          
+          // Populate assignerName/assignerPhone so the driver knows who sent it
+          if (userId) {
+            const senderAppUser = await storage.getAppUser(userId);
+            const senderProfile = await storage.getUserProfile(userId);
+            const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
+            routeData.assignerName = profileName || senderAppUser?.fullName || "";
+            routeData.assignerPhone = senderProfile?.phone || senderAppUser?.phone || "";
+          }
         }
       }
       
@@ -257,6 +266,14 @@ export async function registerRoutes(
             routeData.assignmentStatus = "accepted";
           } else {
             routeData.assignmentStatus = "pending";
+            // Populate assignerName/assignerPhone so the driver knows who sent it
+            if (userId) {
+              const senderAppUser = await storage.getAppUser(userId);
+              const senderProfile = await storage.getUserProfile(userId);
+              const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
+              routeData.assignerName = profileName || senderAppUser?.fullName || "";
+              routeData.assignerPhone = senderProfile?.phone || senderAppUser?.phone || "";
+            }
           }
         }
         // If driver unchanged, don't set assignmentStatus — storage will keep existing
@@ -429,16 +446,17 @@ export async function registerRoutes(
       // if accepting, auto-create the sender as a client (first time only)
       // Only proceed if the route is from someone else (ownerId != current user)
       if (status === "accepted" && route.ownerId && route.ownerId !== userId && !route.assignerClientId) {
-        // Get the sender's user profile for accurate name/phone
+        // Get the sender's info from multiple sources for reliability
         const senderProfile = await storage.getUserProfile(route.ownerId);
+        const senderAppUser = await storage.getAppUser(route.ownerId);
         const senderFirstName = senderProfile?.firstName || "";
         const senderLastName = senderProfile?.lastName || "";
-        const senderFullName = [senderFirstName, senderLastName].filter(Boolean).join(" ") || route.assignerName || "";
-        const senderPhone = senderProfile?.phone || route.assignerPhone || "";
+        const profileName = [senderFirstName, senderLastName].filter(Boolean).join(" ");
+        const senderFullName = profileName || senderAppUser?.fullName || route.assignerName || "";
+        const senderPhone = senderProfile?.phone || senderAppUser?.phone || route.assignerPhone || "";
         
         // Only create client if we have at least a real name
         if (!senderFullName) {
-          // Skip client creation if we don't have a name
           res.json(route);
           return;
         }
