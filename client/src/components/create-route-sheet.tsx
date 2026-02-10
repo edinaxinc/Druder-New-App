@@ -118,6 +118,7 @@ export function CreateRouteSheet({
   // Dialog states
   const [showPastDateConfirm, setShowPastDateConfirm] = useState(false);
   const [pendingRouteData, setPendingRouteData] = useState<InsertRoute | null>(null);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   
   // For ride history editing
   const [duration, setDuration] = useState<string>("");
@@ -609,11 +610,40 @@ export function CreateRouteSheet({
     setPendingRouteData(null);
   };
 
+  const hasUnsavedChanges = useMemo(() => {
+    if (isEditingRoute || isEditingHistory) return false;
+    return !!(
+      pickupTime ||
+      selectedClientIds.length > 0 ||
+      manualClientName ||
+      fromAddress ||
+      toAddress ||
+      stops.length > 0 ||
+      note ||
+      scheduledDate ||
+      selectedDriverIds.length > 0 ||
+      driverId ||
+      shareClientInfo ||
+      isRoundTrip ||
+      routeType === "recurring"
+    );
+  }, [isEditingRoute, isEditingHistory, pickupTime, selectedClientIds, manualClientName, fromAddress, toAddress, stops, note, scheduledDate, selectedDriverIds, driverId, shareClientInfo, isRoundTrip, routeType]);
+
   const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen && hasUnsavedChanges) {
+      setShowDiscardConfirm(true);
+      return;
+    }
     if (!newOpen) {
       resetForm();
     }
     onOpenChange(newOpen);
+  };
+
+  const confirmDiscard = () => {
+    setShowDiscardConfirm(false);
+    resetForm();
+    onOpenChange(false);
   };
 
   const handleDelete = () => {
@@ -1954,6 +1984,19 @@ export function CreateRouteSheet({
         loading={isDeleting}
         data-testid-confirm="button-confirm-delete"
         data-testid-cancel="button-cancel-delete"
+      />
+
+      <ConfirmSheet
+        open={showDiscardConfirm}
+        onOpenChange={setShowDiscardConfirm}
+        title="Discard changes?"
+        description="You have unsaved information. Are you sure you want to close? Your changes will be lost."
+        confirmLabel="Discard"
+        cancelLabel="Keep Editing"
+        onConfirm={confirmDiscard}
+        variant="destructive"
+        data-testid-confirm="button-confirm-discard"
+        data-testid-cancel="button-cancel-discard"
       />
     </>
   );
