@@ -118,9 +118,9 @@ export const insertUserProfileSchema = z.object({
 
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;
 
-export type DayOfWeek = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
+export type DayOfWeek = "sunday" | "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday";
 
-export const DAYS_OF_WEEK: DayOfWeek[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"];
+export const DAYS_OF_WEEK: DayOfWeek[] = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
 export const DAY_LABELS: Record<DayOfWeek, string> = {
   sunday: "Sunday",
@@ -129,6 +129,7 @@ export const DAY_LABELS: Record<DayOfWeek, string> = {
   wednesday: "Wednesday",
   thursday: "Thursday",
   friday: "Friday",
+  saturday: "Saturday",
 };
 
 export function generatePastelColor(name: string): string {
@@ -200,7 +201,7 @@ export const routes = pgTable("routes", {
 export type Route = typeof routes.$inferSelect;
 
 export const insertRouteSchema = z.object({
-  day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday"]).optional().nullable(),
+  day: z.enum(["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]).optional().nullable(),
   scheduledDate: z.string().optional().nullable(),
   pickupTime: z.string().min(1, "Pickup time is required"),
   clientIds: z.array(z.string()).optional().nullable(),
