@@ -27,10 +27,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile, CLIENT_COLORS, generatePastelColor } from "@shared/schema";
+import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
 import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
+import { CreateClientSheet } from "@/components/create-client-sheet";
+import { CreateDriverSheet } from "@/components/create-driver-sheet";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -121,13 +123,8 @@ export function CreateRouteSheet({
   const [pendingRouteData, setPendingRouteData] = useState<InsertRoute | null>(null);
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
-  const [creatingNewClient, setCreatingNewClient] = useState(false);
-  const [newClientName, setNewClientName] = useState("");
-  const [newClientPhone, setNewClientPhone] = useState("");
-
-  const [creatingNewDriver, setCreatingNewDriver] = useState(false);
-  const [newDriverName, setNewDriverName] = useState("");
-  const [newDriverPhone, setNewDriverPhone] = useState("");
+  const [createClientSheetOpen, setCreateClientSheetOpen] = useState(false);
+  const [createDriverSheetOpen, setCreateDriverSheetOpen] = useState(false);
   
   // For ride history editing
   const [duration, setDuration] = useState<string>("");
@@ -154,36 +151,16 @@ export function CreateRouteSheet({
     queryKey: ["/api/pricing"],
   });
 
-  const createClientMutation = useMutation({
-    mutationFn: async (data: { name: string; phone: string; color: string }) => {
-      const res = await apiRequest("POST", "/api/clients", data);
-      return res.json();
-    },
-    onSuccess: (newClient: Client) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
-      setSelectedClientIds(prev => [...prev, newClient.id]);
-      setCreatingNewClient(false);
-      setNewClientName("");
-      setNewClientPhone("");
-      setClientSearch("");
-    },
-  });
+  const handleClientCreated = (newClient: Client) => {
+    setSelectedClientIds(prev => [...prev, newClient.id]);
+    setClientSearch("");
+  };
 
-  const createDriverMutation = useMutation({
-    mutationFn: async (data: { name: string; phone: string; color: string }) => {
-      const res = await apiRequest("POST", "/api/drivers", data);
-      return res.json();
-    },
-    onSuccess: (newDriver: Driver) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      setSelectedDriverIds([newDriver.id]);
-      setCreatingNewDriver(false);
-      setNewDriverName("");
-      setNewDriverPhone("");
-      setDriverSubView(false);
-      setDriverSearch("");
-    },
-  });
+  const handleDriverCreated = (newDriver: Driver) => {
+    setSelectedDriverIds([newDriver.id]);
+    setDriverSubView(false);
+    setDriverSearch("");
+  };
 
   // Google Places autocomplete
   const { predictions: googlePredictions, search: searchGooglePlaces, clearPredictions, isReady: googleReady } = useGooglePlaces();
@@ -441,12 +418,6 @@ export function CreateRouteSheet({
     setClientSearch("");
     setDriverSearch("");
     setSelectedDriverIds([]);
-    setCreatingNewClient(false);
-    setNewClientName("");
-    setNewClientPhone("");
-    setCreatingNewDriver(false);
-    setNewDriverName("");
-    setNewDriverPhone("");
   };
 
   // Calculate price for history editing based on pricing breakdown
@@ -934,69 +905,22 @@ export function CreateRouteSheet({
                             );
                           })}
 
-                        {creatingNewClient ? (
-                          <div className="border border-border rounded-[20px] p-4 space-y-3">
-                            <p className="text-sm font-semibold">New Client</p>
-                            <input
-                              type="text"
-                              value={newClientName}
-                              onChange={(e) => setNewClientName(e.target.value)}
-                              placeholder="Name"
-                              className="w-full h-12 px-4 border border-border rounded-[16px] bg-transparent text-sm outline-none focus:border-ring"
-                              data-testid="input-new-client-name"
-                              autoFocus
-                            />
-                            <input
-                              type="tel"
-                              value={newClientPhone}
-                              onChange={(e) => setNewClientPhone(e.target.value)}
-                              placeholder="Phone (optional)"
-                              className="w-full h-12 px-4 border border-border rounded-[16px] bg-transparent text-sm outline-none focus:border-ring"
-                              data-testid="input-new-client-phone"
-                            />
-                            <div className="flex gap-2">
-                              <ActionButton
-                                variant="dark"
-                                size="compact"
-                                onClick={() => {
-                                  if (!newClientName.trim()) return;
-                                  const color = CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0];
-                                  createClientMutation.mutate({ name: newClientName.trim(), phone: newClientPhone.trim(), color });
-                                }}
-                                loading={createClientMutation.isPending}
-                                disabled={!newClientName.trim()}
-                                data-testid="button-save-new-client"
-                              >
-                                Save
-                              </ActionButton>
-                              <ActionButton
-                                variant="outline"
-                                size="compact"
-                                onClick={() => { setCreatingNewClient(false); setNewClientName(""); setNewClientPhone(""); }}
-                                data-testid="button-cancel-new-client"
-                              >
-                                Cancel
-                              </ActionButton>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
+                        <button
                             type="button"
                             className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
-                            onClick={() => setCreatingNewClient(true)}
+                            onClick={() => setCreateClientSheetOpen(true)}
                             data-testid="button-create-new-client"
                           >
                             <Plus className="h-4 w-4" />
                             New Client
                           </button>
-                        )}
                       </div>
                     </div>
                     
                     <div className="sticky bottom-0 pt-4 pb-6 bg-background">
                       <ActionButton
                         variant="dark"
-                        onClick={() => { setClientSubView(false); setClientSearch(""); setCreatingNewClient(false); setNewClientName(""); setNewClientPhone(""); }}
+                        onClick={() => { setClientSubView(false); setClientSearch(""); }}
                         data-testid="button-client-done"
                       >
                         Done
@@ -1074,69 +998,22 @@ export function CreateRouteSheet({
                             );
                           })}
 
-                        {creatingNewDriver ? (
-                          <div className="border border-border rounded-[20px] p-4 space-y-3">
-                            <p className="text-sm font-semibold">New Driver</p>
-                            <input
-                              type="text"
-                              value={newDriverName}
-                              onChange={(e) => setNewDriverName(e.target.value)}
-                              placeholder="Name"
-                              className="w-full h-12 px-4 border border-border rounded-[16px] bg-transparent text-sm outline-none focus:border-ring"
-                              data-testid="input-new-driver-name"
-                              autoFocus
-                            />
-                            <input
-                              type="tel"
-                              value={newDriverPhone}
-                              onChange={(e) => setNewDriverPhone(e.target.value)}
-                              placeholder="Phone (optional)"
-                              className="w-full h-12 px-4 border border-border rounded-[16px] bg-transparent text-sm outline-none focus:border-ring"
-                              data-testid="input-new-driver-phone"
-                            />
-                            <div className="flex gap-2">
-                              <ActionButton
-                                variant="dark"
-                                size="compact"
-                                onClick={() => {
-                                  if (!newDriverName.trim()) return;
-                                  const color = generatePastelColor(newDriverName.trim());
-                                  createDriverMutation.mutate({ name: newDriverName.trim(), phone: newDriverPhone.trim(), color });
-                                }}
-                                loading={createDriverMutation.isPending}
-                                disabled={!newDriverName.trim()}
-                                data-testid="button-save-new-driver"
-                              >
-                                Save
-                              </ActionButton>
-                              <ActionButton
-                                variant="outline"
-                                size="compact"
-                                onClick={() => { setCreatingNewDriver(false); setNewDriverName(""); setNewDriverPhone(""); }}
-                                data-testid="button-cancel-new-driver"
-                              >
-                                Cancel
-                              </ActionButton>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
+                        <button
                             type="button"
                             className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
-                            onClick={() => setCreatingNewDriver(true)}
+                            onClick={() => setCreateDriverSheetOpen(true)}
                             data-testid="button-create-new-driver"
                           >
                             <Plus className="h-4 w-4" />
                             New Driver
                           </button>
-                        )}
                       </div>
                     </div>
                     
                     <div className="sticky bottom-0 pt-4 pb-6 bg-background">
                       <ActionButton
                         variant="outline"
-                        onClick={() => { setDriverSubView(false); setDriverSearch(""); setCreatingNewDriver(false); setNewDriverName(""); setNewDriverPhone(""); }}
+                        onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
                         data-testid="button-driver-back"
                       >
                         Back
@@ -2157,6 +2034,19 @@ export function CreateRouteSheet({
         variant="destructive"
         data-testid-confirm="button-confirm-discard"
         data-testid-cancel="button-cancel-discard"
+      />
+
+      <CreateClientSheet
+        open={createClientSheetOpen}
+        onOpenChange={setCreateClientSheetOpen}
+        onCreated={handleClientCreated}
+        clientCount={clients.length}
+      />
+
+      <CreateDriverSheet
+        open={createDriverSheetOpen}
+        onOpenChange={setCreateDriverSheetOpen}
+        onCreated={handleDriverCreated}
       />
     </>
   );

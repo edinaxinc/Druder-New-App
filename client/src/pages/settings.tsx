@@ -4,7 +4,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/contexts/auth-context";
-import { Client, Driver, Address, InsertClient, InsertDriver, InsertAddress, CLIENT_COLORS, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile, generatePastelColor } from "@shared/schema";
+import { Client, Driver, Address, InsertAddress, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile, generatePastelColor } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -12,8 +12,10 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, CheckCircle2 } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { CreateClientSheet } from "@/components/create-client-sheet";
+import { CreateDriverSheet } from "@/components/create-driver-sheet";
 
 type SheetView = "list" | "form";
 
@@ -32,19 +34,14 @@ export default function SettingsPage() {
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
-  const [clientsView, setClientsView] = useState<SheetView>("list");
-  const [driversView, setDriversView] = useState<SheetView>("list");
   const [addressesView, setAddressesView] = useState<SheetView>("list");
   
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
   
-  const [clientName, setClientName] = useState("");
-  const [clientColor, setClientColor] = useState(CLIENT_COLORS[0]);
-  const [clientPhone, setClientPhone] = useState("");
-  const [driverName, setDriverName] = useState("");
-  const [driverPhone, setDriverPhone] = useState("");
+  const [createClientSheetOpen, setCreateClientSheetOpen] = useState(false);
+  const [createDriverSheetOpen, setCreateDriverSheetOpen] = useState(false);
   const [weeklyRate, setWeeklyRate] = useState("0");
   const [hourlyDrivingRate, setHourlyDrivingRate] = useState("0");
   const [hourlyWaitingRate, setHourlyWaitingRate] = useState("0");
@@ -69,63 +66,15 @@ export default function SettingsPage() {
   const [profileEmail, setProfileEmail] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
   
-  const [matchedUser, setMatchedUser] = useState<{ id: string; fullName: string; phone: string } | null>(null);
-  const [isLookingUpPhone, setIsLookingUpPhone] = useState(false);
-
   const [driverToDelete, setDriverToDelete] = useState<Driver | null>(null);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [addressToDelete, setAddressToDelete] = useState<Address | null>(null);
-
-  const [driverSearchQuery, setDriverSearchQuery] = useState("");
-  const [driverSearchResults, setDriverSearchResults] = useState<{ id: string; fullName: string; phone: string }[]>([]);
-  const [isSearchingDrivers, setIsSearchingDrivers] = useState(false);
 
   const [clientSearchQuery, setClientSearchQuery] = useState("");
 
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const [swipingItemId, setSwipingItemId] = useState<string | null>(null);
   const swipeStartRef = useRef<{ x: number; y: number; isHorizontal: boolean | null; didSwipe: boolean }>({ x: 0, y: 0, isHorizontal: null, didSwipe: false });
-
-  // Debounced phone lookup for driver linking
-  useEffect(() => {
-    if (!driverPhone.trim() || driverPhone.length < 3) {
-      setMatchedUser(null);
-      return;
-    }
-
-    const timeout = setTimeout(async () => {
-      setIsLookingUpPhone(true);
-      try {
-        const res = await fetch(`/api/users/lookup-by-phone?phone=${encodeURIComponent(driverPhone.trim())}`);
-        const data = await res.json();
-        setMatchedUser(data.user || null);
-      } catch (error) {
-        setMatchedUser(null);
-      }
-      setIsLookingUpPhone(false);
-    }, 500);
-
-    return () => clearTimeout(timeout);
-  }, [driverPhone]);
-
-  useEffect(() => {
-    if (!driverSearchQuery.trim() || driverSearchQuery.length < 2) {
-      setDriverSearchResults([]);
-      return;
-    }
-    const timeout = setTimeout(async () => {
-      setIsSearchingDrivers(true);
-      try {
-        const res = await fetch(`/api/users/search?q=${encodeURIComponent(driverSearchQuery.trim())}`);
-        const data = await res.json();
-        setDriverSearchResults(data.users || []);
-      } catch {
-        setDriverSearchResults([]);
-      }
-      setIsSearchingDrivers(false);
-    }, 400);
-    return () => clearTimeout(timeout);
-  }, [driverSearchQuery]);
 
   const handleSwipeStart = useCallback((e: React.TouchEvent, itemId: string) => {
     const touch = e.touches[0];
@@ -234,23 +183,11 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!clientsSheetOpen) {
       const timer = setTimeout(() => {
-        setClientsView("list");
         setClientSearchQuery("");
       }, 300);
       return () => clearTimeout(timer);
     }
   }, [clientsSheetOpen]);
-
-  useEffect(() => {
-    if (!driversSheetOpen) {
-      const timer = setTimeout(() => {
-        setDriversView("list");
-        setDriverSearchQuery("");
-        setDriverSearchResults([]);
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [driversSheetOpen]);
 
   useEffect(() => {
     if (!addressesSheetOpen) {
@@ -259,32 +196,6 @@ export default function SettingsPage() {
     }
   }, [addressesSheetOpen]);
 
-  const createClientMutation = useMutation({
-    mutationFn: async (client: InsertClient) => {
-      const res = await apiRequest("POST", "/api/clients", client);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
-      setClientsView("list");
-      resetClientForm();
-      toast({ title: "Client added successfully", variant: "success" });
-    },
-  });
-
-  const updateClientMutation = useMutation({
-    mutationFn: async ({ id, client }: { id: string; client: InsertClient }) => {
-      const res = await apiRequest("PUT", `/api/clients/${id}`, client);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
-      setClientsView("list");
-      resetClientForm();
-      toast({ title: "Client updated successfully", variant: "success" });
-    },
-  });
-
   const deleteClientMutation = useMutation({
     mutationFn: async (id: string) => {
       await apiRequest("DELETE", `/api/clients/${id}`);
@@ -292,32 +203,6 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Client deleted", variant: "success" });
-    },
-  });
-
-  const createDriverMutation = useMutation({
-    mutationFn: async (driver: InsertDriver) => {
-      const res = await apiRequest("POST", "/api/drivers", driver);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      setDriversView("list");
-      resetDriverForm();
-      toast({ title: "Driver added successfully", variant: "success" });
-    },
-  });
-
-  const updateDriverMutation = useMutation({
-    mutationFn: async ({ id, driver }: { id: string; driver: InsertDriver }) => {
-      const res = await apiRequest("PUT", `/api/drivers/${id}`, driver);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
-      setDriversView("list");
-      resetDriverForm();
-      toast({ title: "Driver updated successfully", variant: "success" });
     },
   });
 
@@ -426,19 +311,7 @@ export default function SettingsPage() {
     },
   });
 
-  const resetClientForm = () => {
-    setClientName("");
-    setClientColor(CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
-    setClientPhone("");
-    setEditingClient(null);
-  };
-
-  const resetDriverForm = () => {
-    setDriverName("");
-    setDriverPhone("");
-    setEditingDriver(null);
-    setMatchedUser(null);
-  };
+  
 
   const resetAddressForm = () => {
     setAddressName("");
@@ -448,29 +321,23 @@ export default function SettingsPage() {
   };
 
   const openAddClient = () => {
-    resetClientForm();
-    setClientColor(CLIENT_COLORS[clients.length % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
-    setClientsView("form");
+    setEditingClient(null);
+    setCreateClientSheetOpen(true);
   };
 
   const openEditClient = (client: Client) => {
     setEditingClient(client);
-    setClientName(client.name);
-    setClientColor(client.color);
-    setClientPhone(client.phone || "");
-    setClientsView("form");
+    setCreateClientSheetOpen(true);
   };
 
   const openAddDriver = () => {
-    resetDriverForm();
-    setDriversView("form");
+    setEditingDriver(null);
+    setCreateDriverSheetOpen(true);
   };
 
   const openEditDriver = (driver: Driver) => {
     setEditingDriver(driver);
-    setDriverName(driver.name);
-    setDriverPhone(driver.phone);
-    setDriversView("form");
+    setCreateDriverSheetOpen(true);
   };
 
   const openAddAddress = () => {
@@ -486,35 +353,7 @@ export default function SettingsPage() {
     setAddressesView("form");
   };
 
-  const handleSaveClient = () => {
-    if (!clientName.trim()) return;
-    const clientData = { name: clientName.trim(), color: clientColor, phone: clientPhone.trim() };
-    if (editingClient) {
-      updateClientMutation.mutate({ id: editingClient.id, client: clientData });
-    } else {
-      createClientMutation.mutate(clientData);
-    }
-  };
-
-  const handleSaveDriver = () => {
-    if (!driverName.trim()) return;
-    const driverData: InsertDriver = { 
-      name: driverName.trim(), 
-      phone: driverPhone.trim(),
-      userId: matchedUser?.id || null
-    };
-    if (editingDriver) {
-      updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
-    } else {
-      createDriverMutation.mutate(driverData);
-    }
-  };
   
-  const useMatchedUserName = () => {
-    if (matchedUser) {
-      setDriverName(matchedUser.fullName);
-    }
-  };
 
   const handleSaveAddress = () => {
     if (!addressName.trim() || !addressValue.trim()) return;
@@ -591,15 +430,7 @@ export default function SettingsPage() {
     return theme === "dark" ? "Dark" : "Light";
   };
 
-  const handleClientsBack = () => {
-    resetClientForm();
-    setClientsView("list");
-  };
-
-  const handleDriversBack = () => {
-    resetDriverForm();
-    setDriversView("list");
-  };
+  
 
   const handleAddressesBack = () => {
     resetAddressForm();
@@ -857,16 +688,7 @@ export default function SettingsPage() {
 
       <Sheet open={clientsSheetOpen} onOpenChange={setClientsSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
-          <div className="relative flex-1 overflow-hidden">
-            <div 
-              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                clientsView === "list" 
-                  ? "translate-x-0 opacity-100" 
-                  : "-translate-x-full opacity-0 pointer-events-none"
-              }`}
-              aria-hidden={clientsView !== "list"}
-              {...(clientsView !== "list" ? { inert: "" } : {})}
-            >
+          <div className="flex-1 flex flex-col overflow-hidden">
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Clients</SheetTitle>
                 <SheetDescription className="text-left">Add and manage clients for your routes</SheetDescription>
@@ -976,199 +798,17 @@ export default function SettingsPage() {
                   Add Client
                 </ActionButton>
               </div>
-            </div>
-
-            <div 
-              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                clientsView === "form" 
-                  ? "translate-x-0 opacity-100" 
-                  : "translate-x-full opacity-0 pointer-events-none"
-              }`}
-              aria-hidden={clientsView !== "form"}
-              {...(clientsView !== "form" ? { inert: "" } : {})}
-            >
-              <SheetHeader className="pb-4 shrink-0">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" onClick={handleClientsBack} data-testid="button-back-clients">
-                    <ChevronLeft className="h-5 w-5" />
-                  </Button>
-                  <SheetTitle className="text-left">{editingClient ? "Edit Client" : "Add Client"}</SheetTitle>
-                </div>
-                <SheetDescription className="text-left">
-                  {editingClient ? "Update the client's information" : "Add a new client to quickly select when creating routes"}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="flex-1 overflow-y-auto scrollbar-hide pb-8 px-1 -mx-1">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="clientName">Name</Label>
-                    <ActionInput
-                      id="clientName"
-                      value={clientName}
-                      onChange={(e) => setClientName(e.target.value)}
-                      placeholder="Enter client's name"
-                      data-testid="input-client-name"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="clientPhone">Phone (optional)</Label>
-                    <ActionInput
-                      id="clientPhone"
-                      type="tel"
-                      value={clientPhone}
-                      onChange={(e) => setClientPhone(e.target.value)}
-                      placeholder="Enter phone number"
-                      data-testid="input-client-phone"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Color</Label>
-                    <div className="flex gap-2 flex-wrap items-center">
-                      {CLIENT_COLORS.map((color) => (
-                        <button
-                          key={color}
-                          type="button"
-                          aria-label={`Select color ${color}`}
-                          className={`w-10 h-10 rounded-full transition-all ${
-                            clientColor === color ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
-                          }`}
-                          style={{ backgroundColor: color }}
-                          onClick={() => setClientColor(color)}
-                          data-testid={`color-${color}`}
-                        />
-                      ))}
-                      <div className="relative">
-                        <input
-                          type="color"
-                          value={clientColor}
-                          onChange={(e) => setClientColor(e.target.value)}
-                          className="absolute inset-0 w-10 h-10 opacity-0 cursor-pointer"
-                          data-testid="color-picker"
-                        />
-                        <div 
-                          className={`w-10 h-10 rounded-full border-2 border-dashed border-muted-foreground flex items-center justify-center transition-all ${
-                            !CLIENT_COLORS.includes(clientColor) ? "ring-2 ring-offset-2 ring-primary scale-110" : ""
-                          }`}
-                          style={{ backgroundColor: !CLIENT_COLORS.includes(clientColor) ? clientColor : 'transparent' }}
-                        >
-                          {CLIENT_COLORS.includes(clientColor) && <span className="text-xs text-muted-foreground">+</span>}
-                        </div>
-                      </div>
-                    </div>
-                    {!CLIENT_COLORS.includes(clientColor) && (
-                      <p className="text-xs text-muted-foreground">Custom color: {clientColor}</p>
-                    )}
-                  </div>
-                  <div className="flex gap-3 pt-4">
-                    <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={handleClientsBack} data-testid="button-cancel-client">
-                      Cancel
-                    </ActionButton>
-                    <ActionButton 
-                      variant="dark"
-                      fullWidth={false}
-                      className="flex-1"
-                      onClick={handleSaveClient} 
-                      loading={createClientMutation.isPending || updateClientMutation.isPending}
-                      disabled={!clientName.trim()}
-                      data-testid="button-save-client"
-                    >
-                      Save
-                    </ActionButton>
-                  </div>
-                  {editingClient && (
-                    <div className="pt-6 border-t border-border mt-6">
-                      <ActionButton
-                        variant="outline"
-                        className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
-                        onClick={() => setClientToDelete(editingClient)}
-                        data-testid="button-delete-client-form"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete Client
-                      </ActionButton>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
-          <div className="relative flex-1 overflow-hidden">
-            <div 
-              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                driversView === "list" 
-                  ? "translate-x-0 opacity-100" 
-                  : "-translate-x-full opacity-0 pointer-events-none"
-              }`}
-              aria-hidden={driversView !== "list"}
-              {...(driversView !== "list" ? { inert: "" } : {})}
-            >
+          <div className="flex-1 flex flex-col overflow-hidden">
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
                 <SheetDescription className="text-left">Add and manage drivers for your routes</SheetDescription>
               </SheetHeader>
-              <div className="pb-3 shrink-0">
-                <div className="relative">
-                  <ActionInput
-                    value={driverSearchQuery}
-                    onChange={(e) => setDriverSearchQuery(e.target.value)}
-                    placeholder="Search users by name or phone..."
-                    data-testid="input-search-drivers"
-                  />
-                  {driverSearchQuery && (
-                    <button
-                      className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-muted flex items-center justify-center"
-                      onClick={() => { setDriverSearchQuery(""); setDriverSearchResults([]); }}
-                      data-testid="button-clear-driver-search"
-                    >
-                      <X className="h-3 w-3 text-muted-foreground" />
-                    </button>
-                  )}
-                </div>
-                {driverSearchQuery.length >= 2 && (
-                  <div className="mt-2 space-y-1">
-                    {isSearchingDrivers ? (
-                      <p className="text-sm text-muted-foreground px-1">Searching...</p>
-                    ) : driverSearchResults.length > 0 ? (
-                      driverSearchResults.map((u) => (
-                        <button
-                          key={u.id}
-                          className="w-full flex items-center gap-3 p-3 rounded-lg border border-border text-left"
-                          onClick={() => {
-                            setDriverName(u.fullName);
-                            setDriverPhone(u.phone || "");
-                            setMatchedUser(u);
-                            setDriverSearchQuery("");
-                            setDriverSearchResults([]);
-                            setDriversView("form");
-                          }}
-                          data-testid={`search-result-user-${u.id}`}
-                        >
-                          <div
-                            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-                            style={{ backgroundColor: generatePastelColor(u.fullName) }}
-                          >
-                            <span className="text-gray-700 text-xs font-bold">
-                              {u.fullName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-                            </span>
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-sm truncate">{u.fullName}</p>
-                            {u.phone && <p className="text-xs text-muted-foreground">{u.phone}</p>}
-                          </div>
-                          <Plus className="h-4 w-4 text-muted-foreground shrink-0" />
-                        </button>
-                      ))
-                    ) : (
-                      <p className="text-sm text-muted-foreground px-1">No users found</p>
-                    )}
-                  </div>
-                )}
-              </div>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {drivers.length === 0 ? (
                   <div className="text-center py-12">
@@ -1249,113 +889,6 @@ export default function SettingsPage() {
                   Add Driver
                 </ActionButton>
               </div>
-            </div>
-
-            <div 
-              className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
-                driversView === "form" 
-                  ? "translate-x-0 opacity-100" 
-                  : "translate-x-full opacity-0 pointer-events-none"
-              }`}
-              aria-hidden={driversView !== "form"}
-              {...(driversView !== "form" ? { inert: "" } : {})}
-            >
-              <SheetHeader className="pb-4 shrink-0">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="icon" onClick={handleDriversBack} data-testid="button-back-drivers">
-                    <ChevronLeft className="h-5 w-5" />
-                  </Button>
-                  <SheetTitle className="text-left">{editingDriver ? "Edit Driver" : "Add Driver"}</SheetTitle>
-                </div>
-                <SheetDescription className="text-left">
-                  {editingDriver ? "Update the driver's information" : "Add a new driver to assign to routes"}
-                </SheetDescription>
-              </SheetHeader>
-              <div className="flex-1 overflow-y-auto scrollbar-hide pb-8 px-1 -mx-1">
-                <div className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="driverName">Name</Label>
-                    <ActionInput
-                      id="driverName"
-                      value={driverName}
-                      onChange={(e) => setDriverName(e.target.value)}
-                      placeholder="Enter driver's name"
-                      data-testid="input-driver-name"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="driverPhone">Phone (optional)</Label>
-                    <ActionInput
-                      id="driverPhone"
-                      type="tel"
-                      value={driverPhone}
-                      onChange={(e) => setDriverPhone(e.target.value)}
-                      placeholder="Enter phone number"
-                      data-testid="input-driver-phone"
-                    />
-                    {/* Driver match indicator */}
-                    {isLookingUpPhone && driverPhone.length >= 3 && (
-                      <p className="text-sm text-muted-foreground">Checking...</p>
-                    )}
-                    {matchedUser && !isLookingUpPhone && (
-                      <div className="p-3 bg-green-500/10 border border-green-500/30 rounded-lg">
-                        <div className="flex items-center gap-2 text-green-600 dark:text-green-400">
-                          <CheckCircle2 className="h-4 w-4" />
-                          <span className="text-sm font-medium">Driver found in system!</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          Registered as: {matchedUser.fullName}
-                        </p>
-                        {matchedUser.fullName !== driverName.trim() && driverName.trim() && (
-                          <button 
-                            type="button"
-                            className="text-sm underline mt-1 text-green-600 dark:text-green-400"
-                            onClick={useMatchedUserName}
-                            data-testid="button-use-matched-name"
-                          >
-                            Use "{matchedUser.fullName}" as name
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {!matchedUser && !isLookingUpPhone && driverPhone.length >= 3 && (
-                      <p className="text-sm text-muted-foreground">
-                        No registered user found with this phone number
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex gap-3 pt-4">
-                    <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={handleDriversBack} data-testid="button-cancel-driver">
-                      Cancel
-                    </ActionButton>
-                    <ActionButton 
-                      variant="dark"
-                      fullWidth={false}
-                      className="flex-1"
-                      onClick={handleSaveDriver}
-                      loading={createDriverMutation.isPending || updateDriverMutation.isPending}
-                      disabled={!driverName.trim()}
-                      data-testid="button-save-driver"
-                    >
-                      Save
-                    </ActionButton>
-                  </div>
-                  {editingDriver && (
-                    <div className="pt-6 border-t border-border mt-6">
-                      <ActionButton
-                        variant="outline"
-                        className="border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
-                        onClick={() => setDriverToDelete(editingDriver)}
-                        data-testid="button-delete-driver-form"
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Delete Driver
-                      </ActionButton>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         </SheetContent>
       </Sheet>
@@ -1893,10 +1426,6 @@ export default function SettingsPage() {
           if (driverToDelete) {
             deleteDriverMutation.mutate(driverToDelete.id);
             setDriverToDelete(null);
-            if (driversView === "form") {
-              resetDriverForm();
-              setDriversView("list");
-            }
           }
         }}
         variant="destructive"
@@ -1915,10 +1444,6 @@ export default function SettingsPage() {
           if (clientToDelete) {
             deleteClientMutation.mutate(clientToDelete.id);
             setClientToDelete(null);
-            if (clientsView === "form") {
-              resetClientForm();
-              setClientsView("list");
-            }
           }
         }}
         variant="destructive"
@@ -1947,6 +1472,19 @@ export default function SettingsPage() {
         loading={deleteAddressMutation.isPending}
         data-testid-confirm="button-confirm-delete-address"
         data-testid-cancel="button-cancel-delete-address"
+      />
+
+      <CreateClientSheet
+        open={createClientSheetOpen}
+        onOpenChange={setCreateClientSheetOpen}
+        editingClient={editingClient}
+        clientCount={clients.length}
+      />
+
+      <CreateDriverSheet
+        open={createDriverSheetOpen}
+        onOpenChange={setCreateDriverSheetOpen}
+        editingDriver={editingDriver}
       />
     </div>
   );
