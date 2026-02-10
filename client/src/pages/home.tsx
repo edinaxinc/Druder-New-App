@@ -894,12 +894,12 @@ export default function Home() {
 
   // ===== VIEW MODE TOGGLE (shared by My Routes and Assigned) =====
   const renderViewModeToggle = () => (
-    <Card className="p-1 mb-4">
+    <Card className="p-1 mb-4 rounded-[20px]">
       <div className="flex">
         <button
           onClick={() => setViewMode("weekly")}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-[16px] text-sm font-medium transition-colors",
             viewMode === "weekly"
               ? "bg-black text-white dark:bg-white dark:text-black"
               : "text-muted-foreground hover:text-foreground"
@@ -912,7 +912,7 @@ export default function Home() {
         <button
           onClick={() => setViewMode("calendar")}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg text-sm font-medium transition-colors",
+            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-[16px] text-sm font-medium transition-colors",
             viewMode === "calendar"
               ? "bg-black text-white dark:bg-white dark:text-black"
               : "text-muted-foreground hover:text-foreground"
@@ -929,12 +929,12 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b px-4 pt-4 pb-4">
-        <Card className="p-1">
+        <Card className="p-1 rounded-[20px]">
         <div className="flex gap-1">
           <button
             onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
               mainTab === "my-routes"
                 ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
                 : "flex-1 text-muted-foreground hover:text-foreground"
@@ -954,7 +954,7 @@ export default function Home() {
           <button
             onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
               mainTab === "assigned"
                 ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
                 : "flex-1 text-muted-foreground hover:text-foreground"
@@ -974,7 +974,7 @@ export default function Home() {
           <button
             onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg text-sm font-medium",
+              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
               mainTab === "incoming"
                 ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
                 : "flex-1 text-muted-foreground hover:text-foreground"
