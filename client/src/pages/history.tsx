@@ -23,7 +23,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
-  ArrowLeft, History, Clock, Calendar, FileText, Repeat, 
+  ArrowLeft, History, Clock, Calendar, FileText, Repeat, RotateCcw,
   AlertCircle, Copy, Printer, Search, X, Filter, User, 
   ChevronRight, ChevronLeft, Users, Check,
   MapPin, ChevronDown
@@ -36,9 +36,12 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
+import { RideDetailSheet } from "@/components/ride-detail-sheet";
 import { InsertRoute } from "@shared/schema";
 import { generateInvoicePDF } from "@/lib/generateInvoicePDF";
 import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
+import { extractCityFromAddress } from "@/components/compact-route-card";
+import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface WeeklySummary {
   weekKey: string;
@@ -104,6 +107,8 @@ export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<PageTab>("history");
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [selectedInvoiceClientKey, setSelectedInvoiceClientKey] = useState<string | null>(null);
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [detailRide, setDetailRide] = useState<RideHistory | null>(null);
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -138,13 +143,18 @@ export default function HistoryPage() {
     },
   });
 
-  const handleEditRide = (ride: RideHistory) => {
+  const handleRideClick = (ride: RideHistory) => {
     if (invoiceSelectionMode) {
       toggleRideSelection(ride.id);
     } else {
-      setSelectedRide(ride);
-      setEditSheetOpen(true);
+      setDetailRide(ride);
+      setDetailSheetOpen(true);
     }
+  };
+
+  const handleOpenEditFromDetail = (ride: RideHistory) => {
+    setSelectedRide(ride);
+    setEditSheetOpen(true);
   };
 
   const handleSubmitRide = (ride: InsertRideHistory) => {
@@ -267,12 +277,6 @@ export default function HistoryPage() {
       toast({ title: "Failed to delete invoice", variant: "destructive" });
     },
   });
-
-  const extractCity = (address: string | null) => {
-    if (!address) return "";
-    const parts = address.split(",");
-    return parts[0]?.trim() || address;
-  };
 
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
     if (!clientIds || clientIds.length === 0) return ["#6B7280"];
@@ -824,78 +828,110 @@ export default function HistoryPage() {
     </div>
   );
 
-  const renderRideItem = (ride: RideHistory) => (
-    <Card 
-      key={ride.id}
-      className={`p-3 cursor-pointer hover-elevate rounded-[20px] ${
-        invoiceSelectionMode && selectedRidesForInvoice.has(ride.id) ? 'ring-2 ring-primary' : ''
-      }`}
-      onClick={() => handleEditRide(ride)}
-      data-testid={`ride-item-${ride.id}`}
-    >
-      <div className="flex items-center gap-3">
-        {invoiceSelectionMode && (
-          <Checkbox 
-            checked={selectedRidesForInvoice.has(ride.id)}
-            onCheckedChange={() => toggleRideSelection(ride.id)}
-            onClick={(e) => e.stopPropagation()}
-            data-testid={`checkbox-ride-${ride.id}`}
-          />
+  const getInvoiceLabel = (rideId: string) => {
+    const status = rideInvoiceStatus[rideId]?.status;
+    if (status === "paid") return "Paid";
+    if (status === "sent") return "Invoiced";
+    if (status === "draft") return "Draft Invoice";
+    return null;
+  };
+
+  const renderRideItem = (ride: RideHistory) => {
+    const clientColors = getClientColors(ride.clientIds);
+    const fromCity = extractCityFromAddress(ride.fromAddress, ride.fromAddressName);
+    const toCity = extractCityFromAddress(ride.toAddress, ride.toAddressName);
+    const stopsCount = ride.stopsCount ?? 0;
+    const invoiceLabel = getInvoiceLabel(ride.id);
+    const invoiceStatus = rideInvoiceStatus[ride.id]?.status;
+
+    return (
+      <div
+        key={ride.id}
+        className={`p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative flex gap-4 items-start ${
+          invoiceSelectionMode && selectedRidesForInvoice.has(ride.id) ? 'ring-2 ring-primary' : ''
+        }`}
+        style={clientColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
+        onClick={() => handleRideClick(ride)}
+        data-testid={`ride-item-${ride.id}`}
+      >
+        {clientColors.length > 0 && (
+          <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[20px] overflow-hidden">
+            {clientColors.length === 1 ? (
+              <div className="w-full h-full" style={{ backgroundColor: clientColors[0] }} />
+            ) : (
+              clientColors.map((color, i) => (
+                <div key={i} className="w-full" style={{ backgroundColor: color, height: `${100 / clientColors.length}%` }} />
+              ))
+            )}
+          </div>
         )}
-        <div 
-          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
-          style={{ backgroundColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
-        >
-          {(ride.clientNames?.filter((n): n is string => !!n)?.[0] || "?").charAt(0).toUpperCase()}
+
+        {invoiceSelectionMode && (
+          <div className="shrink-0 flex items-center pt-5">
+            <Checkbox
+              checked={selectedRidesForInvoice.has(ride.id)}
+              onCheckedChange={() => toggleRideSelection(ride.id)}
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`checkbox-ride-${ride.id}`}
+            />
+          </div>
+        )}
+
+        <div className="shrink-0 w-[72px] h-[72px] rounded-[10px] bg-muted dark:bg-muted/50 flex items-center justify-center overflow-hidden">
+          <img
+            src={carImage}
+            alt=""
+            className="w-[64px] h-[64px] object-contain pointer-events-none"
+          />
         </div>
-        <div className="flex-1 min-w-0">
+
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-medium truncate">
-              {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
-            </span>
-            {ride.isRecurring && (
-              <Badge variant="default" className="text-xs">
-                Recurring
-              </Badge>
-            )}
-            {ride.isRoundTrip && <Badge variant="secondary" className="text-xs">Round Trip</Badge>}
-            {(ride.stopsCount ?? 0) > 0 && <Badge variant="secondary" className="text-xs">{ride.stopsCount} Stops</Badge>}
-            {rideInvoiceStatus[ride.id]?.status === "paid" && (
-              <Badge variant="default" className="text-xs bg-green-600 text-white no-default-hover-elevate no-default-active-elevate">
-                Paid
-              </Badge>
-            )}
-            {rideInvoiceStatus[ride.id]?.status === "sent" && (
-              <Badge variant="default" className="text-xs bg-blue-600 text-white no-default-hover-elevate no-default-active-elevate">
-                Invoiced
-              </Badge>
-            )}
-            {rideInvoiceStatus[ride.id]?.status === "draft" && (
-              <Badge variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">
-                Draft
-              </Badge>
-            )}
-          </div>
-          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-            <Clock className="h-3 w-3 shrink-0" />
-            <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
-            {ride.duration && <span>· {ride.duration} min</span>}
-          </div>
-          {(ride.fromAddressName || ride.toAddressName || ride.fromAddress || ride.toAddress) && (
-            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-              <MapPin className="h-3 w-3 shrink-0" />
-              <span className="truncate">{ride.fromAddressName || extractCity(ride.fromAddress)} → {ride.toAddressName || extractCity(ride.toAddress)}</span>
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-card border border-border/60 rounded-lg">
+              <Clock className="h-3.5 w-3.5 text-foreground/70" />
+              <span className="text-sm font-medium text-foreground">{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
             </div>
-          )}
-        </div>
-        <div className="text-right shrink-0">
-          {ride.price !== null && (
-            <span className="font-semibold">${ride.price.toFixed(2)}</span>
-          )}
+            {ride.isRecurring && (
+              <Badge variant="default" className="flex items-center gap-1 text-xs px-2 py-0.5">
+                <Repeat className="h-3 w-3" />
+              </Badge>
+            )}
+            {ride.isRoundTrip && (
+              <Badge variant="secondary" className="flex items-center gap-1 text-xs px-2 py-0.5">
+                <RotateCcw className="h-3 w-3" />
+              </Badge>
+            )}
+          </div>
+
+          <p className="text-sm font-bold text-foreground tracking-tight">
+            {fromCity}
+            {stopsCount > 0 && (
+              <span className="text-xs text-muted-foreground font-medium"> +{stopsCount}</span>
+            )}
+            {" → "}
+            {toCity}
+          </p>
+
+          <p className="text-sm font-medium text-muted-foreground truncate">
+            {invoiceLabel ? (
+              <span className={
+                invoiceStatus === "paid" ? "text-green-600 dark:text-green-400" :
+                invoiceStatus === "sent" ? "text-blue-600 dark:text-blue-400" :
+                ""
+              }>
+                {invoiceLabel}
+              </span>
+            ) : (
+              ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"
+            )}
+            {ride.price !== null && ride.price !== undefined && (
+              <span className="text-foreground font-semibold float-right">${ride.price.toFixed(2)}</span>
+            )}
+          </p>
         </div>
       </div>
-    </Card>
-  );
+    );
+  };
 
   const renderClientDetail = () => {
     const clientRides = filteredHistory;
@@ -1241,6 +1277,15 @@ export default function HistoryPage() {
           ) : (
             renderClientDetail()
           )}
+
+          <RideDetailSheet
+            ride={detailRide}
+            open={detailSheetOpen}
+            onOpenChange={setDetailSheetOpen}
+            onEditRide={handleOpenEditFromDetail}
+            clients={clients}
+            invoiceStatus={detailRide ? rideInvoiceStatus[detailRide.id] : null}
+          />
 
           <CreateRouteSheet
             open={editSheetOpen}
