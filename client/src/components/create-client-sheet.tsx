@@ -30,6 +30,7 @@ export function CreateClientSheet({
   const [clientName, setClientName] = useState("");
   const [clientColor, setClientColor] = useState(CLIENT_COLORS[0]);
   const [clientPhone, setClientPhone] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
 
   useEffect(() => {
     if (open) {
@@ -37,10 +38,12 @@ export function CreateClientSheet({
         setClientName(editingClient.name);
         setClientColor(editingClient.color);
         setClientPhone(editingClient.phone || "");
+        setClientEmail(editingClient.email || "");
       } else {
         setClientName("");
         setClientColor(CLIENT_COLORS[clientCount % CLIENT_COLORS.length] || CLIENT_COLORS[0]);
         setClientPhone("");
+        setClientEmail("");
       }
     }
   }, [open, editingClient, clientCount]);
@@ -73,7 +76,7 @@ export function CreateClientSheet({
 
   const handleSave = () => {
     if (!clientName.trim()) return;
-    const clientData = { name: clientName.trim(), color: clientColor, phone: clientPhone.trim() };
+    const clientData = { name: clientName.trim(), color: clientColor, phone: clientPhone.trim(), email: clientEmail.trim() };
     if (editingClient) {
       updateClientMutation.mutate({ id: editingClient.id, client: clientData });
     } else {
@@ -111,6 +114,17 @@ export function CreateClientSheet({
                 onChange={(e) => setClientPhone(e.target.value)}
                 placeholder="Enter phone number"
                 data-testid="input-client-phone"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="clientEmail">Email (optional)</Label>
+              <ActionInput
+                id="clientEmail"
+                type="email"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                placeholder="Enter email address"
+                data-testid="input-client-email"
               />
             </div>
             <div className="space-y-2">

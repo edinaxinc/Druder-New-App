@@ -43,6 +43,7 @@ export const clients = pgTable("clients", {
   name: text("name").notNull(),
   color: text("color").notNull(),
   phone: text("phone").notNull().default(""),
+  email: text("email").notNull().default(""),
   ownerId: varchar("owner_id", { length: 36 }),
 });
 
@@ -52,6 +53,7 @@ export const insertClientSchema = z.object({
   name: z.string().min(1, "Name is required"),
   color: z.string().min(1, "Color is required"),
   phone: z.string().optional().default(""),
+  email: z.string().optional().default(""),
 });
 
 export type InsertClient = z.infer<typeof insertClientSchema>;
