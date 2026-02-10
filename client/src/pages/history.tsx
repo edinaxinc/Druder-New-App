@@ -40,6 +40,7 @@ import { InsertRoute } from "@shared/schema";
 import { generateInvoicePDF } from "@/lib/generateInvoicePDF";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 
 interface WeeklySummary {
   weekKey: string;
@@ -110,6 +111,7 @@ export default function HistoryPage() {
   const [invoiceView, setInvoiceView] = useState<"detail" | "preview">("detail");
   const [sendToEmail, setSendToEmail] = useState("");
   const [sendCcEmail, setSendCcEmail] = useState("");
+  const [showDeleteInvoiceConfirm, setShowDeleteInvoiceConfirm] = useState(false);
 
   useEffect(() => {
     setInvoiceView("detail");
@@ -1603,14 +1605,25 @@ export default function HistoryPage() {
                   <ActionButton
                     variant="outline"
                     className="text-destructive"
-                    onClick={() => deleteInvoiceMutation.mutate(selectedInvoiceData.id)}
-                    loading={deleteInvoiceMutation.isPending}
+                    onClick={() => setShowDeleteInvoiceConfirm(true)}
                     data-testid="button-delete-invoice"
                   >
                     <Trash2 className="h-4 w-4 mr-2" />
                     Delete Invoice
                   </ActionButton>
                 </div>
+
+                <ConfirmSheet
+                  open={showDeleteInvoiceConfirm}
+                  onOpenChange={setShowDeleteInvoiceConfirm}
+                  title="Delete this invoice?"
+                  description={`Invoice ${selectedInvoiceData.invoiceNumber} for ${selectedInvoiceData.clientName} will be permanently deleted. This action cannot be undone.`}
+                  confirmLabel="Delete"
+                  cancelLabel="Cancel"
+                  variant="destructive"
+                  loading={deleteInvoiceMutation.isPending}
+                  onConfirm={() => deleteInvoiceMutation.mutate(selectedInvoiceData.id)}
+                />
               </div>
             )
           ) : (
