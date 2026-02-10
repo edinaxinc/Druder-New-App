@@ -1381,7 +1381,7 @@ export default function HistoryPage() {
                       return (
                         <div
                           key={key}
-                          className="flex items-center gap-3 p-3 rounded-md cursor-pointer hover-elevate"
+                          className="flex items-center gap-3 p-4 rounded-[20px] cursor-pointer hover-elevate"
                           onClick={() => setSelectedInvoiceClientKey(key)}
                           data-testid={`invoice-client-${key}`}
                         >
@@ -1393,11 +1393,10 @@ export default function HistoryPage() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-semibold text-sm">{first.clientName}</p>
-                            {totalUnpaid > 0 && (
-                              <p className="text-xs text-orange-500">${totalUnpaid.toFixed(2)} outstanding</p>
-                            )}
+                            <p className={`text-xs ${totalUnpaid > 0 ? "text-orange-500" : "text-green-600"}`}>
+                              {clientInvoices.length} {clientInvoices.length === 1 ? "invoice" : "invoices"} · {totalUnpaid > 0 ? `$${totalUnpaid.toFixed(2)} outstanding` : "All paid"}
+                            </p>
                           </div>
-                          <Badge variant="secondary">{clientInvoices.length}</Badge>
                           <ChevronRight className="h-4 w-4 text-muted-foreground" />
                         </div>
                       );
