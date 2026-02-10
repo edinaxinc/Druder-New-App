@@ -7,7 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Label } from "@/components/ui/label";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Search } from "lucide-react";
 
 interface CreateDriverSheetProps {
   open: boolean;
@@ -157,6 +157,7 @@ export function CreateDriverSheet({
               <div className="space-y-2">
                 <Label>Search Existing Users</Label>
                 <ActionInput
+                  icon={<Search className="h-5 w-5" />}
                   value={driverSearchQuery}
                   onChange={(e) => setDriverSearchQuery(e.target.value)}
                   placeholder="Search by name..."
