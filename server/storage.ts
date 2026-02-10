@@ -18,10 +18,29 @@ function normalizePhone(phone: string): string {
   return phone.replace(/\D/g, "");
 }
 
+async function findMyDriverIds(userId: string): Promise<string[]> {
+  const directDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
+  const directIds = directDrivers.map(d => d.id);
+  
+  const user = await db.select().from(appUsers).where(eq(appUsers.id, userId));
+  if (user.length > 0 && user[0].phone) {
+    const normalizedPhone = normalizePhone(user[0].phone);
+    if (normalizedPhone.length >= 4) {
+      const allDrivers = await db.select().from(drivers);
+      const phoneMatchIds = allDrivers
+        .filter(d => d.phone && normalizePhone(d.phone) === normalizedPhone)
+        .map(d => d.id);
+      const combined = new Set([...directIds, ...phoneMatchIds]);
+      return Array.from(combined);
+    }
+  }
+  
+  return directIds;
+}
+
 async function getOwnerOrDriverWhereClause(id: string, userId?: string) {
   if (!userId) return eq(routes.id, id);
-  const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
-  const myDriverIds = myDrivers.map(d => d.id);
+  const myDriverIds = await findMyDriverIds(userId);
   if (myDriverIds.length > 0) {
     return and(
       eq(routes.id, id),
@@ -308,9 +327,8 @@ export class DatabaseStorage implements IStorage {
   async getRoutesForUser(userId: string): Promise<{ routes: Route[]; myDriverIds: string[] }> {
     await this.resetWeeklyCompletions();
     
-    // Find all driver records that are linked to this user
-    const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
-    const myDriverIds = myDrivers.map(d => d.id);
+    // Find all driver records linked to this user (by userId field OR by matching phone number)
+    const myDriverIds = await findMyDriverIds(userId);
     
     // Get routes where user is owner OR user is the assigned driver
     let allRoutes: Route[];
@@ -330,12 +348,20 @@ export class DatabaseStorage implements IStorage {
 
   async getRoute(id: string, ownerId?: string): Promise<Route | undefined> {
     await this.resetWeeklyCompletions();
-    if (ownerId) {
-      const [route] = await db.select().from(routes).where(and(eq(routes.id, id), eq(routes.ownerId, ownerId)));
-      return route || undefined;
-    }
     const [route] = await db.select().from(routes).where(eq(routes.id, id));
-    return route || undefined;
+    if (!route) return undefined;
+    
+    if (ownerId) {
+      // Check if user is owner
+      if (route.ownerId === ownerId) return route;
+      // Check if user is the assigned driver (by userId or phone match)
+      if (route.driverId) {
+        const myDriverIdList = await findMyDriverIds(ownerId);
+        if (myDriverIdList.includes(route.driverId)) return route;
+      }
+      return undefined;
+    }
+    return route;
   }
 
   async createRoute(insertRoute: InsertRoute, ownerId?: string): Promise<Route> {
@@ -531,12 +557,11 @@ export class DatabaseStorage implements IStorage {
       // Check if user is owner
       const isOwner = route.ownerId === userId;
       
-      // Check if user is the driver (via driver.userId)
+      // Check if user is the driver (via userId or phone match)
       let isDriver = false;
       if (route.driverId) {
-        const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
-        const myDriverIds = myDrivers.map(d => d.id);
-        isDriver = myDriverIds.includes(route.driverId);
+        const myDriverIdList = await findMyDriverIds(userId);
+        isDriver = myDriverIdList.includes(route.driverId);
       }
       
       if (!isOwner && !isDriver) {
@@ -562,9 +587,8 @@ export class DatabaseStorage implements IStorage {
       const isOwner = route.ownerId === userId;
       let isDriver = false;
       if (route.driverId) {
-        const myDrivers = await db.select().from(drivers).where(eq(drivers.userId, userId));
-        const myDriverIds = myDrivers.map(d => d.id);
-        isDriver = myDriverIds.includes(route.driverId);
+        const myDriverIdList = await findMyDriverIds(userId);
+        isDriver = myDriverIdList.includes(route.driverId);
       }
       if (!isOwner && !isDriver) {
         return undefined;
