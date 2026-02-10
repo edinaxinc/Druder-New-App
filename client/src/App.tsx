@@ -1,5 +1,6 @@
 import { Switch, Route, useLocation } from "wouter";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
+import { SplashScreen } from "@/components/splash-screen";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { GoogleOAuthProvider } from "@react-oauth/google";
@@ -138,6 +139,19 @@ function GoogleWrapper({ children }: { children: React.ReactNode }) {
 }
 
 function App() {
+  const [showSplash, setShowSplash] = useState(() => {
+    return !sessionStorage.getItem("splashSeen");
+  });
+
+  const handleSplashComplete = () => {
+    sessionStorage.setItem("splashSeen", "1");
+    setShowSplash(false);
+  };
+
+  if (showSplash) {
+    return <SplashScreen onComplete={handleSplashComplete} />;
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <GoogleWrapper>
