@@ -5,8 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ActionInput } from "@/components/action-input";
 import {
   Select,
   SelectContent,
@@ -24,7 +24,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
   ArrowLeft, History, Clock, Calendar, FileText, Repeat, 
-  AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
+  AlertCircle, Copy, Printer, Search, X, Filter, User, 
   ChevronRight, ChevronLeft, Users, Check,
   MapPin, ChevronDown
 } from "lucide-react";
@@ -267,6 +267,12 @@ export default function HistoryPage() {
       toast({ title: "Failed to delete invoice", variant: "destructive" });
     },
   });
+
+  const extractCity = (address: string | null) => {
+    if (!address) return "";
+    const parts = address.split(",");
+    return parts[0]?.trim() || address;
+  };
 
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
     if (!clientIds || clientIds.length === 0) return ["#6B7280"];
@@ -569,7 +575,7 @@ export default function HistoryPage() {
     <div className="space-y-2 mb-4">
       <div className="flex flex-wrap gap-2">
         <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
-          <SelectTrigger className="w-[140px]" data-testid="select-period-type">
+          <SelectTrigger className="w-[140px] rounded-[20px]" data-testid="select-period-type">
             <SelectValue placeholder="Period" />
           </SelectTrigger>
           <SelectContent>
@@ -664,7 +670,7 @@ export default function HistoryPage() {
         <div className="flex gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-from">
+              <Button variant="outline" size="sm" className="flex-1 rounded-[20px]" data-testid="button-custom-from">
                 <Calendar className="mr-2 h-4 w-4" />
                 {customDateFrom ? format(customDateFrom, "MMM d, yyyy") : "From date"}
               </Button>
@@ -680,7 +686,7 @@ export default function HistoryPage() {
           </Popover>
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-to">
+              <Button variant="outline" size="sm" className="flex-1 rounded-[20px]" data-testid="button-custom-to">
                 <Calendar className="mr-2 h-4 w-4" />
                 {customDateTo ? format(customDateTo, "MMM d, yyyy") : "To date"}
               </Button>
@@ -700,7 +706,7 @@ export default function HistoryPage() {
   );
 
   const renderSummaryCard = () => (
-    <Card className="p-4 mb-4">
+    <Card className="p-4 mb-4 rounded-[20px]">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
@@ -729,7 +735,7 @@ export default function HistoryPage() {
         </h3>
       </div>
       {clientSummaries.length === 0 ? (
-        <Card className="p-6 text-center">
+        <Card className="p-6 text-center rounded-[20px]">
           <Users className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
           <p className="text-muted-foreground">No client data for this period</p>
         </Card>
@@ -738,8 +744,7 @@ export default function HistoryPage() {
           {clientSummaries.map((summary) => (
             <Card 
               key={summary.clientId}
-              className="p-4 cursor-pointer hover-elevate"
-              style={{ borderLeftWidth: 4, borderLeftColor: summary.clientColor }}
+              className="p-4 cursor-pointer hover-elevate rounded-[20px]"
               onClick={() => handleClientClick(summary.clientId)}
               data-testid={`client-card-${summary.clientId}`}
             >
@@ -820,64 +825,76 @@ export default function HistoryPage() {
   );
 
   const renderRideItem = (ride: RideHistory) => (
-    <div 
+    <Card 
       key={ride.id}
-      className={`flex items-center gap-3 p-3 bg-muted/30 rounded-lg cursor-pointer hover-elevate ${
+      className={`p-3 cursor-pointer hover-elevate rounded-[20px] ${
         invoiceSelectionMode && selectedRidesForInvoice.has(ride.id) ? 'ring-2 ring-primary' : ''
       }`}
-      style={{ borderLeftWidth: 3, borderLeftColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
       onClick={() => handleEditRide(ride)}
       data-testid={`ride-item-${ride.id}`}
     >
-      {invoiceSelectionMode && (
-        <Checkbox 
-          checked={selectedRidesForInvoice.has(ride.id)}
-          onCheckedChange={() => toggleRideSelection(ride.id)}
-          onClick={(e) => e.stopPropagation()}
-          data-testid={`checkbox-ride-${ride.id}`}
-        />
-      )}
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="font-medium truncate">
-            {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
-          </span>
-          {ride.isRecurring && (
-            <Badge variant="default" className="text-xs">
-              Recurring
-            </Badge>
-          )}
-          {rideInvoiceStatus[ride.id]?.status === "paid" && (
-            <Badge variant="default" className="text-xs bg-green-600 text-white no-default-hover-elevate no-default-active-elevate">
-              Paid
-            </Badge>
-          )}
-          {rideInvoiceStatus[ride.id]?.status === "sent" && (
-            <Badge variant="default" className="text-xs bg-blue-600 text-white no-default-hover-elevate no-default-active-elevate">
-              Invoiced
-            </Badge>
-          )}
-          {rideInvoiceStatus[ride.id]?.status === "draft" && (
-            <Badge variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">
-              Draft
-            </Badge>
-          )}
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
-          <Clock className="h-3 w-3" />
-          <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
-          {ride.duration && <span>({ride.duration} min)</span>}
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        {ride.price !== null && (
-          <span className={`font-medium ${ride.isRecurring && ride.duration ? 'text-orange-500' : 'text-primary'}`}>
-            {ride.isRecurring && ride.duration ? '+' : ''}${ride.price.toFixed(2)}
-          </span>
+      <div className="flex items-center gap-3">
+        {invoiceSelectionMode && (
+          <Checkbox 
+            checked={selectedRidesForInvoice.has(ride.id)}
+            onCheckedChange={() => toggleRideSelection(ride.id)}
+            onClick={(e) => e.stopPropagation()}
+            data-testid={`checkbox-ride-${ride.id}`}
+          />
         )}
-        {!invoiceSelectionMode && <Pencil className="h-4 w-4 text-muted-foreground" />}
+        <div 
+          className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
+          style={{ backgroundColor: getClientColors(ride.clientIds)[0] || "#6B7280" }}
+        >
+          {(ride.clientNames?.filter((n): n is string => !!n)?.[0] || "?").charAt(0).toUpperCase()}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="font-medium truncate">
+              {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
+            </span>
+            {ride.isRecurring && (
+              <Badge variant="default" className="text-xs">
+                Recurring
+              </Badge>
+            )}
+            {ride.isRoundTrip && <Badge variant="secondary" className="text-xs">Round Trip</Badge>}
+            {(ride.stopsCount ?? 0) > 0 && <Badge variant="secondary" className="text-xs">{ride.stopsCount} Stops</Badge>}
+            {rideInvoiceStatus[ride.id]?.status === "paid" && (
+              <Badge variant="default" className="text-xs bg-green-600 text-white no-default-hover-elevate no-default-active-elevate">
+                Paid
+              </Badge>
+            )}
+            {rideInvoiceStatus[ride.id]?.status === "sent" && (
+              <Badge variant="default" className="text-xs bg-blue-600 text-white no-default-hover-elevate no-default-active-elevate">
+                Invoiced
+              </Badge>
+            )}
+            {rideInvoiceStatus[ride.id]?.status === "draft" && (
+              <Badge variant="secondary" className="text-xs no-default-hover-elevate no-default-active-elevate">
+                Draft
+              </Badge>
+            )}
+          </div>
+          <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+            <Clock className="h-3 w-3 shrink-0" />
+            <span>{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
+            {ride.duration && <span>· {ride.duration} min</span>}
+          </div>
+          {(ride.fromAddressName || ride.toAddressName || ride.fromAddress || ride.toAddress) && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{ride.fromAddressName || extractCity(ride.fromAddress)} → {ride.toAddressName || extractCity(ride.toAddress)}</span>
+            </div>
+          )}
+        </div>
+        <div className="text-right shrink-0">
+          {ride.price !== null && (
+            <span className="font-semibold">${ride.price.toFixed(2)}</span>
+          )}
+        </div>
       </div>
-    </div>
+    </Card>
   );
 
   const renderClientDetail = () => {
@@ -888,7 +905,7 @@ export default function HistoryPage() {
 
     return (
       <>
-        <Card className="p-4 mb-4">
+        <Card className="p-4 mb-4 rounded-[20px]">
           <div className="flex items-center gap-3 mb-3">
             <div 
               className="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold text-xl"
@@ -905,7 +922,7 @@ export default function HistoryPage() {
           <div className="pt-3 border-t space-y-3">
             <div className="flex items-center justify-between">
               <Select value={periodType} onValueChange={(v) => setPeriodType(v as PeriodType)}>
-                <SelectTrigger className="w-[130px]" data-testid="select-period-type-client">
+                <SelectTrigger className="w-[130px] rounded-[20px]" data-testid="select-period-type-client">
                   <SelectValue placeholder="Period" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1003,7 +1020,7 @@ export default function HistoryPage() {
               <div className="flex gap-2">
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-from-client">
+                    <Button variant="outline" size="sm" className="flex-1 rounded-[20px]" data-testid="button-custom-from-client">
                       <Calendar className="mr-2 h-4 w-4" />
                       {customDateFrom ? format(customDateFrom, "MMM d, yyyy") : "From date"}
                     </Button>
@@ -1019,7 +1036,7 @@ export default function HistoryPage() {
                 </Popover>
                 <Popover>
                   <PopoverTrigger asChild>
-                    <Button variant="outline" size="sm" className="flex-1" data-testid="button-custom-to-client">
+                    <Button variant="outline" size="sm" className="flex-1 rounded-[20px]" data-testid="button-custom-to-client">
                       <Calendar className="mr-2 h-4 w-4" />
                       {customDateTo ? format(customDateTo, "MMM d, yyyy") : "To date"}
                     </Button>
@@ -1063,7 +1080,7 @@ export default function HistoryPage() {
         <div className="space-y-4">
           {weeklySummaries.map((week) => (
             <Accordion key={week.weekKey} type="single" collapsible className="w-full">
-              <AccordionItem value={week.weekKey} className="border rounded-lg bg-card">
+              <AccordionItem value={week.weekKey} className="border rounded-[20px] bg-card">
                 <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
                   <div className="flex flex-col items-start text-left w-full pr-2">
                     <span className="font-semibold">{week.weekLabel}</span>
@@ -1182,19 +1199,18 @@ export default function HistoryPage() {
 
               {history.length > 0 && (
                 <div className="mb-4">
-                  <div className="flex gap-2">
-                    <div className="relative flex-1">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
+                  <div className="flex gap-2 items-center">
+                    <div className="flex-1">
+                      <ActionInput 
+                        icon={<Search className="h-4 w-4" />}
                         placeholder="Search client, address, driver..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9"
                         data-testid="input-search"
                       />
                     </div>
                     {searchQuery && (
-                      <Button variant="ghost" size="icon" className="h-11 w-11" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
+                      <Button variant="ghost" size="icon" onClick={() => setSearchQuery("")} data-testid="button-clear-search">
                         <X className="h-5 w-5" />
                       </Button>
                     )}
@@ -1205,13 +1221,13 @@ export default function HistoryPage() {
           )}
 
           {history.length === 0 ? (
-            <Card className="p-8 text-center">
+            <Card className="p-8 text-center rounded-[20px]">
               <History className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
               <p className="text-muted-foreground">No trip history yet</p>
               <p className="text-sm text-muted-foreground/70">Completed trips will appear here</p>
             </Card>
           ) : filteredHistory.length === 0 ? (
-            <Card className="p-8 text-center">
+            <Card className="p-8 text-center rounded-[20px]">
               <Search className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
               <p className="text-muted-foreground">No results found</p>
               <p className="text-sm text-muted-foreground/70">Try adjusting your filters or period</p>
