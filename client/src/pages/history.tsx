@@ -1381,7 +1381,7 @@ export default function HistoryPage() {
                       return (
                         <div
                           key={key}
-                          className="flex items-center gap-3 p-4 rounded-[20px] cursor-pointer hover-elevate"
+                          className="flex items-center gap-3 p-4 rounded-[20px] cursor-pointer hover-elevate bg-[#fafafa]"
                           onClick={() => setSelectedInvoiceClientKey(key)}
                           data-testid={`invoice-client-${key}`}
                         >
