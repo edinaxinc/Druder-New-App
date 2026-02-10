@@ -23,10 +23,10 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { 
-  ArrowLeft, History, Clock, DollarSign, Calendar, FileText, Repeat, 
+  ArrowLeft, History, Clock, Calendar, FileText, Repeat, 
   AlertCircle, Copy, Printer, Search, X, Filter, Pencil, User, 
-  ChevronRight, ChevronLeft, Users, Check, Send, CreditCard, RefreshCw, Trash2,
-  MapPin, ChevronDown, Mail, Eye
+  ChevronRight, ChevronLeft, Users, Check,
+  MapPin, ChevronDown
 } from "lucide-react";
 import { 
   format, startOfWeek, endOfWeek, getWeek, getYear, 
@@ -38,9 +38,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { CreateRouteSheet } from "@/components/create-route-sheet";
 import { InsertRoute } from "@shared/schema";
 import { generateInvoicePDF } from "@/lib/generateInvoicePDF";
-import { ActionButton } from "@/components/action-button";
-import { ActionInput } from "@/components/action-input";
-import { ConfirmSheet } from "@/components/confirm-sheet";
+import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
 
 interface WeeklySummary {
   weekKey: string;
@@ -106,16 +104,6 @@ export default function HistoryPage() {
   const [activeTab, setActiveTab] = useState<PageTab>("history");
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [selectedInvoiceClientKey, setSelectedInvoiceClientKey] = useState<string | null>(null);
-  const [paymentAmount, setPaymentAmount] = useState("");
-  const [showPaymentInput, setShowPaymentInput] = useState(false);
-  const [invoiceView, setInvoiceView] = useState<"detail" | "preview">("detail");
-  const [sendToEmail, setSendToEmail] = useState("");
-  const [sendCcEmail, setSendCcEmail] = useState("");
-  const [showDeleteInvoiceConfirm, setShowDeleteInvoiceConfirm] = useState(false);
-
-  useEffect(() => {
-    setInvoiceView("detail");
-  }, [selectedInvoiceId]);
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -229,8 +217,6 @@ export default function HistoryPage() {
       if (selectedInvoiceId) {
         queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
       }
-      setShowPaymentInput(false);
-      setPaymentAmount("");
       toast({ title: "Payment recorded", variant: "success" });
     },
     onError: () => {
@@ -349,10 +335,6 @@ export default function HistoryPage() {
     return clients.find(c => c.id === selectedInvoiceData.clientId);
   }, [selectedInvoiceData?.clientId, clients]);
 
-  const invoiceBalanceDue = useMemo(() => {
-    if (!selectedInvoiceData) return 0;
-    return selectedInvoiceData.totalAmount - selectedInvoiceData.amountPaid;
-  }, [selectedInvoiceData?.totalAmount, selectedInvoiceData?.amountPaid]);
 
   const rideIds = useMemo(() => filteredHistory.map(r => r.id), [filteredHistory]);
   
@@ -1136,17 +1118,13 @@ export default function HistoryPage() {
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b mb-4">
         <div className="px-4 py-4 flex items-center gap-3">
-          {(viewMode === "client-detail" || selectedInvoiceId || selectedInvoiceClientKey) && (
+          {(viewMode === "client-detail" || selectedInvoiceClientKey) && (
             <Button 
               variant="ghost" 
               size="icon" 
               className="h-10 w-10 -ml-2" 
               onClick={() => {
-                if (selectedInvoiceId) {
-                  setSelectedInvoiceId(null);
-                  setShowPaymentInput(false);
-                  setPaymentAmount("");
-                } else if (selectedInvoiceClientKey) {
+                if (selectedInvoiceClientKey) {
                   setSelectedInvoiceClientKey(null);
                 } else {
                   handleBackToOverview();
@@ -1158,10 +1136,10 @@ export default function HistoryPage() {
             </Button>
           )}
           <h1 className="text-2xl font-bold" data-testid="text-history-title">
-            {viewMode === "client-detail" ? "Client Details" : selectedInvoiceId ? "Invoice Details" : selectedInvoiceClientKey ? (invoicesList.find(i => (i.clientId || i.clientName) === selectedInvoiceClientKey)?.clientName || "Invoices") : "Trip History"}
+            {viewMode === "client-detail" ? "Client Details" : selectedInvoiceClientKey ? (invoicesList.find(i => (i.clientId || i.clientName) === selectedInvoiceClientKey)?.clientName || "Invoices") : "Trip History"}
           </h1>
         </div>
-        {viewMode !== "client-detail" && !selectedInvoiceId && !selectedInvoiceClientKey && (
+        {viewMode !== "client-detail" && !selectedInvoiceClientKey && (
           <div className="px-4 flex">
             <button
               onClick={() => setActiveTab("history")}
@@ -1263,371 +1241,45 @@ export default function HistoryPage() {
 
       {activeTab === "invoices" && (
         <>
-          {selectedInvoiceId && selectedInvoiceData ? (
-            invoiceView === "preview" ? (
-              <div className="space-y-4 pb-28">
-                <button
-                  className="flex items-center gap-2 text-sm text-muted-foreground"
-                  onClick={() => setInvoiceView("detail")}
-                  data-testid="button-back-to-invoice"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Invoice
-                </button>
-
-                <Card className="p-4 rounded-[20px] space-y-3">
-                  <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">To</label>
-                    <ActionInput
-                      value={sendToEmail}
-                      onChange={(e) => setSendToEmail(e.target.value)}
-                      placeholder="Recipient email"
-                      icon={<Mail className="h-4 w-4" />}
-                      data-testid="input-send-to-email"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-muted-foreground mb-1 block">CC</label>
-                    <ActionInput
-                      value={sendCcEmail}
-                      onChange={(e) => setSendCcEmail(e.target.value)}
-                      placeholder="CC email (optional)"
-                      icon={<Mail className="h-4 w-4" />}
-                      data-testid="input-send-cc-email"
-                    />
-                  </div>
-                </Card>
-
-                <Card className="p-6 rounded-[20px] space-y-5">
-                  <div className="flex items-start justify-between gap-4 flex-wrap">
-                    <div className="space-y-1">
-                      {branding?.companyLogoUrl && (
-                        <img src={branding.companyLogoUrl} alt="Logo" className="h-10 mb-2 object-contain" />
-                      )}
-                      <p className="font-bold text-lg">{branding?.companyName || "Your Company"}</p>
-                      {branding?.companyAddress && <p className="text-xs text-muted-foreground whitespace-pre-line">{branding.companyAddress}</p>}
-                      {branding?.contactEmail && <p className="text-xs text-muted-foreground">{branding.contactEmail}</p>}
-                      {branding?.phoneNumber && <p className="text-xs text-muted-foreground">{branding.phoneNumber}</p>}
-                    </div>
-                    <div className="text-right space-y-1">
-                      <p className="font-bold text-lg">INVOICE</p>
-                      <p className="text-sm text-muted-foreground">{selectedInvoiceData.invoiceNumber}</p>
-                      <p className="text-xs text-muted-foreground">{format(new Date(selectedInvoiceData.createdAt), "MMM d, yyyy")}</p>
-                    </div>
-                  </div>
-
-                  <div className="border-t pt-4">
-                    <p className="text-xs font-medium text-muted-foreground mb-1">Bill To</p>
-                    <p className="font-semibold">{selectedInvoiceData.clientName}</p>
-                    {invoiceClient?.phone && <p className="text-xs text-muted-foreground">{invoiceClient.phone}</p>}
-                    {invoiceClient?.email && <p className="text-xs text-muted-foreground">{invoiceClient.email}</p>}
-                  </div>
-
-                  <div className="border rounded-md overflow-hidden">
-                    <div className="grid grid-cols-[1fr_auto_auto] gap-2 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
-                      <span>Description</span>
-                      <span>Date</span>
-                      <span className="text-right">Amount</span>
-                    </div>
-                    {selectedInvoiceData.items?.map((item) => (
-                      <div
-                        key={item.id}
-                        className="grid grid-cols-[1fr_auto_auto] gap-2 px-3 py-2 border-t text-sm"
-                        data-testid={`preview-item-${item.id}`}
-                      >
-                        <span className="truncate">{item.description}</span>
-                        <span className="text-muted-foreground text-xs whitespace-nowrap">
-                          {item.completedAt ? format(new Date(item.completedAt), "MM/dd/yy") : "-"}
-                        </span>
-                        <span className="text-right font-medium">${item.amount.toFixed(2)}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-1 pt-2 text-sm">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">${selectedInvoiceData.totalAmount.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-muted-foreground">Amount Paid</span>
-                      <span className="font-medium text-green-600">${selectedInvoiceData.amountPaid.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2 pt-1 border-t font-bold text-base">
-                      <span>Balance Due</span>
-                      <span className={invoiceBalanceDue > 0 ? "text-orange-500" : ""}>${invoiceBalanceDue.toFixed(2)}</span>
-                    </div>
-                  </div>
-                </Card>
-
-                <div className="sticky bottom-0 z-50 bg-background border-t p-4 -mx-4">
-                  <ActionButton
-                    variant="dark"
-                    onClick={() => {
-                      updateInvoiceStatusMutation.mutate(
-                        { id: selectedInvoiceData.id, status: "sent" },
-                        { onSuccess: () => setInvoiceView("detail") }
-                      );
-                    }}
-                    loading={updateInvoiceStatusMutation.isPending}
-                    data-testid="button-send-invoice"
-                  >
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Invoice
-                  </ActionButton>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-4 pb-48">
-                <Card className="p-5 rounded-[20px]">
-                  <div className="flex items-start justify-between gap-4 flex-wrap">
-                    <div className="space-y-1">
-                      {branding?.companyLogoUrl && (
-                        <img src={branding.companyLogoUrl} alt="Logo" className="h-8 mb-2 object-contain" />
-                      )}
-                      <p className="font-bold">{branding?.companyName || "Your Company"}</p>
-                      {branding?.companyAddress && <p className="text-xs text-muted-foreground whitespace-pre-line">{branding.companyAddress}</p>}
-                      {branding?.contactEmail && <p className="text-xs text-muted-foreground">{branding.contactEmail}</p>}
-                      {branding?.phoneNumber && <p className="text-xs text-muted-foreground">{branding.phoneNumber}</p>}
-                    </div>
-                    <div className="text-right space-y-1">
-                      <p className="text-sm font-medium text-muted-foreground">{selectedInvoiceData.invoiceNumber}</p>
-                      <Badge
-                        variant={selectedInvoiceData.status === "paid" ? "default" : "secondary"}
-                        className={
-                          selectedInvoiceData.status === "paid" ? "bg-green-600 text-white" :
-                          selectedInvoiceData.status === "sent" ? "bg-blue-600 text-white" : ""
-                        }
-                        data-testid="badge-invoice-status"
-                      >
-                        {selectedInvoiceData.status === "draft" ? "Draft" :
-                         selectedInvoiceData.status === "sent" ? "Sent" : "Paid"}
-                      </Badge>
-                      <p className="text-xs text-muted-foreground">{format(new Date(selectedInvoiceData.createdAt), "MMM d, yyyy")}</p>
-                    </div>
-                  </div>
-
-                  <div className="border-t mt-4 pt-4">
-                    <p className="text-xs font-medium text-muted-foreground mb-2">Bill To</p>
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
-                        style={{ backgroundColor: selectedInvoiceData.clientColor }}
-                      >
-                        {selectedInvoiceData.clientName.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-semibold text-sm">{selectedInvoiceData.clientName}</p>
-                        {invoiceClient?.phone && (
-                          <p className="text-xs text-muted-foreground">{invoiceClient.phone}</p>
-                        )}
-                        {invoiceClient?.email && (
-                          <p className="text-xs text-muted-foreground">{invoiceClient.email}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className="rounded-[20px] overflow-hidden">
-                  <div className="grid grid-cols-[1fr_auto_auto] gap-2 px-4 py-3 bg-muted/40 text-xs font-medium text-muted-foreground border-b">
-                    <span>Description</span>
-                    <span>Date</span>
-                    <span className="text-right">Amount</span>
-                  </div>
-                  {selectedInvoiceData.items?.map((item) => (
-                    <div
-                      key={item.id}
-                      className="grid grid-cols-[1fr_auto_auto] items-center gap-2 px-4 py-3 border-b text-sm"
-                      data-testid={`invoice-item-${item.id}`}
-                    >
-                      <span className="truncate">{item.description}</span>
-                      <span className="text-xs text-muted-foreground whitespace-nowrap">
-                        {item.completedAt ? format(new Date(item.completedAt), "MM/dd/yy") : "-"}
-                      </span>
-                      <div className="flex items-center gap-1 justify-end">
-                        <span className="font-medium">${item.amount.toFixed(2)}</span>
-                        {selectedInvoiceData.status === "draft" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeInvoiceItemMutation.mutate({ invoiceId: selectedInvoiceData.id, itemId: item.id })}
-                            disabled={removeInvoiceItemMutation.isPending}
-                            data-testid={`button-remove-item-${item.id}`}
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-
-                  <div className="px-4 py-3 space-y-2 bg-muted/20">
-                    <div className="flex justify-between gap-2 text-sm">
-                      <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">${selectedInvoiceData.totalAmount.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2 text-sm">
-                      <span className="text-muted-foreground">Amount Paid</span>
-                      <span className="font-medium text-green-600">${selectedInvoiceData.amountPaid.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between gap-2 pt-2 border-t text-base font-bold">
-                      <span>Balance Due</span>
-                      <span className={invoiceBalanceDue > 0 ? "text-orange-500" : ""} data-testid="text-balance-due">
-                        ${invoiceBalanceDue.toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                </Card>
-
-                {(selectedInvoiceData.sentAt || selectedInvoiceData.paidAt) && (
-                  <div className="space-y-1 px-1">
-                    {selectedInvoiceData.sentAt && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Send className="h-3 w-3" />
-                        Sent {format(new Date(selectedInvoiceData.sentAt), "MMM d, yyyy 'at' h:mm a")}
-                      </p>
-                    )}
-                    {selectedInvoiceData.paidAt && (
-                      <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Check className="h-3 w-3" />
-                        Paid {format(new Date(selectedInvoiceData.paidAt), "MMM d, yyyy 'at' h:mm a")}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {showPaymentInput && selectedInvoiceData.status === "sent" && (
-                  <Card className="p-4 rounded-[20px] space-y-3">
-                    <p className="text-sm font-medium">Record Payment</p>
-                    <div className="relative">
-                      <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        value={paymentAmount}
-                        onChange={(e) => setPaymentAmount(e.target.value)}
-                        className="pl-9"
-                        placeholder="Amount"
-                        data-testid="input-payment-amount"
-                      />
-                    </div>
-                    <div className="flex gap-2">
-                      <Button
-                        className="flex-1"
-                        onClick={() => {
-                          const amount = parseFloat(paymentAmount);
-                          if (amount > 0) {
-                            recordPaymentMutation.mutate({ id: selectedInvoiceData.id, amount });
-                          }
-                        }}
-                        disabled={!paymentAmount || parseFloat(paymentAmount) <= 0 || recordPaymentMutation.isPending}
-                        data-testid="button-confirm-payment"
-                      >
-                        <Check className="h-4 w-4 mr-2" />
-                        Confirm
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          setShowPaymentInput(false);
-                          setPaymentAmount("");
-                        }}
-                        data-testid="button-cancel-payment"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  </Card>
-                )}
-
-                <div className="sticky bottom-0 z-50 bg-background border-t p-4 -mx-4 space-y-2">
-                  {selectedInvoiceData.status === "draft" && (
-                    <div className="flex gap-2">
-                      <ActionButton
-                        variant="outline"
-                        fullWidth={false}
-                        className="flex-1"
-                        onClick={() => regenerateInvoiceMutation.mutate(selectedInvoiceData.id)}
-                        loading={regenerateInvoiceMutation.isPending}
-                        data-testid="button-regenerate-invoice"
-                      >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Regenerate
-                      </ActionButton>
-                      <ActionButton
-                        variant="dark"
-                        fullWidth={false}
-                        className="flex-1"
-                        onClick={() => {
-                          setSendToEmail(invoiceClient?.email || "");
-                          setSendCcEmail("");
-                          setInvoiceView("preview");
-                        }}
-                        data-testid="button-preview-send"
-                      >
-                        <Eye className="h-4 w-4 mr-2" />
-                        Preview & Send
-                      </ActionButton>
-                    </div>
-                  )}
-
-                  {selectedInvoiceData.status === "sent" && (
-                    <div className="flex gap-2">
-                      <ActionButton
-                        variant="dark"
-                        fullWidth={false}
-                        className="flex-1"
-                        onClick={() => {
-                          setShowPaymentInput(true);
-                          setPaymentAmount((selectedInvoiceData.totalAmount - selectedInvoiceData.amountPaid).toFixed(2));
-                        }}
-                        data-testid="button-record-payment"
-                      >
-                        <CreditCard className="h-4 w-4 mr-2" />
-                        Record Payment
-                      </ActionButton>
-                      <ActionButton
-                        variant="outline"
-                        fullWidth={false}
-                        className="flex-1"
-                        onClick={() => regenerateInvoiceMutation.mutate(selectedInvoiceData.id)}
-                        loading={regenerateInvoiceMutation.isPending}
-                        data-testid="button-regenerate-invoice"
-                      >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Regenerate
-                      </ActionButton>
-                    </div>
-                  )}
-
-                  <ActionButton
-                    variant="outline"
-                    className="text-destructive"
-                    onClick={() => setShowDeleteInvoiceConfirm(true)}
-                    data-testid="button-delete-invoice"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    Delete Invoice
-                  </ActionButton>
-                </div>
-
-                <ConfirmSheet
-                  open={showDeleteInvoiceConfirm}
-                  onOpenChange={setShowDeleteInvoiceConfirm}
-                  title="Delete this invoice?"
-                  description={`Invoice ${selectedInvoiceData.invoiceNumber} for ${selectedInvoiceData.clientName} will be permanently deleted. This action cannot be undone.`}
-                  confirmLabel="Delete"
-                  cancelLabel="Cancel"
-                  variant="destructive"
-                  loading={deleteInvoiceMutation.isPending}
-                  onConfirm={() => deleteInvoiceMutation.mutate(selectedInvoiceData.id)}
-                />
-              </div>
-            )
-          ) : (
-            <>
+          <InvoiceDetailModal
+            open={!!selectedInvoiceId && !!selectedInvoiceData}
+            onClose={() => setSelectedInvoiceId(null)}
+            invoice={selectedInvoiceData || null}
+            client={invoiceClient}
+            branding={branding}
+            rideHistory={history}
+            onRecordPayment={(amount) => {
+              if (selectedInvoiceData) {
+                recordPaymentMutation.mutate({ id: selectedInvoiceData.id, amount });
+              }
+            }}
+            onUpdateStatus={(status) => {
+              if (selectedInvoiceData) {
+                updateInvoiceStatusMutation.mutate({ id: selectedInvoiceData.id, status });
+              }
+            }}
+            onDeleteInvoice={() => {
+              if (selectedInvoiceData) {
+                deleteInvoiceMutation.mutate(selectedInvoiceData.id);
+              }
+            }}
+            onRegenerateInvoice={() => {
+              if (selectedInvoiceData) {
+                regenerateInvoiceMutation.mutate(selectedInvoiceData.id);
+              }
+            }}
+            onRemoveItem={(itemId) => {
+              if (selectedInvoiceData) {
+                removeInvoiceItemMutation.mutate({ invoiceId: selectedInvoiceData.id, itemId });
+              }
+            }}
+            isRecordingPayment={recordPaymentMutation.isPending}
+            isUpdatingStatus={updateInvoiceStatusMutation.isPending}
+            isDeletingInvoice={deleteInvoiceMutation.isPending}
+            isRegenerating={regenerateInvoiceMutation.isPending}
+            isRemovingItem={removeInvoiceItemMutation.isPending}
+          />
+          <>
               {invoicesLoading ? (
                 <div className="space-y-3 py-4">
                   <Skeleton className="h-20 w-full rounded-lg" />
@@ -1738,7 +1390,6 @@ export default function HistoryPage() {
                 </div>
               )}
             </>
-          )}
         </>
       )}
 
