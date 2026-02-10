@@ -8,6 +8,9 @@ A mobile-first web application for managing weekly kid pickup and drop-off route
 
 Preferred communication style: Simple, everyday language.
 
+### UX Rules
+- **Destructive action confirmation**: ALL destructive actions (delete, remove, disable, etc.) MUST show a ConfirmSheet confirmation before executing. Never perform a destructive action directly on button press without confirmation. Use the ConfirmSheet component (`client/src/components/confirm-sheet.tsx`) with variant="destructive" for delete/remove actions.
+
 ## System Architecture
 
 ### Frontend Architecture
