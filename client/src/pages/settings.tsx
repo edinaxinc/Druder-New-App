@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -696,6 +696,7 @@ export default function SettingsPage() {
               <div className="pb-3 shrink-0">
                 <div className="relative">
                   <ActionInput
+                    icon={<Search className="h-5 w-5" />}
                     value={clientSearchQuery}
                     onChange={(e) => setClientSearchQuery(e.target.value)}
                     placeholder="Search your clients..."
