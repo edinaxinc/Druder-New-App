@@ -124,11 +124,11 @@ export function RideDetailSheet({
             />
           </div>
 
-          {(ride.duration || ride.drivingSeconds || ride.waitingSeconds || ride.price !== null) && (
+          {((ride.duration ?? 0) > 0 || (ride.drivingSeconds ?? 0) > 1 || (ride.waitingSeconds ?? 0) > 1 || (ride.price !== null && ride.price !== undefined)) && (
             <>
               <Separator />
               <div className="grid grid-cols-2 gap-3">
-                {ride.duration && (
+                {(ride.duration ?? 0) > 0 && (
                   <div className="p-3 bg-muted/50 dark:bg-muted/30 rounded-[14px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Duration</p>
                     <p className="font-semibold text-lg">{ride.duration} min</p>
@@ -140,13 +140,13 @@ export function RideDetailSheet({
                     <p className="font-semibold text-lg">${ride.price.toFixed(2)}</p>
                   </div>
                 )}
-                {(ride.drivingSeconds ?? 0) > 0 && (
+                {(ride.drivingSeconds ?? 0) > 1 && (
                   <div className="p-3 bg-muted/50 dark:bg-muted/30 rounded-[14px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Driving</p>
                     <p className="font-semibold text-lg">{formatDuration(ride.drivingSeconds!)}</p>
                   </div>
                 )}
-                {(ride.waitingSeconds ?? 0) > 0 && (
+                {(ride.waitingSeconds ?? 0) > 1 && (
                   <div className="p-3 bg-muted/50 dark:bg-muted/30 rounded-[14px]">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Waiting</p>
                     <p className="font-semibold text-lg">{formatDuration(ride.waitingSeconds!)}</p>
