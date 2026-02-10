@@ -154,7 +154,7 @@ export const CLIENT_COLORS = [
 
 export type AssignmentStatus = "pending" | "accepted" | "rejected";
 
-export type TimerState = "idle" | "driving" | "waiting" | "driving_return" | "completed";
+export type TimerState = "idle" | "driving" | "waiting" | "waiting_return" | "driving_return" | "completed";
 
 export const routes = pgTable("routes", {
   id: varchar("id", { length: 36 }).primaryKey(),

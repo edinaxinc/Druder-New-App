@@ -6,6 +6,7 @@ import {
   type UserProfile, type InsertUserProfile,
   type AppUser, type InsertAppUser,
   type Invoice, type InsertInvoice, type InvoiceItem, type InvoiceStatus,
+  type TimerState,
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers,
   invoices, invoiceItems
 } from "@shared/schema";
@@ -741,17 +742,22 @@ export class DatabaseStorage implements IStorage {
   async resumeDriving(id: string, ownerId?: string): Promise<Route | undefined> {
     const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
-    if (!route || route.timerState !== "waiting" || !route.waitingStartTime) return undefined;
+    if (!route || (route.timerState !== "waiting" && route.timerState !== "waiting_return") || !route.waitingStartTime) return undefined;
     
     const now = new Date();
     const waitingStartDate = new Date(route.waitingStartTime);
     const additionalWaitingSeconds = Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
     const newTotalWaitingSeconds = (route.totalWaitingSeconds || 0) + additionalWaitingSeconds;
     
-    const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
-    const currentStopIndex = route.currentStopIndex || 0;
-    const allStopsVisited = currentStopIndex >= stopCount;
-    const newTimerState = (route.isRoundTrip && allStopsVisited) ? "driving_return" : "driving";
+    let newTimerState: TimerState;
+    if (route.timerState === "waiting_return") {
+      newTimerState = "driving_return";
+    } else {
+      const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
+      const currentStopIndex = route.currentStopIndex || 0;
+      const allStopsVisited = currentStopIndex >= stopCount;
+      newTimerState = (route.isRoundTrip && allStopsVisited) ? "driving_return" : "driving";
+    }
     
     const [updatedRoute] = await db
       .update(routes)
@@ -772,6 +778,26 @@ export class DatabaseStorage implements IStorage {
     if (!route) return undefined;
     
     const now = new Date();
+
+    if (route.isRoundTrip && route.timerState === "driving") {
+      let additionalDriving = 0;
+      if (route.drivingStartTime) {
+        const drivingStartDate = new Date(route.drivingStartTime);
+        additionalDriving = Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
+      }
+      const [updatedRoute] = await db
+        .update(routes)
+        .set({
+          timerState: "waiting_return",
+          waitingStartTime: now,
+          drivingStartTime: null,
+          totalDrivingSeconds: (route.totalDrivingSeconds || 0) + additionalDriving,
+        })
+        .where(whereClause)
+        .returning();
+      return updatedRoute;
+    }
+
     const pricing = await this.getPricingSettings(ownerId);
     const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
     const hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;

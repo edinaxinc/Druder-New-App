@@ -37,6 +37,7 @@ interface RouteActionsSheetProps {
   onArrived?: (id: string) => void;
   onResumeDriving?: (id: string) => void;
   onCompleteRoute?: (id: string) => void;
+  isAssignedToOther?: boolean;
   clientColors?: string[];
   contactInfo?: ContactInfo | null;
   secondaryContactInfo?: ContactInfo | null;
@@ -109,6 +110,7 @@ export function RouteActionsSheet({
   onArrived,
   onResumeDriving,
   onCompleteRoute,
+  isAssignedToOther = false,
   clientColors = [],
   contactInfo,
   secondaryContactInfo,
@@ -125,7 +127,7 @@ export function RouteActionsSheet({
   useEffect(() => {
     const isTimerActive = 
       ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) ||
-      (route?.timerState === "waiting" && route?.waitingStartTime) ||
+      ((route?.timerState === "waiting" || route?.timerState === "waiting_return") && route?.waitingStartTime) ||
       (route?.timerStarted && !route?.timerEnded);
     
     if (!isTimerActive) {
@@ -137,7 +139,7 @@ export function RouteActionsSheet({
       setTick(t => t + 1);
       if ((route?.timerState === "driving" || route?.timerState === "driving_return") && route?.drivingStartTime) {
         setCurrentDuration(formatDuration(new Date(route.drivingStartTime), null));
-      } else if (route?.timerState === "waiting" && route?.waitingStartTime) {
+      } else if ((route?.timerState === "waiting" || route?.timerState === "waiting_return") && route?.waitingStartTime) {
         setCurrentDuration(formatDuration(new Date(route.waitingStartTime), null));
       } else if (route?.timerStarted) {
         setCurrentDuration(formatDuration(route.timerStarted, null));
@@ -222,7 +224,7 @@ export function RouteActionsSheet({
     if ((route.timerState === "driving" || route.timerState === "driving_return") && route.drivingStartTime) {
       return formatTimerDisplay(new Date(route.drivingStartTime), null);
     }
-    if (route.timerState === "waiting" && route.waitingStartTime) {
+    if ((route.timerState === "waiting" || route.timerState === "waiting_return") && route.waitingStartTime) {
       return formatTimerDisplay(new Date(route.waitingStartTime), null);
     }
     if (isTimerRunning && route.timerStarted) {
@@ -232,10 +234,17 @@ export function RouteActionsSheet({
   })();
 
   const stopCount = route.stops?.filter(s => s)?.length || 0;
-  const hasMoreStops = route.timerState === "driving" && stopCount > 0 && (route.currentStopIndex || 0) < stopCount;
-  const isOnFinalLeg = (route.timerState === "driving" || route.timerState === "driving_return") && !hasMoreStops;
-  const isAtPickup = route.timerState === "waiting" && (route.currentStopIndex || 0) === 0;
-  const isAtStop = route.timerState === "waiting" && (route.currentStopIndex || 0) > 0;
+  const currentStop = route.currentStopIndex || 0;
+  const allStopsVisited = currentStop >= stopCount;
+
+  const isIdle = (!route.timerState || route.timerState === "idle") && !route.isCompleted;
+  const isWaitingAtPickup = route.timerState === "waiting" && currentStop === 0;
+  const isDrivingToStop = route.timerState === "driving" && !allStopsVisited;
+  const isWaitingAtStop = route.timerState === "waiting" && currentStop > 0;
+  const isDrivingToDestination = route.timerState === "driving" && allStopsVisited;
+  const isWaitingAtDestination = route.timerState === "waiting_return";
+  const isDrivingReturn = route.timerState === "driving_return";
+  const isCompleted = route.timerState === "completed" && route.isCompleted;
 
   const StatusTimerPill = ({ statusLabel }: { statusLabel: string }) => (
     <div className="bg-muted flex flex-1 gap-2.5 items-center min-w-0 px-4 py-2.5 rounded-lg self-stretch" data-testid="status-timer-pill">
@@ -255,10 +264,9 @@ export function RouteActionsSheet({
 
   const renderActionButtons = () => (
     <div className="space-y-2">
-      {onStartDriving && onCompleteRoute && (
+      {!isAssignedToOther && onStartDriving && onCompleteRoute && (
         <>
-          {/* State 1: IDLE - Full-width "Start" button */}
-          {(!route.timerState || route.timerState === "idle") && !route.isCompleted && (
+          {isIdle && (
             <button
               className="w-full flex items-center justify-center py-4 rounded-lg text-white font-bold text-base cursor-pointer border-0"
               style={{ background: "linear-gradient(to right, #000000, #1e7c42 99.99%)" }}
@@ -269,36 +277,33 @@ export function RouteActionsSheet({
             </button>
           )}
 
-          {/* State 2: WAITING at pickup - "Start driving" + Waiting timer */}
-          {isAtPickup && onResumeDriving && (
+          {isWaitingAtPickup && onResumeDriving && (
             <div className="flex gap-2 items-stretch w-full">
               <button
                 className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
                 onClick={() => onResumeDriving(route.id)}
                 data-testid="button-start-driving"
               >
-                Start driving
+                Start Driving
               </button>
               <StatusTimerPill statusLabel="Waiting" />
             </div>
           )}
 
-          {/* State 3: DRIVING with more stops - "Arrive at stop" + Driving timer */}
-          {hasMoreStops && onArrived && (
+          {isDrivingToStop && onArrived && (
             <div className="flex gap-2 items-stretch w-full">
               <button
                 className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
                 onClick={() => onArrived(route.id)}
                 data-testid="button-arrive-stop"
               >
-                Arrive at stop
+                {`Arrive at Stop ${currentStop + 1}`}
               </button>
               <StatusTimerPill statusLabel="Driving" />
             </div>
           )}
 
-          {/* State 4: WAITING at a stop - "Continue" + Waiting timer */}
-          {isAtStop && onResumeDriving && (
+          {isWaitingAtStop && onResumeDriving && (
             <div className="flex gap-2 items-stretch w-full">
               <button
                 className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
@@ -311,8 +316,7 @@ export function RouteActionsSheet({
             </div>
           )}
 
-          {/* State 5: DRIVING on final leg - "Arrived" + Driving timer */}
-          {isOnFinalLeg && (
+          {isDrivingToDestination && (
             <div className="flex gap-2 items-stretch w-full">
               <button
                 className="bg-[#469542] text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
@@ -325,8 +329,33 @@ export function RouteActionsSheet({
             </div>
           )}
 
-          {/* State 6: COMPLETED - Trip summary card */}
-          {route.timerState === "completed" && route.isCompleted && route.price !== null && (
+          {isWaitingAtDestination && onResumeDriving && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onResumeDriving(route.id)}
+                data-testid="button-head-back"
+              >
+                Head Back
+              </button>
+              <StatusTimerPill statusLabel="Waiting" />
+            </div>
+          )}
+
+          {isDrivingReturn && (
+            <div className="flex gap-2 items-stretch w-full">
+              <button
+                className="bg-[#469542] text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+                onClick={() => onCompleteRoute(route.id)}
+                data-testid="button-arrived-return"
+              >
+                Arrived
+              </button>
+              <StatusTimerPill statusLabel="Driving" />
+            </div>
+          )}
+
+          {isCompleted && route.price !== null && (
             <div className="bg-green-500/10 dark:bg-green-500/15 rounded-lg p-4 w-full space-y-2.5" data-testid="trip-completed-card">
               <div className="flex gap-2.5 items-center justify-center w-full">
                 <CircleCheckBig className="h-6 w-6 text-green-600" />
@@ -352,7 +381,6 @@ export function RouteActionsSheet({
         </>
       )}
 
-      {/* Edit Route button - outlined style matching Figma */}
       <button
         className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-foreground"
         onClick={() => handleAction(() => onEdit(route))}
@@ -361,7 +389,6 @@ export function RouteActionsSheet({
         Edit Route
       </button>
 
-      {/* Disable Route - only for recurring routes */}
       {!route.isOneTime && (
         <button
           className={cn(
@@ -375,7 +402,6 @@ export function RouteActionsSheet({
         </button>
       )}
 
-      {/* Delete Route button - outlined with red text matching Figma */}
       <button
         className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-red-600"
         onClick={() => setShowDeleteConfirm(true)}
