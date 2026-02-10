@@ -215,12 +215,16 @@ export async function registerRoutes(
         }
       }
       
-      // If the assigned driver is linked to the route owner, auto-accept (self-assigned)
+      // Determine assignment status based on driver
       if (routeData.driverId && routeData.driverId !== "none") {
-        const myDrivers = await storage.getAllDrivers(userId);
-        const myDriverIds = myDrivers.map((d: { id: string }) => d.id);
-        if (myDriverIds.includes(routeData.driverId)) {
+        // A real driver is assigned — check if the driver represents the owner themselves
+        const driver = await storage.getDriver(routeData.driverId);
+        if (driver && driver.userId === userId) {
+          // Driver is linked to the route owner (self-assigned via driver record)
           routeData.assignmentStatus = "accepted";
+        } else {
+          // Driver is someone else — set to pending so it shows as incoming for them
+          routeData.assignmentStatus = "pending";
         }
       }
       
@@ -241,13 +245,21 @@ export async function registerRoutes(
       }
       const routeData = { ...parsed.data };
       
-      // If the assigned driver is linked to the route owner, auto-accept (self-assigned)
+      // Determine assignment status based on driver change
+      // Only set explicitly when the driver is actually changing — storage layer
+      // handles the "keep existing status" case when driver is unchanged
       if (routeData.driverId && routeData.driverId !== "none") {
-        const myDrivers = await storage.getAllDrivers(userId);
-        const myDriverIds = myDrivers.map((d: { id: string }) => d.id);
-        if (myDriverIds.includes(routeData.driverId)) {
-          routeData.assignmentStatus = "accepted";
+        const existingRoute = await storage.getRoute(req.params.id);
+        const driverChanged = !existingRoute || existingRoute.driverId !== routeData.driverId;
+        if (driverChanged) {
+          const driver = await storage.getDriver(routeData.driverId);
+          if (driver && driver.userId === userId) {
+            routeData.assignmentStatus = "accepted";
+          } else {
+            routeData.assignmentStatus = "pending";
+          }
         }
+        // If driver unchanged, don't set assignmentStatus — storage will keep existing
       }
       
       // Recompute shared client fields when shareClientInfo or clientIds change
