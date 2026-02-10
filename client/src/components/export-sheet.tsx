@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Route, DayOfWeek, DAY_LABELS, Client } from "@shared/schema";
 import { Download, Calendar, CalendarDays, Clock, MapPin, Repeat, AlertCircle, ArrowRight, Car } from "lucide-react";
-import { formatTime, getCurrentDayOfWeek, getOrderedDaysFromToday, isWeekend } from "@/lib/utils";
+import { formatTime, getCurrentDayOfWeek, getOrderedDaysFromToday } from "@/lib/utils";
 import { format } from "date-fns";
 
 interface ExportSheetProps {
@@ -115,22 +115,16 @@ export function ExportSheet({ open, onOpenChange, routes, clients }: ExportSheet
 
   const today = getCurrentDayOfWeek();
   const orderedDays = getOrderedDaysFromToday();
-  const isSaturday = isWeekend();
 
   const getDateForDay = (targetDay: DayOfWeek): string => {
     const now = new Date();
     const currentDayIndex = now.getDay();
     const dayIndices: Record<DayOfWeek, number> = {
-      sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5
+      sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6
     };
     const targetDayIndex = dayIndices[targetDay];
     
-    let diff: number;
-    if (currentDayIndex === 6) {
-      diff = targetDayIndex + 1;
-    } else {
-      diff = targetDayIndex - currentDayIndex;
-    }
+    const diff = targetDayIndex - currentDayIndex;
     
     const targetDate = new Date(now);
     targetDate.setDate(now.getDate() + diff);

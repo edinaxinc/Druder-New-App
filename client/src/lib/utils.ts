@@ -15,14 +15,9 @@ export function getCurrentDayOfWeek(): DayOfWeek {
     3: "wednesday",
     4: "thursday",
     5: "friday",
-    6: "sunday",
+    6: "saturday",
   };
   return dayMap[jsDay];
-}
-
-export function isWeekend(): boolean {
-  const jsDay = new Date().getDay();
-  return jsDay === 6;
 }
 
 export function getWeekNumber(): number {
@@ -43,11 +38,6 @@ export function formatTime(time: string): string {
 }
 
 export function getOrderedDaysFromToday(): DayOfWeek[] {
-  // On Saturday (day off), show all days starting from Sunday
-  if (isWeekend()) {
-    return [...DAYS_OF_WEEK]; // Sunday through Friday
-  }
-  
   const today = getCurrentDayOfWeek();
   const todayIndex = DAYS_OF_WEEK.indexOf(today);
   const afterToday = DAYS_OF_WEEK.slice(todayIndex + 1);
