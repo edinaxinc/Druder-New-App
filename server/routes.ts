@@ -474,6 +474,7 @@ export async function registerRoutes(
             name: senderFullName,
             color: availableColor,
             phone: senderPhone,
+            email: "",
           }, userId);
           assignerClientId = newClient.id;
         }

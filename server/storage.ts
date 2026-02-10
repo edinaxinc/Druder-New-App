@@ -626,11 +626,27 @@ export class DatabaseStorage implements IStorage {
     }
     
     if (newCompleted) {
+      let historyClientIds = route.clientIds;
+      let historyClientNames = route.clientNames;
+      const isDriverCompletingAssigned = ownerId && route.ownerId && route.ownerId !== ownerId;
+
+      if (isDriverCompletingAssigned && route.assignerClientId) {
+        const assignerClient = await this.getClient(route.assignerClientId, ownerId);
+        if (assignerClient) {
+          historyClientIds = [assignerClient.id];
+          historyClientNames = [assignerClient.name];
+        }
+      } else if (isDriverCompletingAssigned && !route.assignerClientId) {
+        const senderName = route.assignerName || "Unknown";
+        historyClientIds = [];
+        historyClientNames = [senderName];
+      }
+
       await db.insert(rideHistory).values({
         id: randomUUID(),
         routeId: route.id,
-        clientIds: route.clientIds,
-        clientNames: route.clientNames,
+        clientIds: historyClientIds,
+        clientNames: historyClientNames,
         driverId: route.driverId,
         driverName: route.driverName,
         fromAddress: route.fromAddress,
@@ -865,12 +881,27 @@ export class DatabaseStorage implements IStorage {
     // Calculate duration in minutes for history
     const durationMinutes = Math.round((finalDrivingSeconds + finalWaitingSeconds) / 60);
     
-    // Add to ride history with full pricing breakdown
+    let historyClientIds = route.clientIds;
+    let historyClientNames = route.clientNames;
+    const isDriverCompletingAssignedRoute = ownerId && route.ownerId && route.ownerId !== ownerId;
+
+    if (isDriverCompletingAssignedRoute && route.assignerClientId) {
+      const assignerClient = await this.getClient(route.assignerClientId, ownerId);
+      if (assignerClient) {
+        historyClientIds = [assignerClient.id];
+        historyClientNames = [assignerClient.name];
+      }
+    } else if (isDriverCompletingAssignedRoute && !route.assignerClientId) {
+      const senderName = route.assignerName || "Unknown";
+      historyClientIds = [];
+      historyClientNames = [senderName];
+    }
+
     await db.insert(rideHistory).values({
       id: randomUUID(),
       routeId: route.id,
-      clientIds: route.clientIds,
-      clientNames: route.clientNames,
+      clientIds: historyClientIds,
+      clientNames: historyClientNames,
       driverId: route.driverId,
       driverName: route.driverName,
       fromAddress: route.fromAddress,
