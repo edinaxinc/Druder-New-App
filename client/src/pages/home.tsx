@@ -213,7 +213,11 @@ export default function Home() {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       setSelectedRoute(data);
-      toast({ title: "Route completed - price calculated!", variant: "success" });
+      if (data.timerState === "waiting_return") {
+        toast({ title: "Arrived at destination - waiting before return", variant: "success" });
+      } else {
+        toast({ title: "Route completed - price calculated!", variant: "success" });
+      }
     },
     onError: () => {
       toast({ title: "Failed to complete route", variant: "destructive" });
@@ -1094,6 +1098,7 @@ export default function Home() {
         onArrived={(id) => arrivedMutation.mutate(id)}
         onResumeDriving={(id) => resumeDrivingMutation.mutate(id)}
         onCompleteRoute={(id) => completeRouteMutation.mutate(id)}
+        isAssignedToOther={!!(selectedRoute?.isMyRoute && selectedRoute?.driverId && selectedRoute.driverId !== "none" && !selectedRoute?.isAssignedToMe)}
         clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
         contactInfo={selectedRoute ? getRouteContactInfo(selectedRoute) : null}
         secondaryContactInfo={selectedRoute ? getSecondaryContactInfo(selectedRoute) : null}
