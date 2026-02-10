@@ -7,6 +7,7 @@ import {
   type AppUser, type InsertAppUser,
   type Invoice, type InsertInvoice, type InvoiceItem, type InvoiceStatus,
   type TimerState,
+  CLIENT_COLORS,
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers,
   invoices, invoiceItems
 } from "@shared/schema";
@@ -637,9 +638,36 @@ export class DatabaseStorage implements IStorage {
           historyClientNames = [assignerClient.name];
         }
       } else if (isDriverCompletingAssigned && !route.assignerClientId) {
-        const senderName = route.assignerName || "Unknown";
-        historyClientIds = [];
-        historyClientNames = [senderName];
+        let senderName = route.assignerName || "";
+        if (!senderName && route.ownerId) {
+          const senderAppUser = await this.getAppUser(route.ownerId);
+          const senderProfile = await this.getUserProfile(route.ownerId);
+          const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
+          senderName = profileName || senderAppUser?.fullName || "";
+        }
+        const senderPhone = route.assignerPhone || "";
+        if (senderName && ownerId) {
+          const existingClients = await this.getAllClients(ownerId);
+          const normalizedPhone = senderPhone.replace(/\D/g, "");
+          let existingClient = null as Client | null;
+          if (normalizedPhone) {
+            existingClient = existingClients.find(c => c.phone && c.phone.replace(/\D/g, "") === normalizedPhone) || null;
+          }
+          if (!existingClient) {
+            existingClient = existingClients.find(c => c.name.toLowerCase().trim() === senderName.toLowerCase().trim()) || null;
+          }
+          if (!existingClient) {
+            const usedColors = new Set(existingClients.map(c => c.color));
+            const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
+            existingClient = await this.createClient({ name: senderName, color: availableColor, phone: senderPhone, email: "" }, ownerId);
+          }
+          historyClientIds = [existingClient.id];
+          historyClientNames = [existingClient.name];
+          await db.update(routes).set({ assignerClientId: existingClient.id }).where(eq(routes.id, route.id));
+        } else {
+          historyClientIds = [];
+          historyClientNames = [senderName || "Unknown"];
+        }
       }
 
       await db.insert(rideHistory).values({
@@ -892,9 +920,37 @@ export class DatabaseStorage implements IStorage {
         historyClientNames = [assignerClient.name];
       }
     } else if (isDriverCompletingAssignedRoute && !route.assignerClientId) {
-      const senderName = route.assignerName || "Unknown";
-      historyClientIds = [];
-      historyClientNames = [senderName];
+      // Try to auto-create the sender as a client even at completion time
+      let senderName = route.assignerName || "";
+      if (!senderName && route.ownerId) {
+        const senderAppUser = await this.getAppUser(route.ownerId);
+        const senderProfile = await this.getUserProfile(route.ownerId);
+        const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
+        senderName = profileName || senderAppUser?.fullName || "";
+      }
+      const senderPhone = route.assignerPhone || "";
+      if (senderName && ownerId) {
+        const existingClients = await this.getAllClients(ownerId);
+        const normalizedPhone = senderPhone.replace(/\D/g, "");
+        let existingClient = null as Client | null;
+        if (normalizedPhone) {
+          existingClient = existingClients.find(c => c.phone && c.phone.replace(/\D/g, "") === normalizedPhone) || null;
+        }
+        if (!existingClient) {
+          existingClient = existingClients.find(c => c.name.toLowerCase().trim() === senderName.toLowerCase().trim()) || null;
+        }
+        if (!existingClient) {
+          const usedColors = new Set(existingClients.map(c => c.color));
+          const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
+          existingClient = await this.createClient({ name: senderName, color: availableColor, phone: senderPhone, email: "" }, ownerId);
+        }
+        historyClientIds = [existingClient.id];
+        historyClientNames = [existingClient.name];
+        await db.update(routes).set({ assignerClientId: existingClient.id }).where(eq(routes.id, route.id));
+      } else {
+        historyClientIds = [];
+        historyClientNames = [senderName || "Unknown"];
+      }
     }
 
     await db.insert(rideHistory).values({
