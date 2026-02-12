@@ -429,19 +429,17 @@ export function CreateRouteSheet({
     const waitingHours = historyWaitingSeconds / 3600;
     const { hourlyDrivingRate, hourlyWaitingRate, pricePerStop, roundTripPercent } = pricing;
     
-    // First calculate the one-way base price (2× driving because driver returns)
-    const oneWayPrice = (drivingHours * 2 * hourlyDrivingRate) + (historyStopsCount * pricePerStop);
+    const drivingBasePrice = drivingHours * 2 * hourlyDrivingRate;
+    const stopsCost = historyStopsCount * pricePerStop;
     
     let price: number;
     
     if (isRoundTrip) {
-      // Round-trip: (one-way price) × (1 + bonus%) + waiting charges
-      // e.g., $200 one-way becomes $300 with 50% bonus, plus waiting time
-      price = (oneWayPrice * (1 + roundTripPercent / 100)) +
-              (waitingHours * hourlyWaitingRate);
+      price = (drivingBasePrice * (1 + roundTripPercent / 100)) +
+              (waitingHours * hourlyWaitingRate) +
+              stopsCost;
     } else {
-      // One-way: just the base price
-      price = oneWayPrice;
+      price = drivingBasePrice + stopsCost;
     }
     
     return Math.round(price * 100) / 100;
@@ -1715,7 +1713,7 @@ export function CreateRouteSheet({
                   {/* Pricing breakdown - shows correct formula */}
                   {pricing && (
                     <div className="text-sm text-muted-foreground space-y-1 pt-2 border-t border-primary/10">
-                      <p>Base: {formatTime(historyDrivingSeconds)} × 2 × ${pricing.hourlyDrivingRate}/hr{historyStopsCount > 0 && ` + ${historyStopsCount} stops`}</p>
+                      <p>Base: {formatTime(historyDrivingSeconds)} × 2 × ${pricing.hourlyDrivingRate}/hr</p>
                       {isRoundTrip ? (
                         <>
                           <p>Round-trip bonus: +{pricing.roundTripPercent}%</p>
@@ -1725,6 +1723,9 @@ export function CreateRouteSheet({
                         </>
                       ) : (
                         <p className="text-xs italic">One-way (driver returns empty)</p>
+                      )}
+                      {historyStopsCount > 0 && (
+                        <p>Stops: {historyStopsCount} × ${pricing.pricePerStop}/stop</p>
                       )}
                     </div>
                   )}
