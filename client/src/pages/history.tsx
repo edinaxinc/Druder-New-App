@@ -110,6 +110,10 @@ export default function HistoryPage() {
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [detailRide, setDetailRide] = useState<RideHistory | null>(null);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, viewMode, selectedInvoiceClientKey]);
+
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
     refetchInterval: 30000,

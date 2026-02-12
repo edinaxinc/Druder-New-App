@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, DAYS_OF_WEEK, Client, Driver, UserProfile } from "@shared/schema";
 
@@ -87,6 +87,10 @@ export default function Home() {
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const { toast } = useToast();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [mainTab]);
 
   const today = getCurrentDayOfWeek();
   const orderedDays = getOrderedDaysFromToday();

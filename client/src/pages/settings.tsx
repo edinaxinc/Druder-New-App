@@ -687,7 +687,7 @@ export default function SettingsPage() {
       </div>
 
       <Sheet open={clientsSheetOpen} onOpenChange={setClientsSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <div className="flex-1 flex flex-col overflow-hidden">
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Clients</SheetTitle>
@@ -804,7 +804,7 @@ export default function SettingsPage() {
       </Sheet>
 
       <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <div className="flex-1 flex flex-col overflow-hidden">
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
@@ -895,7 +895,7 @@ export default function SettingsPage() {
       </Sheet>
 
       <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col">
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <div className="relative flex-1 overflow-hidden">
             <div 
               className={`absolute inset-0 flex flex-col transition-all duration-300 ease-out ${
@@ -1327,7 +1327,7 @@ export default function SettingsPage() {
       </Sheet>
 
       <Sheet open={profileSheetOpen} onOpenChange={setProfileSheetOpen}>
-        <SheetContent side="bottom" className="h-[85vh] rounded-t-[20px] overflow-y-auto">
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-[20px] overflow-y-auto" onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetHeader className="text-left pb-4 border-b mb-4">
             <SheetTitle className="text-xl font-bold">My Profile</SheetTitle>
             <SheetDescription>
