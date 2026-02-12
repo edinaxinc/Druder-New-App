@@ -67,7 +67,7 @@ export function InvoiceDetailModal({
   isRegenerating,
   isRemovingItem,
 }: InvoiceDetailModalProps) {
-  const [invoiceView, setInvoiceView] = useState<"detail" | "preview">("detail");
+  const [invoiceView, setInvoiceView] = useState<"detail" | "pdf-preview" | "email-preview">("detail");
   const [expandedBillTo, setExpandedBillTo] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [showPaymentSheet, setShowPaymentSheet] = useState(false);
@@ -118,7 +118,7 @@ export function InvoiceDetailModal({
   }, [invoice?.totalAmount, itemsSubtotal]);
 
   const handleDone = useCallback(() => {
-    if (invoiceView === "preview") {
+    if (invoiceView !== "detail") {
       setInvoiceView("detail");
     } else {
       onClose();
@@ -458,7 +458,7 @@ export function InvoiceDetailModal({
         <div className="flex-1">
           <ActionButton
             variant="light"
-            onClick={() => setInvoiceView("preview")}
+            onClick={() => setInvoiceView("email-preview")}
             data-testid="button-preview-send"
           >
             <Send className="w-5 h-5 mr-2" />
@@ -478,7 +478,125 @@ export function InvoiceDetailModal({
     </div>
   );
 
-  const renderPreviewView = () => (
+  const primaryColor = branding?.primaryColor || "#3B82F6";
+
+  const renderPdfPreview = () => (
+    <div className="flex flex-col min-h-[calc(100%-56px)]">
+      <div className="flex-1 px-4 pb-8">
+        <div className="bg-white rounded-[14px] shadow-lg overflow-hidden">
+          <div className="p-6 text-center" style={{ backgroundColor: primaryColor }}>
+            {branding?.companyLogoUrl && (
+              <img src={branding.companyLogoUrl} alt="Logo" className="h-12 mx-auto mb-3 object-contain" />
+            )}
+            <p className="text-lg font-bold text-white">
+              {branding?.companyName || "Your Company"}
+            </p>
+            {branding?.companyAddress && (
+              <p className="text-xs text-white/80 mt-1 whitespace-pre-line">{branding.companyAddress}</p>
+            )}
+          </div>
+
+          <div className="p-6 space-y-5">
+            <div className="flex justify-between items-start gap-4 flex-wrap">
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">Invoice</p>
+                <p className="text-sm font-bold text-gray-900">{invoice.invoiceNumber}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">Date</p>
+                <p className="text-sm text-gray-900">{format(new Date(invoice.createdAt), "MMM dd, yyyy")}</p>
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium mt-2">Due Date</p>
+                <p className="text-sm text-gray-900">{format(dueDate, "MMM dd, yyyy")}</p>
+              </div>
+            </div>
+
+            <div className="border-t border-gray-200 pt-4">
+              <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium">Bill To</p>
+              <p className="text-sm font-medium text-gray-900 mt-1">{invoice.clientName}</p>
+              {client?.email && (
+                <p className="text-xs text-gray-500">{client.email}</p>
+              )}
+            </div>
+
+            <div className="border-t border-gray-200 pt-4">
+              <div className="grid grid-cols-12 gap-2 text-[10px] uppercase tracking-wider font-medium text-gray-400 pb-2 border-b border-gray-200">
+                <div className="col-span-5">Description</div>
+                <div className="col-span-3 text-center">Date</div>
+                <div className="col-span-4 text-right">Amount</div>
+              </div>
+              {invoice.items.map((item) => (
+                <div key={item.id} className="grid grid-cols-12 gap-2 py-2.5 text-sm border-b border-gray-100 last:border-0">
+                  <div className="col-span-5 text-gray-800 text-xs leading-tight">{item.description}</div>
+                  <div className="col-span-3 text-center text-gray-500 text-xs">
+                    {item.completedAt ? format(new Date(item.completedAt), "MM/dd/yy") : "—"}
+                  </div>
+                  <div className="col-span-4 text-right text-gray-900 font-medium text-xs">
+                    {formatCurrency(item.amount)}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-3 space-y-1.5">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Subtotal</span>
+                <span className="text-gray-900">{formatCurrency(itemsSubtotal)}</span>
+              </div>
+              {taxAmount > 0 && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">Tax</span>
+                  <span className="text-gray-900">{formatCurrency(taxAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-base font-bold pt-2 border-t border-gray-200">
+                <span className="text-gray-900">Total Due</span>
+                <span style={{ color: primaryColor }}>{formatCurrency(invoice.totalAmount)}</span>
+              </div>
+              {invoice.amountPaid > 0 && (
+                <>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Amount Paid</span>
+                    <span className="text-green-600">-{formatCurrency(invoice.amountPaid)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-bold">
+                    <span className="text-gray-900">Balance Due</span>
+                    <span style={{ color: primaryColor }}>{formatCurrency(balanceDue)}</span>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {branding?.paymentDetails && (
+              <div className="border-t border-gray-200 pt-4">
+                <p className="text-[10px] uppercase tracking-wider text-gray-400 font-medium mb-1">Payment Information</p>
+                <p className="text-xs text-gray-600 whitespace-pre-line">{branding.paymentDetails}</p>
+              </div>
+            )}
+
+            {branding?.invoiceNote && (
+              <div className="border-t border-gray-200 pt-4">
+                <p className="text-xs text-gray-500 italic">{branding.invoiceNote}</p>
+              </div>
+            )}
+
+            <div className="border-t border-gray-200 pt-4 text-center space-y-0.5">
+              {branding?.contactEmail && (
+                <p className="text-xs text-gray-400">{branding.contactEmail}</p>
+              )}
+              {branding?.phoneNumber && (
+                <p className="text-xs text-gray-400">{branding.phoneNumber}</p>
+              )}
+              {branding?.taxId && (
+                <p className="text-xs text-gray-400">Tax ID: {branding.taxId}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEmailPreview = () => (
     <div className="flex flex-col min-h-[calc(100%-56px)]">
       <div className="flex-1 space-y-4 px-4 pb-24">
         <Card className="rounded-[14px] p-4 space-y-3">
@@ -504,66 +622,84 @@ export function InvoiceDetailModal({
           </div>
         </Card>
 
-        <Card className="rounded-[14px] p-6 space-y-6">
-          <div className="text-center space-y-1">
-            <p className="text-lg font-bold text-foreground">
+        <Card className="rounded-[14px] overflow-hidden">
+          <div className="p-5 text-center" style={{ backgroundColor: primaryColor }}>
+            {branding?.companyLogoUrl && (
+              <img src={branding.companyLogoUrl} alt="Logo" className="h-10 mx-auto mb-2 object-contain" />
+            )}
+            <p className="text-base font-bold text-white">
               {branding?.companyName || "Your Company"}
             </p>
-            {branding?.companyAddress && (
-              <p className="text-xs text-muted-foreground">{branding.companyAddress}</p>
-            )}
-            {branding?.contactEmail && (
-              <p className="text-xs text-muted-foreground">{branding.contactEmail}</p>
-            )}
           </div>
 
-          <div className="border-t border-border pt-4">
-            <p className="text-xs text-muted-foreground">Bill To</p>
-            <p className="text-sm font-medium text-foreground">{invoice.clientName}</p>
-            {client?.email && (
-              <p className="text-xs text-muted-foreground">{client.email}</p>
-            )}
-          </div>
-
-          <div className="border-t border-border pt-4">
-            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-muted-foreground border-b border-border pb-2">
-              <div className="col-span-6">Description</div>
-              <div className="col-span-3 text-right">Date</div>
-              <div className="col-span-3 text-right">Amount</div>
+          <div className="p-5 space-y-4">
+            <div className="text-center">
+              <p className="text-sm text-muted-foreground">
+                Hi {invoice.clientName},
+              </p>
+              <p className="text-sm text-muted-foreground mt-2">
+                Please find your invoice details below.
+              </p>
             </div>
-            {invoice.items.map((item) => (
-              <div key={item.id} className="grid grid-cols-12 gap-2 py-2 text-sm border-b border-border last:border-0">
-                <div className="col-span-6 text-foreground truncate">{item.description}</div>
-                <div className="col-span-3 text-right text-muted-foreground text-xs">
-                  {item.completedAt ? format(new Date(item.completedAt), "MM/dd") : "—"}
-                </div>
-                <div className="col-span-3 text-right text-foreground">
-                  {formatCurrency(item.amount)}
-                </div>
+
+            <div className="bg-muted/30 rounded-[14px] p-4 space-y-3">
+              <div className="flex justify-between items-center gap-2 flex-wrap">
+                <p className="text-xs text-muted-foreground">Invoice #</p>
+                <p className="text-sm font-medium text-foreground">{invoice.invoiceNumber}</p>
               </div>
-            ))}
-          </div>
+              <div className="flex justify-between items-center gap-2 flex-wrap">
+                <p className="text-xs text-muted-foreground">Date</p>
+                <p className="text-sm text-foreground">{format(new Date(invoice.createdAt), "MMM dd, yyyy")}</p>
+              </div>
+              <div className="flex justify-between items-center gap-2 flex-wrap">
+                <p className="text-xs text-muted-foreground">Due Date</p>
+                <p className="text-sm text-foreground">{format(dueDate, "MMM dd, yyyy")}</p>
+              </div>
+              <div className="border-t border-border pt-3 flex justify-between items-center gap-2 flex-wrap">
+                <p className="text-sm font-bold text-foreground">Amount Due</p>
+                <p className="text-lg font-bold" style={{ color: primaryColor }}>{formatCurrency(balanceDue)}</p>
+              </div>
+            </div>
 
-          <div className="border-t border-border pt-4 space-y-1">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Subtotal</span>
-              <span className="text-foreground">{formatCurrency(itemsSubtotal)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Tax</span>
-              <span className="text-foreground">{formatCurrency(taxAmount)}</span>
-            </div>
-            <div className="flex justify-between text-base font-bold pt-2 border-t border-border">
-              <span className="text-foreground">Total</span>
-              <span className="text-foreground">{formatCurrency(invoice.totalAmount)}</span>
-            </div>
-          </div>
-
-          {branding?.invoiceNote && (
             <div className="border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">{branding.invoiceNote}</p>
+              <p className="text-xs text-muted-foreground font-medium mb-2">Line Items</p>
+              {invoice.items.map((item) => (
+                <div key={item.id} className="flex justify-between py-1.5 text-sm border-b border-border last:border-0">
+                  <span className="text-foreground text-xs flex-1 min-w-0 truncate mr-2">{item.description}</span>
+                  <span className="text-foreground font-medium text-xs shrink-0">{formatCurrency(item.amount)}</span>
+                </div>
+              ))}
             </div>
-          )}
+
+            <div className="pt-2 space-y-1">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Total</span>
+                <span className="font-bold text-foreground">{formatCurrency(invoice.totalAmount)}</span>
+              </div>
+            </div>
+
+            {branding?.paymentDetails && (
+              <div className="border-t border-border pt-4">
+                <p className="text-xs text-muted-foreground font-medium mb-1">Payment Information</p>
+                <p className="text-xs text-muted-foreground whitespace-pre-line">{branding.paymentDetails}</p>
+              </div>
+            )}
+
+            {branding?.invoiceNote && (
+              <div className="border-t border-border pt-3">
+                <p className="text-xs text-muted-foreground italic">{branding.invoiceNote}</p>
+              </div>
+            )}
+
+            <div className="text-center pt-2 space-y-0.5">
+              {branding?.contactEmail && (
+                <p className="text-xs text-muted-foreground">{branding.contactEmail}</p>
+              )}
+              {branding?.phoneNumber && (
+                <p className="text-xs text-muted-foreground">{branding.phoneNumber}</p>
+              )}
+            </div>
+          </div>
         </Card>
       </div>
 
@@ -610,7 +746,7 @@ export function InvoiceDetailModal({
                 onClick={handleDone}
                 data-testid="button-modal-done"
               >
-                {invoiceView === "preview" ? (
+                {invoiceView !== "detail" ? (
                   <span className="flex items-center gap-1">
                     <ArrowLeft className="w-4 h-4" />
                     Back
@@ -620,20 +756,26 @@ export function InvoiceDetailModal({
                 )}
               </button>
               <p className="text-sm font-medium text-foreground" data-testid="text-invoice-number">
-                Invoice {invoice.invoiceNumber}
+                {invoiceView === "pdf-preview" ? "PDF Preview" : invoiceView === "email-preview" ? "Email Preview" : `Invoice ${invoice.invoiceNumber}`}
               </p>
               <button
-                className="text-base font-bold text-foreground min-w-[60px] text-right"
-                onClick={() => setInvoiceView(invoiceView === "preview" ? "detail" : "preview")}
+                className="text-base font-bold min-w-[60px] text-right"
+                style={{ color: invoiceView === "detail" ? primaryColor : undefined }}
+                onClick={() => setInvoiceView(invoiceView === "detail" ? "pdf-preview" : "detail")}
                 data-testid="button-toggle-preview"
               >
-                {invoiceView === "preview" ? "Detail" : "Preview"}
+                {invoiceView === "detail" ? (
+                  <span className="flex items-center gap-1 justify-end">
+                    <Eye className="w-4 h-4" />
+                    PDF
+                  </span>
+                ) : "Detail"}
               </button>
             </div>
           </div>
 
           <div className="flex-1 overflow-y-auto pt-4">
-            {invoiceView === "detail" ? renderDetailView() : renderPreviewView()}
+            {invoiceView === "detail" ? renderDetailView() : invoiceView === "pdf-preview" ? renderPdfPreview() : renderEmailPreview()}
           </div>
         </div>
       </div>
