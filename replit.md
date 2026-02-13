@@ -42,6 +42,20 @@ Preferred communication style: Simple, everyday language.
 ### Key Data Models
 - **Routes**: Contains day of week, pickup time, kid name, pickup/drop-off addresses, notes, and status flags (isOneTime, isCompleted, isDisabled)
 - **Users**: Basic authentication structure with username/password
+- **UserProfile**: Includes profilePhotoUrl field for optional profile photos, uploaded via POST /api/profile/photo endpoint
+
+### File Uploads
+- **Profile Photos**: Uploaded as base64, validated server-side (mime type whitelist + magic bytes), stored in `uploads/` directory served statically at `/uploads/`
+- **Body size limit**: 10MB for JSON payloads (to support photo uploads)
+
+### Icon Styling
+- **Global stroke width**: All Lucide icons use strokeWidth 2.25 via CSS rule `svg[class*="lucide"]` in index.css. Individual icons can override with explicit strokeWidth prop (e.g., settings page menu icons use strokeWidth={1.5} for lighter Airbnb-style look).
+
+### Settings Page Design
+- **Airbnb-style layout**: Large profile card at top with avatar/photo, name, stats (routes count, trips count). Below: clean flat menu items with icons (strokeWidth 1.5) and chevrons, separated by thin dividers. No section headers or cards for menu items.
+
+### Sign-up Flow
+- **Profile photo step**: After alt-contact OTP verification, before success screen. Shows circular photo upload area with camera icon, "Save Photo & Continue" or "Continue without photo" buttons, optional skip.
 
 ### Authentication & Data Normalization
 - **Phone numbers**: Stored as digits-only (non-digit characters stripped via `normalizePhone()` in `server/storage.ts`). Lookups also normalize input so `(555) 111-1` matches `5551111`.

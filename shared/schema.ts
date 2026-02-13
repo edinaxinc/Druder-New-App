@@ -106,6 +106,7 @@ export const userProfile = pgTable("user_profile", {
   lastName: text("last_name").notNull().default(""),
   email: text("email").notNull().default(""),
   phone: text("phone").notNull().default(""),
+  profilePhotoUrl: text("profile_photo_url"),
   ownerId: varchar("owner_id", { length: 36 }),
 });
 
@@ -116,6 +117,7 @@ export const insertUserProfileSchema = z.object({
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Valid email is required"),
   phone: z.string().optional().default(""),
+  profilePhotoUrl: z.string().optional().nullable(),
 });
 
 export type InsertUserProfile = z.infer<typeof insertUserProfileSchema>;

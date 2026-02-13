@@ -324,3 +324,7 @@
     display: none;  /* Chrome, Safari and Opera */
   }
 }
+
+svg[class*="lucide"] {
+  stroke-width: 2.25;
+}

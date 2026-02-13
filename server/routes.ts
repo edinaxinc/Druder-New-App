@@ -4,12 +4,23 @@ import { storage } from "./storage";
 import { db } from "./db";
 import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
+import fs from "fs";
+import path from "path";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
+  const uploadsDir = path.join(process.cwd(), "uploads");
+  if (!fs.existsSync(uploadsDir)) {
+    fs.mkdirSync(uploadsDir, { recursive: true });
+  }
+  
+  const express = await import("express");
+  app.use("/uploads", express.default.static(uploadsDir));
+
   // Helper to get current user ID from session cookie
   const getUserId = (req: any): string | undefined => req.cookies?.userId;
 
@@ -689,6 +700,54 @@ export async function registerRoutes(
       res.json(profile);
     } catch (error) {
       res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
+  app.post("/api/profile/photo", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const { photo } = req.body;
+      if (!photo || typeof photo !== "string") {
+        return res.status(400).json({ error: "Photo data is required" });
+      }
+
+      const matches = photo.match(/^data:image\/(jpeg|jpg|png|gif|webp|svg\+xml);base64,(.+)$/);
+      if (!matches) {
+        return res.status(400).json({ error: "Invalid image format. Supported: JPEG, PNG, GIF, WebP" });
+      }
+
+      const mimeType = matches[1];
+      const base64Data = matches[2];
+      const buffer = Buffer.from(base64Data, "base64");
+
+      if (buffer.length > 5 * 1024 * 1024) {
+        return res.status(400).json({ error: "Image must be under 5MB" });
+      }
+
+      const jpegMagic = buffer[0] === 0xFF && buffer[1] === 0xD8;
+      const pngMagic = buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4E && buffer[3] === 0x47;
+      const gifMagic = buffer[0] === 0x47 && buffer[1] === 0x49 && buffer[2] === 0x46;
+      const webpMagic = buffer[0] === 0x52 && buffer[1] === 0x49 && buffer[2] === 0x46 && buffer[3] === 0x46;
+      
+      if (!jpegMagic && !pngMagic && !gifMagic && !webpMagic && mimeType !== "svg+xml") {
+        return res.status(400).json({ error: "File content does not match a valid image format" });
+      }
+
+      const ext = mimeType === "jpeg" || mimeType === "jpg" ? "jpg" : mimeType === "svg+xml" ? "svg" : mimeType;
+      const filename = `${randomUUID()}.${ext}`;
+      const filepath = path.join(uploadsDir, filename);
+      fs.writeFileSync(filepath, buffer);
+
+      const photoUrl = `/uploads/${filename}`;
+      
+      const profile = await storage.getUserProfile(userId);
+      if (profile) {
+        await storage.updateUserProfile({ ...profile, profilePhotoUrl: photoUrl }, userId);
+      }
+
+      res.json({ url: photoUrl });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to upload photo" });
     }
   });
 
