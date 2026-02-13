@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
+import { Users, Car, IdCard, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, ChevronDown, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -29,6 +29,7 @@ export default function SettingsPage() {
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
+  const [appearanceExpanded, setAppearanceExpanded] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   
@@ -568,7 +569,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-drivers"
         >
-          <Car className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <IdCard className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
           <span className="flex-1 text-left text-[15px] font-medium">Drivers</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -608,51 +609,58 @@ export default function SettingsPage() {
         <div className="border-t border-border my-2" />
 
         <div className="py-3.5">
-          <div className="flex items-center gap-4 mb-3">
+          <button
+            onClick={() => setAppearanceExpanded(!appearanceExpanded)}
+            className="w-full flex items-center gap-4 hover-elevate transition-colors"
+            data-testid="setting-appearance"
+          >
             <Palette className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
             <span className="flex-1 text-left text-[15px] font-medium">Appearance</span>
-          </div>
-          <div className="grid grid-cols-3 gap-2 ml-10">
-            <button
-              type="button"
-              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
-                theme === "light" 
-                  ? "border-foreground bg-foreground/5" 
-                  : "border-border"
-              }`}
-              onClick={() => setTheme("light")}
-              data-testid="theme-light"
-            >
-              <Sun className="h-4 w-4" />
-              <span className="text-xs font-medium">Light</span>
-            </button>
-            <button
-              type="button"
-              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
-                theme === "dark" 
-                  ? "border-foreground bg-foreground/5" 
-                  : "border-border"
-              }`}
-              onClick={() => setTheme("dark")}
-              data-testid="theme-dark"
-            >
-              <Moon className="h-4 w-4" />
-              <span className="text-xs font-medium">Dark</span>
-            </button>
-            <button
-              type="button"
-              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
-                theme === "auto" 
-                  ? "border-foreground bg-foreground/5" 
-                  : "border-border"
-              }`}
-              onClick={() => setTheme("auto")}
-              data-testid="theme-auto"
-            >
-              <Monitor className="h-4 w-4" />
-              <span className="text-xs font-medium">Auto</span>
-            </button>
-          </div>
+            <ChevronDown className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${appearanceExpanded ? "rotate-180" : ""}`} />
+          </button>
+          {appearanceExpanded && (
+            <div className="grid grid-cols-3 gap-3 mt-3 ml-10">
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                  theme === "light" 
+                    ? "border-foreground bg-foreground/5" 
+                    : "border-border"
+                }`}
+                onClick={() => setTheme("light")}
+                data-testid="theme-light"
+              >
+                <Sun className="h-5 w-5" />
+                <span className="text-xs font-medium">Light</span>
+              </button>
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                  theme === "dark" 
+                    ? "border-foreground bg-foreground/5" 
+                    : "border-border"
+                }`}
+                onClick={() => setTheme("dark")}
+                data-testid="theme-dark"
+              >
+                <Moon className="h-5 w-5" />
+                <span className="text-xs font-medium">Dark</span>
+              </button>
+              <button
+                type="button"
+                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                  theme === "auto" 
+                    ? "border-foreground bg-foreground/5" 
+                    : "border-border"
+                }`}
+                onClick={() => setTheme("auto")}
+                data-testid="theme-auto"
+              >
+                <Monitor className="h-5 w-5" />
+                <span className="text-xs font-medium">Auto</span>
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="border-t border-border my-2" />
