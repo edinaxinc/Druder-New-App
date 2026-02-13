@@ -8,7 +8,7 @@ import { OtpInput } from "@/components/otp-input";
 import { SuccessModal } from "@/components/success-modal";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
-import { Phone, Mail, ArrowLeft, User, Loader2 } from "lucide-react";
+import { Phone, Mail, ArrowLeft, User, Loader2, Camera, ImagePlus } from "lucide-react";
 import { SiGoogle } from "react-icons/si";
 import { apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/contexts/auth-context";
@@ -26,6 +26,7 @@ type LoginStep =
   | "name"
   | "alt-contact"
   | "alt-otp"
+  | "profile-photo"
   | "success";
 
 const TEST_OTP = "1234";
@@ -89,6 +90,9 @@ export default function Login() {
   const [isNewUser, setIsNewUser] = useState(false);
   const [googleUser, setGoogleUser] = useState<{ email?: string; name?: string } | null>(null);
   const [successMessage, setSuccessMessage] = useState("");
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const touchStartY = useRef(0);
@@ -300,8 +304,7 @@ export default function Login() {
 
         const newUser = await createUserMutation.mutateAsync(userData);
         await authLogin(newUser.id);
-        setSuccessMessage("Your account is ready. Let's get started!");
-        setStep("success");
+        setStep("profile-photo");
       } catch {
         setError("Failed to create account. Please try again.");
       } finally {
@@ -353,6 +356,47 @@ export default function Login() {
   const handleGoogleError = () => {
     setError("Google login failed. Please try again.");
   };
+
+  const handlePhotoSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Photo must be under 5MB");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      setProfilePhoto(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handlePhotoUpload = useCallback(async () => {
+    if (!profilePhoto) {
+      setSuccessMessage("Your account is ready. Let's get started!");
+      setStep("success");
+      return;
+    }
+
+    setIsUploadingPhoto(true);
+    try {
+      await apiRequest("POST", "/api/profile/photo", { photo: profilePhoto });
+      setSuccessMessage("Your account is ready. Let's get started!");
+      setStep("success");
+    } catch {
+      setSuccessMessage("Your account is ready. Let's get started!");
+      setStep("success");
+    } finally {
+      setIsUploadingPhoto(false);
+    }
+  }, [profilePhoto]);
+
+  const handlePhotoSkip = useCallback(() => {
+    setSuccessMessage("Your account is ready. Let's get started!");
+    setStep("success");
+  }, []);
 
   const handleSuccessClose = () => {
     setLocation("/");
@@ -918,6 +962,93 @@ export default function Login() {
                 >
                   Didn't receive the code? <span className="font-medium text-foreground ml-1">Resend</span>
                 </Button>
+              </div>
+            </>
+          )}
+
+          {step === "profile-photo" && (
+            <>
+              <div className="space-y-2 text-center pt-4">
+                <h1 className="text-2xl font-bold tracking-tight" data-testid="text-photo-title">
+                  Add a Profile Photo
+                </h1>
+                <p className="text-muted-foreground text-sm" data-testid="text-photo-description">
+                  Help others recognize you. This is optional.
+                </p>
+              </div>
+
+              <div className="flex-1 flex flex-col items-center justify-center space-y-8">
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handlePhotoSelect}
+                  data-testid="input-photo-file"
+                />
+
+                <button
+                  onClick={() => photoInputRef.current?.click()}
+                  className="relative w-40 h-40 rounded-full border-2 border-dashed border-muted-foreground/30 flex items-center justify-center overflow-hidden transition-all hover:border-muted-foreground/50 focus:outline-none"
+                  data-testid="button-photo-select"
+                >
+                  {profilePhoto ? (
+                    <img src={profilePhoto} alt="Profile" className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+                        <Camera className="w-7 h-7" />
+                      </div>
+                      <span className="text-xs font-medium">Tap to upload</span>
+                    </div>
+                  )}
+                  {profilePhoto && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                      <Camera className="w-8 h-8 text-white" />
+                    </div>
+                  )}
+                </button>
+
+                {profilePhoto && (
+                  <button
+                    onClick={() => setProfilePhoto(null)}
+                    className="text-sm text-muted-foreground underline underline-offset-2"
+                    data-testid="button-remove-photo"
+                  >
+                    Remove photo
+                  </button>
+                )}
+
+                {error && <p className="text-sm text-destructive text-center" data-testid="text-error">{error}</p>}
+              </div>
+
+              <div className="space-y-3 pb-2">
+                <ActionButton
+                  variant="dark"
+                  onClick={handlePhotoUpload}
+                  loading={isUploadingPhoto}
+                  disabled={isUploadingPhoto}
+                  data-testid="button-save-photo"
+                >
+                  {profilePhoto ? (
+                    <>
+                      <ImagePlus className="w-5 h-5 mr-2" />
+                      Save Photo & Continue
+                    </>
+                  ) : (
+                    "Continue without photo"
+                  )}
+                </ActionButton>
+
+                {profilePhoto && (
+                  <button
+                    onClick={handlePhotoSkip}
+                    className="w-full text-center text-sm text-muted-foreground py-2"
+                    data-testid="button-skip-photo"
+                  >
+                    Skip for now
+                  </button>
+                )}
               </div>
             </>
           )}

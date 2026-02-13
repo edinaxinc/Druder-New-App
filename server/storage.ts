@@ -1208,9 +1208,13 @@ export class DatabaseStorage implements IStorage {
     const existing = await this.getUserProfile(ownerId);
     
     if (existing) {
+      const updateData = { ...insertProfile };
+      if (updateData.profilePhotoUrl === undefined) {
+        updateData.profilePhotoUrl = existing.profilePhotoUrl;
+      }
       const [updated] = await db
         .update(userProfile)
-        .set(insertProfile)
+        .set(updateData)
         .where(eq(userProfile.id, existing.id))
         .returning();
       return updated;

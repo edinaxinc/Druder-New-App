@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search } from "lucide-react";
+import { Users, Car, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -71,6 +71,8 @@ export default function SettingsPage() {
   const [addressToDelete, setAddressToDelete] = useState<Address | null>(null);
 
   const [clientSearchQuery, setClientSearchQuery] = useState("");
+  const [isUploadingProfilePhoto, setIsUploadingProfilePhoto] = useState(false);
+  const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const [swipingItemId, setSwipingItemId] = useState<string | null>(null);
@@ -146,6 +148,38 @@ export default function SettingsPage() {
   const { data: profile } = useQuery<UserProfile>({
     queryKey: ["/api/profile"],
   });
+
+  const { data: allRoutes = [] } = useQuery<any[]>({
+    queryKey: ["/api/routes"],
+  });
+
+  const { data: rideHistoryData = [] } = useQuery<any[]>({
+    queryKey: ["/api/ride-history"],
+  });
+
+  const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Photo must be under 5MB", variant: "destructive" });
+      return;
+    }
+    setIsUploadingProfilePhoto(true);
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const photoData = reader.result as string;
+        await apiRequest("POST", "/api/profile/photo", { photo: photoData });
+        queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+        toast({ title: "Profile photo updated", variant: "success" });
+        setIsUploadingProfilePhoto(false);
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      toast({ title: "Failed to upload photo", variant: "destructive" });
+      setIsUploadingProfilePhoto(false);
+    }
+  };
 
   useEffect(() => {
     if (pricing) {
@@ -437,253 +471,212 @@ export default function SettingsPage() {
     setAddressesView("list");
   };
 
+  const profileName = profile?.firstName && profile?.lastName 
+    ? `${profile.firstName} ${profile.lastName}` 
+    : user?.fullName || "";
+  const profileInitials = profileName
+    ? profileName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)
+    : "?";
+
   return (
     <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b">
-        <div className="px-4 py-4">
-          <h1 className="text-2xl font-bold" data-testid="text-settings-title">Settings</h1>
-        </div>
-      </header>
+      <input
+        ref={profilePhotoInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleProfilePhotoUpload}
+        data-testid="input-settings-photo"
+      />
 
-      <div className="p-4 space-y-6">
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Profile
-          </h2>
-          <Card className="divide-y divide-border">
-            <button
-              onClick={() => setProfileSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-profile"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                  <User className="h-5 w-5 text-purple-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">My Profile</p>
-                  <p className="text-sm text-muted-foreground">
-                    {profile?.firstName && profile?.lastName 
-                      ? `${profile.firstName} ${profile.lastName}`
-                      : "Set up your profile"}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
-          </Card>
-        </section>
+      <div className="px-5 pt-14 pb-2">
+        <h1 className="text-[28px] font-bold tracking-tight" data-testid="text-settings-title">Profile</h1>
+      </div>
 
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Manage
-          </h2>
-          <Card className="divide-y divide-border">
+      <div className="px-5 py-4">
+        <Card className="rounded-[20px] p-5">
+          <div className="flex items-center gap-5">
             <button
-              onClick={() => setClientsSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-clients"
+              onClick={() => profilePhotoInputRef.current?.click()}
+              className="relative shrink-0"
+              disabled={isUploadingProfilePhoto}
+              data-testid="button-change-profile-photo"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-blue-500/10 flex items-center justify-center">
-                  <Users className="h-5 w-5 text-blue-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Clients</p>
-                  <p className="text-sm text-muted-foreground">
-                    {clients.length === 0 ? "No clients added" : `${clients.length} client${clients.length !== 1 ? "s" : ""}`}
-                  </p>
-                </div>
+              <div className="w-20 h-20 rounded-full bg-foreground flex items-center justify-center overflow-hidden">
+                {profile?.profilePhotoUrl ? (
+                  <img src={profile.profilePhotoUrl} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-2xl font-bold text-background">{profileInitials}</span>
+                )}
               </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
+              <div className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-primary flex items-center justify-center border-2 border-background">
+                <Camera className="w-3.5 h-3.5 text-primary-foreground" />
+              </div>
+              {isUploadingProfilePhoto && (
+                <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center">
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                </div>
+              )}
             </button>
 
-            <button
-              onClick={() => setDriversSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-drivers"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-green-500/10 flex items-center justify-center">
-                  <Car className="h-5 w-5 text-green-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Drivers</p>
-                  <p className="text-sm text-muted-foreground">
-                    {drivers.length === 0 ? "No drivers added" : `${drivers.length} driver${drivers.length !== 1 ? "s" : ""}`}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
+            <div className="flex-1 min-w-0">
+              <p className="text-lg font-bold truncate" data-testid="text-profile-name">
+                {profileName || "Set up profile"}
+              </p>
+              <p className="text-sm text-muted-foreground truncate">
+                {profile?.email || user?.email || ""}
+              </p>
+            </div>
 
-            <button
-              onClick={() => setAddressesSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-addresses"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-orange-500/10 flex items-center justify-center">
-                  <MapPin className="h-5 w-5 text-orange-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Saved Addresses</p>
-                  <p className="text-sm text-muted-foreground">
-                    {savedAddresses.length === 0 ? "No addresses saved" : `${savedAddresses.length} address${savedAddresses.length !== 1 ? "es" : ""}`}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
-
-            <button
-              onClick={() => setPricingSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-pricing"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                  <DollarSign className="h-5 w-5 text-emerald-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Pricing</p>
-                  <p className="text-sm text-muted-foreground">
-                    ${pricing?.weeklyRate || 0}/week, ${pricing?.hourlyDrivingRate || 0}/hr driving
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
-
-            <button
-              onClick={() => setBrandingSheetOpen(true)}
-              className="w-full flex items-center justify-between p-4 hover-elevate transition-colors"
-              data-testid="setting-branding"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-indigo-500/10 flex items-center justify-center">
-                  <FileText className="h-5 w-5 text-indigo-500" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium">Invoice Branding</p>
-                  <p className="text-sm text-muted-foreground">
-                    {branding?.companyName || "Not configured"}
-                  </p>
-                </div>
-              </div>
-              <ChevronRight className="h-5 w-5 text-muted-foreground" />
-            </button>
-          </Card>
-        </section>
-
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Appearance
-          </h2>
-          <Card className="p-4">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-9 h-9 rounded-lg bg-purple-500/10 flex items-center justify-center">
-                {theme === "dark" ? <Moon className="h-5 w-5 text-purple-500" /> : <Sun className="h-5 w-5 text-purple-500" />}
+            <div className="text-right space-y-1 shrink-0">
+              <div className="border-b border-border pb-1">
+                <p className="text-lg font-bold" data-testid="text-stat-routes">{allRoutes.length}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">Routes</p>
               </div>
               <div>
-                <p className="font-medium">Theme</p>
-                <p className="text-sm text-muted-foreground">{getThemeLabel()}</p>
+                <p className="text-lg font-bold" data-testid="text-stat-trips">{rideHistoryData.length}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight">Trips</p>
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
-                  theme === "light" 
-                    ? "border-primary bg-primary/10" 
-                    : "border-border hover:border-primary/50"
-                }`}
-                onClick={() => setTheme("light")}
-                data-testid="theme-light"
-              >
-                <Sun className="h-5 w-5" />
-                <span className="text-xs font-medium">Light</span>
-              </button>
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
-                  theme === "dark" 
-                    ? "border-primary bg-primary/10" 
-                    : "border-border hover:border-primary/50"
-                }`}
-                onClick={() => setTheme("dark")}
-                data-testid="theme-dark"
-              >
-                <Moon className="h-5 w-5" />
-                <span className="text-xs font-medium">Dark</span>
-              </button>
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
-                  theme === "auto" 
-                    ? "border-primary bg-primary/10" 
-                    : "border-border hover:border-primary/50"
-                }`}
-                onClick={() => setTheme("auto")}
-                data-testid="theme-auto"
-              >
-                <Monitor className="h-5 w-5" />
-                <span className="text-xs font-medium">Auto</span>
-              </button>
-            </div>
-          </Card>
-        </section>
+          </div>
+        </Card>
+      </div>
 
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Account
-          </h2>
-          <Card className="p-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-gray-500/10 flex items-center justify-center">
-                  <LogOut className="h-5 w-5 text-gray-500" />
-                </div>
-                <div>
-                  <p className="font-medium">Log Out</p>
-                  <p className="text-sm text-muted-foreground">
-                    {user?.fullName || user?.email || user?.phone || "Signed in"}
-                  </p>
-                </div>
-              </div>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={logout}
-                data-testid="button-logout"
-              >
-                Log Out
-              </Button>
-            </div>
-          </Card>
-        </section>
+      <div className="px-5 space-y-1">
+        <button
+          onClick={() => setProfileSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-profile"
+        >
+          <User className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Account Settings</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
 
-        <section>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
-            Danger Zone
-          </h2>
-          <Card className="p-4 border-destructive/30">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <AlertTriangle className="h-5 w-5 text-destructive" />
-                </div>
-                <div>
-                  <p className="font-medium">Reset All Data</p>
-                  <p className="text-sm text-muted-foreground">Delete everything</p>
-                </div>
-              </div>
-              <Button variant="destructive" size="sm" onClick={() => setShowResetConfirm(true)} data-testid="button-reset-all">
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
-          </Card>
-        </section>
+        <button
+          onClick={() => setClientsSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-clients"
+        >
+          <Users className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Clients</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <button
+          onClick={() => setDriversSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-drivers"
+        >
+          <Car className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Drivers</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <button
+          onClick={() => setAddressesSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-addresses"
+        >
+          <MapPin className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Saved Addresses</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <div className="border-t border-border my-2" />
+
+        <button
+          onClick={() => setPricingSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-pricing"
+        >
+          <DollarSign className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Pricing</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <button
+          onClick={() => setBrandingSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-branding"
+        >
+          <FileText className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Invoice Branding</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <div className="border-t border-border my-2" />
+
+        <div className="py-3.5">
+          <div className="flex items-center gap-4 mb-3">
+            <Palette className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+            <span className="flex-1 text-left text-[15px] font-medium">Appearance</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2 ml-10">
+            <button
+              type="button"
+              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
+                theme === "light" 
+                  ? "border-foreground bg-foreground/5" 
+                  : "border-border"
+              }`}
+              onClick={() => setTheme("light")}
+              data-testid="theme-light"
+            >
+              <Sun className="h-4 w-4" />
+              <span className="text-xs font-medium">Light</span>
+            </button>
+            <button
+              type="button"
+              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
+                theme === "dark" 
+                  ? "border-foreground bg-foreground/5" 
+                  : "border-border"
+              }`}
+              onClick={() => setTheme("dark")}
+              data-testid="theme-dark"
+            >
+              <Moon className="h-4 w-4" />
+              <span className="text-xs font-medium">Dark</span>
+            </button>
+            <button
+              type="button"
+              className={`flex flex-col items-center gap-1.5 p-2.5 rounded-[14px] border-2 transition-all ${
+                theme === "auto" 
+                  ? "border-foreground bg-foreground/5" 
+                  : "border-border"
+              }`}
+              onClick={() => setTheme("auto")}
+              data-testid="theme-auto"
+            >
+              <Monitor className="h-4 w-4" />
+              <span className="text-xs font-medium">Auto</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="border-t border-border my-2" />
+
+        <button
+          onClick={logout}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="button-logout"
+        >
+          <LogOut className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium">Log out</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <div className="border-t border-border my-2" />
+
+        <button
+          onClick={() => setShowResetConfirm(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="button-reset-all"
+        >
+          <AlertTriangle className="w-6 h-6 text-destructive shrink-0" strokeWidth={1.5} />
+          <span className="flex-1 text-left text-[15px] font-medium text-destructive">Reset All Data</span>
+        </button>
       </div>
 
       <Sheet open={clientsSheetOpen} onOpenChange={setClientsSheetOpen}>
@@ -1391,6 +1384,7 @@ export default function SettingsPage() {
                     lastName: profileLastName,
                     email: profileEmail,
                     phone: profilePhone,
+                    profilePhotoUrl: profile?.profilePhotoUrl || null,
                   });
                 }} 
                 loading={updateProfileMutation.isPending}
