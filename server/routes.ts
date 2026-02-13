@@ -1417,26 +1417,40 @@ export async function registerRoutes(
 </body>
 </html>`;
 
-      const { client, fromEmail } = await getUncachableSendGridClient();
+      let emailSent = false;
+      let emailError: string | null = null;
 
-      const msg: any = {
-        to: toEmail.trim(),
-        from: fromEmail,
-        subject: `Invoice ${invoice.invoiceNumber} from ${branding?.companyName || "Route Planner"}`,
-        html: htmlContent,
-      };
+      try {
+        const { client, fromEmail } = await getUncachableSendGridClient();
 
-      if (ccEmail && typeof ccEmail === "string" && ccEmail.includes("@")) {
-        msg.cc = ccEmail.trim();
+        const msg: any = {
+          to: toEmail.trim(),
+          from: fromEmail,
+          subject: `Invoice ${invoice.invoiceNumber} from ${branding?.companyName || "Route Planner"}`,
+          html: htmlContent,
+        };
+
+        if (ccEmail && typeof ccEmail === "string" && ccEmail.includes("@")) {
+          msg.cc = ccEmail.trim();
+        }
+
+        await client.send(msg);
+        emailSent = true;
+      } catch (sendError: any) {
+        console.error("SendGrid send error:", JSON.stringify(sendError?.response?.body || sendError?.message || sendError, null, 2));
+        emailError = sendError?.response?.body?.errors?.[0]?.message || sendError?.message || "Email delivery failed";
       }
 
-      await client.send(msg);
-
       const updated = await storage.updateInvoiceStatus(req.params.id, "sent", userId);
-      res.json({ success: true, invoice: updated });
+
+      if (emailSent) {
+        res.json({ success: true, invoice: updated });
+      } else {
+        res.json({ success: true, invoice: updated, warning: `Invoice marked as sent but email delivery failed: ${emailError}` });
+      }
     } catch (error: any) {
-      console.error("Failed to send invoice email:", error?.response?.body || error);
-      res.status(500).json({ error: error?.message || "Failed to send invoice email" });
+      console.error("Failed to send invoice:", error);
+      res.status(500).json({ error: error?.message || "Failed to send invoice" });
     }
   });
 
