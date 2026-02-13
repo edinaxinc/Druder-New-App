@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users } from "lucide-react";
+import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Inbox, Users, Navigation } from "lucide-react";
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
@@ -945,7 +945,7 @@ export default function Home() {
             )}
             data-testid="tab-my-routes"
           >
-            <Car className="h-4 w-4 shrink-0" />
+            <Navigation className="h-4 w-4 shrink-0" />
             <span className={cn(
               "whitespace-nowrap overflow-hidden",
               mainTab === "my-routes" ? "w-auto opacity-100" : "w-0 opacity-0"
