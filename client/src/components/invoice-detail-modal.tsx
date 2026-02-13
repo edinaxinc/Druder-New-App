@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -39,11 +39,13 @@ interface InvoiceDetailModalProps {
   rideHistory: RideHistory[];
   onRecordPayment: (amount: number) => void;
   onUpdateStatus: (status: InvoiceStatus) => void;
+  onSendInvoice?: (toEmail: string, ccEmail?: string) => void;
   onDeleteInvoice: () => void;
   onRegenerateInvoice: () => void;
   onRemoveItem: (itemId: string) => void;
   isRecordingPayment: boolean;
   isUpdatingStatus: boolean;
+  isSendingInvoice?: boolean;
   isDeletingInvoice: boolean;
   isRegenerating: boolean;
   isRemovingItem: boolean;
@@ -58,11 +60,13 @@ export function InvoiceDetailModal({
   rideHistory,
   onRecordPayment,
   onUpdateStatus,
+  onSendInvoice,
   onDeleteInvoice,
   onRegenerateInvoice,
   onRemoveItem,
   isRecordingPayment,
   isUpdatingStatus,
+  isSendingInvoice,
   isDeletingInvoice,
   isRegenerating,
   isRemovingItem,
@@ -78,6 +82,14 @@ export function InvoiceDetailModal({
   const [sendCcEmail, setSendCcEmail] = useState("");
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
+  const prevSendingRef = useRef(false);
+
+  useEffect(() => {
+    if (prevSendingRef.current && !isSendingInvoice) {
+      setInvoiceView("detail");
+    }
+    prevSendingRef.current = !!isSendingInvoice;
+  }, [isSendingInvoice]);
 
   useEffect(() => {
     if (open) {
@@ -707,10 +719,15 @@ export function InvoiceDetailModal({
         <ActionButton
           variant="dark"
           onClick={() => {
-            onUpdateStatus("sent");
-            setInvoiceView("detail");
+            if (onSendInvoice && sendToEmail.trim()) {
+              onSendInvoice(sendToEmail.trim(), sendCcEmail.trim() || undefined);
+            } else {
+              onUpdateStatus("sent");
+              setInvoiceView("detail");
+            }
           }}
-          loading={isUpdatingStatus}
+          loading={isSendingInvoice || isUpdatingStatus}
+          disabled={!sendToEmail.trim()}
           data-testid="button-send-invoice"
         >
           <Send className="w-5 h-5 mr-2" />
