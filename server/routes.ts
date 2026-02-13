@@ -7,6 +7,7 @@ import { desc, sql, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
+import { getUncachableSendGridClient } from "./sendgrid";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -1283,6 +1284,159 @@ export async function registerRoutes(
       res.json(invoice);
     } catch (error) {
       res.status(500).json({ error: "Failed to update invoice status" });
+    }
+  });
+
+  app.post("/api/invoices/:id/send", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const { toEmail, ccEmail } = req.body;
+
+      if (!toEmail || typeof toEmail !== "string" || !toEmail.includes("@")) {
+        return res.status(400).json({ error: "Valid email address is required" });
+      }
+
+      const invoice = await storage.getInvoice(req.params.id, userId);
+      if (!invoice) {
+        return res.status(404).json({ error: "Invoice not found" });
+      }
+      const items = await storage.getInvoiceItems(req.params.id);
+      const branding = await storage.getInvoiceBranding(userId);
+
+      const escapeHtml = (str: string): string =>
+        str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+
+      const primaryColor = branding?.primaryColor || "#3B82F6";
+      const companyName = escapeHtml(branding?.companyName || "Route Planner");
+      const balanceDue = invoice.totalAmount - invoice.amountPaid;
+      const dueDate = invoice.sentAt
+        ? new Date(new Date(invoice.sentAt).getTime() + 30 * 24 * 60 * 60 * 1000)
+        : new Date(new Date(invoice.createdAt).getTime() + 30 * 24 * 60 * 60 * 1000);
+
+      const formatCurrency = (amount: number) =>
+        new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 }).format(amount);
+
+      const formatDate = (date: Date) =>
+        date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+
+      const itemRows = items.map((item) => `
+        <tr>
+          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #374151;">${escapeHtml(item.description)}</td>
+          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #374151; text-align: center;">
+            ${item.completedAt ? new Date(item.completedAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" }) : "—"}
+          </td>
+          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #111827; font-weight: 600; text-align: right;">${formatCurrency(item.amount)}</td>
+        </tr>
+      `).join("");
+
+      const logoHtml = branding?.companyLogoUrl
+        ? `<img src="${escapeHtml(branding.companyLogoUrl)}" alt="${companyName}" style="max-height: 48px; margin-bottom: 12px;" />`
+        : "";
+
+      const paymentHtml = branding?.paymentDetails
+        ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb;">
+            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0 0 4px;">Payment Information</p>
+            <p style="font-size: 13px; color: #4b5563; margin: 0; white-space: pre-line;">${escapeHtml(branding.paymentDetails)}</p>
+          </div>`
+        : "";
+
+      const noteHtml = branding?.invoiceNote
+        ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb;">
+            <p style="font-size: 13px; color: #6b7280; font-style: italic; margin: 0;">${escapeHtml(branding.invoiceNote)}</p>
+          </div>`
+        : "";
+
+      const contactHtml = [
+        branding?.contactEmail ? `<p style="font-size: 12px; color: #9ca3af; margin: 2px 0;">${escapeHtml(branding.contactEmail)}</p>` : "",
+        branding?.phoneNumber ? `<p style="font-size: 12px; color: #9ca3af; margin: 2px 0;">${escapeHtml(branding.phoneNumber)}</p>` : "",
+      ].filter(Boolean).join("");
+
+      const htmlContent = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+  <div style="max-width: 600px; margin: 0 auto; padding: 32px 16px;">
+    <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+      <div style="background-color: ${primaryColor}; padding: 32px 24px; text-align: center;">
+        ${logoHtml}
+        <p style="font-size: 18px; font-weight: 700; color: white; margin: 0;">${companyName}</p>
+        ${branding?.companyAddress ? `<p style="font-size: 12px; color: rgba(255,255,255,0.8); margin: 8px 0 0; white-space: pre-line;">${escapeHtml(branding.companyAddress)}</p>` : ""}
+      </div>
+      <div style="padding: 32px 24px;">
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 8px;">Hi ${escapeHtml(invoice.clientName)},</p>
+        <p style="font-size: 15px; color: #6b7280; margin: 0 0 24px;">Please find your invoice details below.</p>
+        <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+          <div>
+            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0;">Invoice</p>
+            <p style="font-size: 14px; font-weight: 700; color: #111827; margin: 4px 0 0;">${invoice.invoiceNumber}</p>
+          </div>
+          <div style="text-align: right;">
+            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0;">Date</p>
+            <p style="font-size: 14px; color: #111827; margin: 4px 0 0;">${formatDate(new Date(invoice.createdAt))}</p>
+            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 12px 0 0;">Due Date</p>
+            <p style="font-size: 14px; color: #111827; margin: 4px 0 0;">${formatDate(dueDate)}</p>
+          </div>
+        </div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
+          <thead>
+            <tr style="border-bottom: 2px solid #e5e7eb;">
+              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: left;">Description</th>
+              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: center;">Date</th>
+              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: right;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${itemRows}
+          </tbody>
+        </table>
+        <div style="padding-top: 12px; border-top: 2px solid #e5e7eb;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+            <span style="font-size: 14px; color: #6b7280;">Subtotal</span>
+            <span style="font-size: 14px; color: #111827;">${formatCurrency(items.reduce((sum, i) => sum + i.amount, 0))}</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #e5e7eb;">
+            <span style="font-size: 16px; font-weight: 700; color: #111827;">Total Due</span>
+            <span style="font-size: 16px; font-weight: 700; color: ${primaryColor};">${formatCurrency(balanceDue)}</span>
+          </div>
+          ${invoice.amountPaid > 0 ? `
+          <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+            <span style="font-size: 13px; color: #6b7280;">Amount Paid</span>
+            <span style="font-size: 13px; color: #16a34a;">-${formatCurrency(invoice.amountPaid)}</span>
+          </div>` : ""}
+        </div>
+      </div>
+      ${paymentHtml}
+      ${noteHtml}
+      ${contactHtml ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb; text-align: center;">${contactHtml}</div>` : ""}
+    </div>
+    <p style="font-size: 11px; color: #9ca3af; text-align: center; margin-top: 16px;">
+      Sent via ${companyName}
+    </p>
+  </div>
+</body>
+</html>`;
+
+      const { client, fromEmail } = await getUncachableSendGridClient();
+
+      const msg: any = {
+        to: toEmail.trim(),
+        from: fromEmail,
+        subject: `Invoice ${invoice.invoiceNumber} from ${branding?.companyName || "Route Planner"}`,
+        html: htmlContent,
+      };
+
+      if (ccEmail && typeof ccEmail === "string" && ccEmail.includes("@")) {
+        msg.cc = ccEmail.trim();
+      }
+
+      await client.send(msg);
+
+      const updated = await storage.updateInvoiceStatus(req.params.id, "sent", userId);
+      res.json({ success: true, invoice: updated });
+    } catch (error: any) {
+      console.error("Failed to send invoice email:", error?.response?.body || error);
+      res.status(500).json({ error: error?.message || "Failed to send invoice email" });
     }
   });
 

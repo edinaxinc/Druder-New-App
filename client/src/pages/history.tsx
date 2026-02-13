@@ -222,6 +222,22 @@ export default function HistoryPage() {
     },
   });
 
+  const sendInvoiceMutation = useMutation({
+    mutationFn: ({ id, toEmail, ccEmail }: { id: string; toEmail: string; ccEmail?: string }) =>
+      apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      if (selectedInvoiceId) {
+        queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
+      }
+      toast({ title: "Invoice sent successfully", variant: "success" });
+    },
+    onError: (error: any) => {
+      toast({ title: error?.message || "Failed to send invoice", variant: "destructive" });
+    },
+  });
+
   const recordPaymentMutation = useMutation({
     mutationFn: ({ id, amount }: { id: string; amount: number }) =>
       apiRequest("POST", `/api/invoices/${id}/payment`, { amount }),
@@ -1323,6 +1339,12 @@ export default function HistoryPage() {
                 updateInvoiceStatusMutation.mutate({ id: selectedInvoiceData.id, status });
               }
             }}
+            onSendInvoice={(toEmail, ccEmail) => {
+              if (selectedInvoiceData) {
+                sendInvoiceMutation.mutate({ id: selectedInvoiceData.id, toEmail, ccEmail });
+              }
+            }}
+            isSendingInvoice={sendInvoiceMutation.isPending}
             onDeleteInvoice={() => {
               if (selectedInvoiceData) {
                 deleteInvoiceMutation.mutate(selectedInvoiceData.id);
