@@ -887,13 +887,14 @@ export async function registerRoutes(
   // Lookup user by phone number (for driver linking)
   app.get("/api/users/lookup-by-phone", async (req, res) => {
     try {
+      const currentUserId = getUserId(req);
       const phone = req.query.phone as string;
       if (!phone) {
         return res.json({ user: null });
       }
       
       const user = await storage.getAppUserByPhone(phone);
-      if (!user) {
+      if (!user || user.id === currentUserId) {
         return res.json({ user: null });
       }
       
@@ -914,6 +915,7 @@ export async function registerRoutes(
 
   app.get("/api/users/search", async (req, res) => {
     try {
+      const currentUserId = getUserId(req);
       const query = (req.query.q as string || "").trim().toLowerCase();
       if (!query || query.length < 2) {
         return res.json({ users: [] });
@@ -923,6 +925,7 @@ export async function registerRoutes(
       const normalizedQuery = query.replace(/\D/g, "");
       const filtered = allUsers
         .filter((u) => {
+          if (u.id === currentUserId) return false;
           const nameMatch = u.fullName.toLowerCase().includes(query);
           const phoneMatch = normalizedQuery.length >= 2 && u.phone && u.phone.includes(normalizedQuery);
           return nameMatch || phoneMatch;
