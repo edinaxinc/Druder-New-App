@@ -84,7 +84,16 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const drivers = await storage.getAllDrivers(userId);
-      res.json(drivers);
+      const enriched = await Promise.all(drivers.map(async (driver) => {
+        if (driver.userId) {
+          const profile = await storage.getUserProfile(driver.userId);
+          if (profile?.profilePhotoUrl) {
+            return { ...driver, profilePhotoUrl: profile.profilePhotoUrl };
+          }
+        }
+        return driver;
+      }));
+      res.json(enriched);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch drivers" });
     }
@@ -888,12 +897,14 @@ export async function registerRoutes(
         return res.json({ user: null });
       }
       
-      // Return limited user info for privacy
+      const profile = await storage.getUserProfile(user.id);
+      
       res.json({ 
         user: {
           id: user.id,
           fullName: user.fullName,
-          phone: user.phone
+          phone: user.phone,
+          profilePhotoUrl: profile?.profilePhotoUrl || null,
         }
       });
     } catch (error) {
@@ -910,18 +921,25 @@ export async function registerRoutes(
 
       const allUsers = await storage.getAllAppUsers();
       const normalizedQuery = query.replace(/\D/g, "");
-      const results = allUsers
+      const filtered = allUsers
         .filter((u) => {
           const nameMatch = u.fullName.toLowerCase().includes(query);
           const phoneMatch = normalizedQuery.length >= 2 && u.phone && u.phone.includes(normalizedQuery);
           return nameMatch || phoneMatch;
         })
-        .slice(0, 10)
-        .map((u) => ({
-          id: u.id,
-          fullName: u.fullName,
-          phone: u.phone,
-        }));
+        .slice(0, 10);
+
+      const results = await Promise.all(
+        filtered.map(async (u) => {
+          const profile = await storage.getUserProfile(u.id);
+          return {
+            id: u.id,
+            fullName: u.fullName,
+            phone: u.phone,
+            profilePhotoUrl: profile?.profilePhotoUrl || null,
+          };
+        })
+      );
 
       res.json({ users: results });
     } catch (error) {

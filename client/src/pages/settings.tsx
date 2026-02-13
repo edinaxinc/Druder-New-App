@@ -72,6 +72,11 @@ export default function SettingsPage() {
   const [addressToDelete, setAddressToDelete] = useState<Address | null>(null);
 
   const [clientSearchQuery, setClientSearchQuery] = useState("");
+  const [driverSearchQuery, setDriverSearchQuery] = useState("");
+  const [driverSearchResults, setDriverSearchResults] = useState<{ id: string; fullName: string; phone: string; profilePhotoUrl?: string | null }[]>([]);
+  const [isSearchingDrivers, setIsSearchingDrivers] = useState(false);
+  const [driverPrefillUser, setDriverPrefillUser] = useState<{ id: string; fullName: string; phone: string; profilePhotoUrl?: string | null } | null>(null);
+  const [driverMatchConfirmUser, setDriverMatchConfirmUser] = useState<{ id: string; fullName: string; phone: string; profilePhotoUrl?: string | null } | null>(null);
   const [isUploadingProfilePhoto, setIsUploadingProfilePhoto] = useState(false);
   const [photoActionSheetOpen, setPhotoActionSheetOpen] = useState(false);
   const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
@@ -159,6 +164,39 @@ export default function SettingsPage() {
   const { data: rideHistoryData = [] } = useQuery<any[]>({
     queryKey: ["/api/ride-history"],
   });
+
+  useEffect(() => {
+    if (!driverSearchQuery.trim() || driverSearchQuery.length < 2) {
+      setDriverSearchResults([]);
+      return;
+    }
+    const timeout = setTimeout(async () => {
+      setIsSearchingDrivers(true);
+      try {
+        const res = await fetch(`/api/users/search?q=${encodeURIComponent(driverSearchQuery.trim())}`);
+        const data = await res.json();
+        setDriverSearchResults(data.users || []);
+      } catch {
+        setDriverSearchResults([]);
+      }
+      setIsSearchingDrivers(false);
+    }, 400);
+    return () => clearTimeout(timeout);
+  }, [driverSearchQuery]);
+
+  const handleDriverSearchSelect = (user: { id: string; fullName: string; phone: string; profilePhotoUrl?: string | null }) => {
+    setDriverMatchConfirmUser(user);
+  };
+
+  const handleConfirmDriverMatch = () => {
+    if (driverMatchConfirmUser) {
+      setDriverPrefillUser(driverMatchConfirmUser);
+      setDriverMatchConfirmUser(null);
+      setDriverSearchQuery("");
+      setDriverSearchResults([]);
+      setCreateDriverSheetOpen(true);
+    }
+  };
 
   const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -386,6 +424,7 @@ export default function SettingsPage() {
 
   const openAddDriver = () => {
     setEditingDriver(null);
+    setDriverPrefillUser(null);
     setCreateDriverSheetOpen(true);
   };
 
@@ -823,13 +862,53 @@ export default function SettingsPage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={driversSheetOpen} onOpenChange={setDriversSheetOpen}>
+      <Sheet open={driversSheetOpen} onOpenChange={(open) => { setDriversSheetOpen(open); if (!open) { setDriverSearchQuery(""); setDriverSearchResults([]); } }}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <div className="flex-1 flex flex-col overflow-hidden">
               <SheetHeader className="pb-2 shrink-0">
                 <SheetTitle className="pr-8 text-left">Manage Drivers</SheetTitle>
                 <SheetDescription className="text-left">Add and manage drivers for your routes</SheetDescription>
               </SheetHeader>
+              <div className="shrink-0 pb-3">
+                <ActionInput
+                  icon={<Search className="h-5 w-5" />}
+                  value={driverSearchQuery}
+                  onChange={(e) => setDriverSearchQuery(e.target.value)}
+                  placeholder="Search by name or phone..."
+                  data-testid="input-search-drivers"
+                />
+                {isSearchingDrivers && (
+                  <p className="text-sm text-muted-foreground mt-2">Searching...</p>
+                )}
+                {driverSearchResults.length > 0 && (
+                  <div className="space-y-1 mt-2">
+                    {driverSearchResults.map((user) => (
+                      <button
+                        key={user.id}
+                        type="button"
+                        className="w-full text-left p-3 border border-border rounded-[16px] hover-elevate flex items-center gap-3"
+                        onClick={() => handleDriverSearchSelect(user)}
+                        data-testid={`search-result-driver-${user.id}`}
+                      >
+                        <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 overflow-hidden"
+                          style={{ backgroundColor: generatePastelColor(user.fullName) }}>
+                          {user.profilePhotoUrl ? (
+                            <img src={user.profilePhotoUrl} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span className="text-gray-700 text-xs font-bold">
+                              {user.fullName.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-sm truncate">{user.fullName}</p>
+                          <p className="text-xs text-muted-foreground">{user.phone}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {drivers.length === 0 ? (
                   <div className="text-center py-12">
@@ -880,12 +959,16 @@ export default function SettingsPage() {
                             data-testid={`card-driver-${driver.id}`}
                           >
                             <div
-                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                              style={{ backgroundColor: generatePastelColor(driver.name) }}
+                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 overflow-hidden"
+                              style={{ backgroundColor: (driver as any).profilePhotoUrl ? undefined : generatePastelColor(driver.name) }}
                             >
-                              <span className="text-gray-700 text-sm font-bold">
-                                {driver.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
-                              </span>
+                              {(driver as any).profilePhotoUrl ? (
+                                <img src={(driver as any).profilePhotoUrl} alt="" className="w-full h-full object-cover" />
+                              ) : (
+                                <span className="text-gray-700 text-sm font-bold">
+                                  {driver.name.split(" ").map(n => n[0]).join("").toUpperCase().slice(0, 2)}
+                                </span>
+                              )}
                             </div>
                             <div className="min-w-0 flex-1">
                               <span className="font-medium block">{driver.name}</span>
@@ -913,6 +996,19 @@ export default function SettingsPage() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <ConfirmSheet
+        open={!!driverMatchConfirmUser}
+        onOpenChange={(open) => { if (!open) setDriverMatchConfirmUser(null); }}
+        title="Is this the driver?"
+        description={driverMatchConfirmUser ? `We found "${driverMatchConfirmUser.fullName}" (${driverMatchConfirmUser.phone}). Would you like to add them as a driver?` : ""}
+        confirmLabel="Yes, add this driver"
+        cancelLabel="No, cancel"
+        onConfirm={handleConfirmDriverMatch}
+        onCancel={() => setDriverMatchConfirmUser(null)}
+        data-testid-confirm="button-confirm-driver-match"
+        data-testid-cancel="button-cancel-driver-match"
+      />
 
       <Sheet open={addressesSheetOpen} onOpenChange={setAddressesSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
@@ -1507,6 +1603,7 @@ export default function SettingsPage() {
         open={createDriverSheetOpen}
         onOpenChange={setCreateDriverSheetOpen}
         editingDriver={editingDriver}
+        prefillUser={driverPrefillUser}
       />
 
       <ConfirmSheet
