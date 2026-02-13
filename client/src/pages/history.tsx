@@ -223,15 +223,21 @@ export default function HistoryPage() {
   });
 
   const sendInvoiceMutation = useMutation({
-    mutationFn: ({ id, toEmail, ccEmail }: { id: string; toEmail: string; ccEmail?: string }) =>
-      apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail }),
-    onSuccess: () => {
+    mutationFn: async ({ id, toEmail, ccEmail }: { id: string; toEmail: string; ccEmail?: string }) => {
+      const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail });
+      return res.json();
+    },
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
       if (selectedInvoiceId) {
         queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
       }
-      toast({ title: "Invoice sent successfully", variant: "success" });
+      if (data?.warning) {
+        toast({ title: "Invoice marked as sent", description: "Email delivery may have failed. Please verify.", variant: "default" });
+      } else {
+        toast({ title: "Invoice sent successfully", variant: "success" });
+      }
     },
     onError: (error: any) => {
       toast({ title: error?.message || "Failed to send invoice", variant: "destructive" });
