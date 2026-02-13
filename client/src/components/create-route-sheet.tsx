@@ -816,37 +816,41 @@ export function CreateRouteSheet({
           className="rounded-t-xl overflow-hidden flex flex-col h-[85vh]"
           onOpenAutoFocus={(e) => e.preventDefault()}
           onInteractOutside={(e) => {
-            if (clientSubView || driverSubView || createClientSheetOpen || createDriverSheetOpen) {
+            if (createClientSheetOpen || createDriverSheetOpen) {
               e.preventDefault();
             }
           }}
           onPointerDownOutside={(e) => {
-            if (clientSubView || driverSubView || createClientSheetOpen || createDriverSheetOpen) {
+            if (createClientSheetOpen || createDriverSheetOpen) {
               e.preventDefault();
             }
           }}
-          style={{
-            transform: (clientSubView || driverSubView) ? 'scale(0.94) translateY(-3%)' : 'scale(1) translateY(0)',
-            borderRadius: (clientSubView || driverSubView) ? '16px' : undefined,
-            opacity: (clientSubView || driverSubView) ? 0.6 : 1,
-            transition: 'transform 0.3s ease, border-radius 0.3s ease, opacity 0.3s ease',
-            pointerEvents: (clientSubView || driverSubView) ? 'none' : undefined,
+          onFocusOutside={(e) => {
+            if (createClientSheetOpen || createDriverSheetOpen) {
+              e.preventDefault();
+            }
           }}
         >
           {/* Header with back button */}
           <SheetHeader className="text-left flex-shrink-0 pb-4">
             <div className="flex items-center gap-3">
-              {step > 1 && (
+              {(step > 1 || clientSubView || driverSubView) && (
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  onClick={() => setStep((step - 1) as WizardStep)}
+                  onClick={() => {
+                    if (clientSubView) { setClientSubView(false); setClientSearch(""); }
+                    else if (driverSubView) { setDriverSubView(false); setDriverSearch(""); }
+                    else setStep((step - 1) as WizardStep);
+                  }}
                   data-testid="button-back-step"
                 >
                   <ArrowLeft className="h-5 w-5" />
                 </Button>
               )}
-              <SheetTitle className="text-xl">{sheetTitle}</SheetTitle>
+              <SheetTitle className="text-xl">
+                {clientSubView ? "Select Client" : driverSubView ? "Assign To" : sheetTitle}
+              </SheetTitle>
             </div>
             <div className="flex items-center gap-2 pt-2">
               {(needsPricingStep ? [1, 2, 3, 4] : [1, 2, 3]).map((s) => (
@@ -861,7 +865,182 @@ export function CreateRouteSheet({
           {/* Scrollable Content */}
           <div className="flex-1 overflow-y-auto -mx-6 px-6 pb-safe">
             {/* STEP 1: Schedule, Client, Driver */}
-            {step === 1 && (
+            {step === 1 && clientSubView ? (
+              <div className="flex flex-col h-full">
+                <div className="space-y-4 flex-1 overflow-y-auto pb-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Select Client</p>
+                  
+                  <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={clientSearch}
+                      onChange={(e) => setClientSearch(e.target.value)}
+                      placeholder="Search Client by Name / Phone"
+                      className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                      data-testid="input-search-clients"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    {clients
+                      .filter(c => {
+                        if (!clientSearch.trim()) return true;
+                        const search = clientSearch.toLowerCase();
+                        return c.name.toLowerCase().includes(search) || (c.phone || "").includes(search);
+                      })
+                      .map((client) => {
+                        const isSelected = selectedClientIds.includes(client.id);
+                        const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                        return (
+                          <button
+                            key={client.id}
+                            type="button"
+                            className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                            onClick={() => {
+                              if (isSelected) {
+                                setSelectedClientIds(selectedClientIds.filter(id => id !== client.id));
+                              } else {
+                                setSelectedClientIds([...selectedClientIds, client.id]);
+                              }
+                            }}
+                            data-testid={`select-client-${client.id}`}
+                          >
+                            <div
+                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: client.color || "#3B82F6" }}
+                            >
+                              <span className="text-white text-sm font-bold">{initials}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-base truncate">{client.name}</p>
+                              <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "No phone"}</p>
+                            </div>
+                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+                              isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
+                            }`}>
+                              {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                    <button
+                      type="button"
+                      className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
+                      onClick={() => setCreateClientSheetOpen(true)}
+                      data-testid="button-create-new-client"
+                    >
+                      <Plus className="h-4 w-4" />
+                      New Client
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="shrink-0 pt-4 pb-6">
+                  <ActionButton
+                    variant="dark"
+                    onClick={() => { setClientSubView(false); setClientSearch(""); }}
+                    data-testid="button-client-done"
+                  >
+                    Done
+                  </ActionButton>
+                </div>
+              </div>
+            ) : step === 1 && driverSubView ? (
+              <div className="flex flex-col h-full">
+                <div className="space-y-4 flex-1 overflow-y-auto pb-4">
+                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Assign To</p>
+                  
+                  <div className="relative">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <input
+                      type="text"
+                      value={driverSearch}
+                      onChange={(e) => setDriverSearch(e.target.value)}
+                      placeholder="Search Driver by Name"
+                      className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
+                      data-testid="input-search-drivers"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2">
+                    {(!driverSearch.trim() || "assign to me".includes(driverSearch.toLowerCase())) && (
+                      <button
+                        type="button"
+                        className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                        onClick={() => {
+                          setSelectedDriverIds(["__self__"]);
+                          setDriverSubView(false);
+                          setDriverSearch("");
+                        }}
+                        data-testid="select-driver-self"
+                      >
+                        <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                          <User className="h-5 w-5 text-white dark:text-black" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-base truncate">Assign to me</p>
+                        </div>
+                      </button>
+                    )}
+                    
+                    {drivers
+                      .filter(d => {
+                        if (!driverSearch.trim()) return true;
+                        return d.name.toLowerCase().includes(driverSearch.toLowerCase());
+                      })
+                      .map((driver) => {
+                        const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                        return (
+                          <button
+                            key={driver.id}
+                            type="button"
+                            className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
+                            onClick={() => {
+                              setSelectedDriverIds([driver.id]);
+                              setDriverSubView(false);
+                              setDriverSearch("");
+                            }}
+                            data-testid={`select-driver-${driver.id}`}
+                          >
+                            <div
+                              className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                              style={{ backgroundColor: driver.color || "#6B7280" }}
+                            >
+                              <span className="text-white text-sm font-bold">{initials}</span>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-base truncate">{driver.name}</p>
+                              <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+
+                    <button
+                      type="button"
+                      className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
+                      onClick={() => setCreateDriverSheetOpen(true)}
+                      data-testid="button-create-new-driver"
+                    >
+                      <Plus className="h-4 w-4" />
+                      New Driver
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="shrink-0 pt-4 pb-6">
+                  <ActionButton
+                    variant="outline"
+                    onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
+                    data-testid="button-driver-back"
+                  >
+                    Back
+                  </ActionButton>
+                </div>
+              </div>
+            ) : step === 1 && (
               <>
                   <div className="space-y-5 pb-8">
                     {/* Schedule Section */}
@@ -1629,216 +1808,6 @@ export function CreateRouteSheet({
             )}
 
           </div>
-
-          {/* Client Selection Overlay - INSIDE SheetContent to avoid Radix outside-click dismissal */}
-          {clientSubView && (
-            <div className="fixed inset-0 z-[60]" style={{ animation: 'fadeIn 0.2s ease', pointerEvents: 'auto' }}>
-              <div className="absolute inset-0 bg-black/40" onClick={() => { setClientSubView(false); setClientSearch(""); }} />
-              <div 
-                className="absolute bottom-0 left-0 right-0 bg-background rounded-t-xl shadow-xl"
-                style={{ 
-                  height: '90vh',
-                  animation: 'slideUpPanel 0.3s ease',
-                }}
-              >
-                <div className="flex justify-center py-3">
-                  <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
-                </div>
-                <div className="flex flex-col h-[calc(100%-40px)] px-6">
-                  <div className="space-y-4 flex-1 overflow-y-auto pb-4">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Select Client</p>
-                    
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <input
-                        type="text"
-                        value={clientSearch}
-                        onChange={(e) => setClientSearch(e.target.value)}
-                        placeholder="Search Client by Name / Phone"
-                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
-                        data-testid="input-search-clients"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {clients
-                        .filter(c => {
-                          if (!clientSearch.trim()) return true;
-                          const search = clientSearch.toLowerCase();
-                          return c.name.toLowerCase().includes(search) || (c.phone || "").includes(search);
-                        })
-                        .map((client) => {
-                          const isSelected = selectedClientIds.includes(client.id);
-                          const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                          return (
-                            <button
-                              key={client.id}
-                              type="button"
-                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                              onClick={() => {
-                                if (isSelected) {
-                                  setSelectedClientIds(selectedClientIds.filter(id => id !== client.id));
-                                } else {
-                                  setSelectedClientIds([...selectedClientIds, client.id]);
-                                }
-                              }}
-                              data-testid={`select-client-${client.id}`}
-                            >
-                              <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: client.color || "#3B82F6" }}
-                              >
-                                <span className="text-white text-sm font-bold">{initials}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-base truncate">{client.name}</p>
-                                <p className="text-sm text-muted-foreground">{client.phone ? client.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : "No phone"}</p>
-                              </div>
-                              <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                                isSelected ? 'bg-primary border-primary' : 'border-muted-foreground/40'
-                              }`}>
-                                {isSelected && <Check className="h-3.5 w-3.5 text-primary-foreground" />}
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
-                        onClick={() => setCreateClientSheetOpen(true)}
-                        data-testid="button-create-new-client"
-                      >
-                        <Plus className="h-4 w-4" />
-                        New Client
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <div className="shrink-0 pt-4 pb-6">
-                    <ActionButton
-                      variant="dark"
-                      onClick={() => { setClientSubView(false); setClientSearch(""); }}
-                      data-testid="button-client-done"
-                    >
-                      Done
-                    </ActionButton>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Driver Selection Overlay - INSIDE SheetContent to avoid Radix outside-click dismissal */}
-          {driverSubView && (
-            <div className="fixed inset-0 z-[60]" style={{ animation: 'fadeIn 0.2s ease', pointerEvents: 'auto' }}>
-              <div className="absolute inset-0 bg-black/40" onClick={() => { setDriverSubView(false); setDriverSearch(""); }} />
-              <div 
-                className="absolute bottom-0 left-0 right-0 bg-background rounded-t-xl shadow-xl"
-                style={{ 
-                  height: '90vh',
-                  animation: 'slideUpPanel 0.3s ease',
-                }}
-              >
-                <div className="flex justify-center py-3">
-                  <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
-                </div>
-                <div className="flex flex-col h-[calc(100%-40px)] px-6">
-                  <div className="space-y-4 flex-1 overflow-y-auto pb-4">
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Assign To</p>
-                    
-                    <div className="relative">
-                      <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                      <input
-                        type="text"
-                        value={driverSearch}
-                        onChange={(e) => setDriverSearch(e.target.value)}
-                        placeholder="Search Driver by Name"
-                        className="w-full h-12 pl-11 pr-4 border border-border rounded-[20px] bg-transparent text-sm outline-none focus:border-ring"
-                        data-testid="input-search-drivers"
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      {(!driverSearch.trim() || "assign to me".includes(driverSearch.toLowerCase())) && (
-                        <button
-                          type="button"
-                          className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                          onClick={() => {
-                            setSelectedDriverIds(["__self__"]);
-                            setDriverSubView(false);
-                            setDriverSearch("");
-                          }}
-                          data-testid="select-driver-self"
-                        >
-                          <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                            <User className="h-5 w-5 text-white dark:text-black" />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-base truncate">Assign to me</p>
-                          </div>
-                        </button>
-                      )}
-                      
-                      {drivers
-                        .filter(d => {
-                          if (!driverSearch.trim()) return true;
-                          return d.name.toLowerCase().includes(driverSearch.toLowerCase());
-                        })
-                        .map((driver) => {
-                          const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                          return (
-                            <button
-                              key={driver.id}
-                              type="button"
-                              className="w-full flex items-center gap-3 p-3 border border-border rounded-[20px] hover-elevate text-left"
-                              onClick={() => {
-                                setSelectedDriverIds([driver.id]);
-                                setDriverSubView(false);
-                                setDriverSearch("");
-                              }}
-                              data-testid={`select-driver-${driver.id}`}
-                            >
-                              <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                                style={{ backgroundColor: driver.color || "#6B7280" }}
-                              >
-                                <span className="text-white text-sm font-bold">{initials}</span>
-                              </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-semibold text-base truncate">{driver.name}</p>
-                                <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                      <button
-                        type="button"
-                        className="w-full flex items-center justify-center gap-2 py-3 text-sm font-medium text-primary"
-                        onClick={() => setCreateDriverSheetOpen(true)}
-                        data-testid="button-create-new-driver"
-                      >
-                        <Plus className="h-4 w-4" />
-                        New Driver
-                      </button>
-                    </div>
-                  </div>
-                  
-                  <div className="shrink-0 pt-4 pb-6">
-                    <ActionButton
-                      variant="outline"
-                      onClick={() => { setDriverSubView(false); setDriverSearch(""); }}
-                      data-testid="button-driver-back"
-                    >
-                      Back
-                    </ActionButton>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
         </SheetContent>
       </Sheet>
 
