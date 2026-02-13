@@ -645,6 +645,9 @@ export function CreateRouteSheet({
   }, [isEditingRoute, isEditingHistory, pickupTime, selectedClientIds, manualClientName, fromAddress, toAddress, stops, note, scheduledDate, selectedDriverIds, driverId, shareClientInfo, isRoundTrip, routeType]);
 
   const handleOpenChange = (newOpen: boolean) => {
+    if (!newOpen && (clientSubView || driverSubView || createClientSheetOpen || createDriverSheetOpen)) {
+      return;
+    }
     if (!newOpen && hasUnsavedChanges) {
       setShowDiscardConfirm(true);
       return;
@@ -812,6 +815,16 @@ export function CreateRouteSheet({
           side="bottom" 
           className="rounded-t-xl overflow-hidden flex flex-col h-[85vh]"
           onOpenAutoFocus={(e) => e.preventDefault()}
+          onInteractOutside={(e) => {
+            if (clientSubView || driverSubView || createClientSheetOpen || createDriverSheetOpen) {
+              e.preventDefault();
+            }
+          }}
+          onPointerDownOutside={(e) => {
+            if (clientSubView || driverSubView || createClientSheetOpen || createDriverSheetOpen) {
+              e.preventDefault();
+            }
+          }}
           style={{
             transform: (clientSubView || driverSubView) ? 'scale(0.94) translateY(-3%)' : 'scale(1) translateY(0)',
             borderRadius: (clientSubView || driverSubView) ? '16px' : undefined,
