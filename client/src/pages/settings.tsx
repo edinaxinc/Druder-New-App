@@ -12,7 +12,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, IdCard, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, ChevronDown, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
+import { Users, Car, IdCard, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -73,6 +73,8 @@ export default function SettingsPage() {
 
   const [clientSearchQuery, setClientSearchQuery] = useState("");
   const [isUploadingProfilePhoto, setIsUploadingProfilePhoto] = useState(false);
+  const [photoActionSheetOpen, setPhotoActionSheetOpen] = useState(false);
+  const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
 
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
@@ -179,6 +181,23 @@ export default function SettingsPage() {
     } catch {
       toast({ title: "Failed to upload photo", variant: "destructive" });
       setIsUploadingProfilePhoto(false);
+    }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    setIsRemovingPhoto(true);
+    try {
+      await apiRequest("PUT", "/api/profile", {
+        ...profile,
+        profilePhotoUrl: null,
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
+      toast({ title: "Profile photo removed", variant: "success" });
+      setPhotoActionSheetOpen(false);
+    } catch {
+      toast({ title: "Failed to remove photo", variant: "destructive" });
+    } finally {
+      setIsRemovingPhoto(false);
     }
   };
 
@@ -498,7 +517,7 @@ export default function SettingsPage() {
         <Card className="rounded-[20px] p-5">
           <div className="flex items-center gap-5">
             <button
-              onClick={() => profilePhotoInputRef.current?.click()}
+              onClick={() => profile?.profilePhotoUrl ? setPhotoActionSheetOpen(true) : profilePhotoInputRef.current?.click()}
               className="relative shrink-0"
               disabled={isUploadingProfilePhoto}
               data-testid="button-change-profile-photo"
@@ -616,10 +635,10 @@ export default function SettingsPage() {
           >
             <Palette className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
             <span className="flex-1 text-left text-[15px] font-medium">Appearance</span>
-            <ChevronDown className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${appearanceExpanded ? "rotate-180" : ""}`} />
+            <ChevronRight className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${appearanceExpanded ? "rotate-90" : ""}`} />
           </button>
           {appearanceExpanded && (
-            <div className="grid grid-cols-3 gap-3 mt-3 ml-10">
+            <div className="grid grid-cols-3 gap-3 mt-3">
               <button
                 type="button"
                 className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
@@ -1488,6 +1507,24 @@ export default function SettingsPage() {
         open={createDriverSheetOpen}
         onOpenChange={setCreateDriverSheetOpen}
         editingDriver={editingDriver}
+      />
+
+      <ConfirmSheet
+        open={photoActionSheetOpen}
+        onOpenChange={setPhotoActionSheetOpen}
+        title="Profile Photo"
+        description="Change or remove your profile photo"
+        confirmLabel="Remove Photo"
+        cancelLabel="Change Photo"
+        onConfirm={handleRemoveProfilePhoto}
+        onCancel={() => {
+          setPhotoActionSheetOpen(false);
+          setTimeout(() => profilePhotoInputRef.current?.click(), 300);
+        }}
+        variant="destructive"
+        loading={isRemovingPhoto}
+        data-testid-confirm="button-remove-photo"
+        data-testid-cancel="button-change-photo"
       />
     </div>
   );
