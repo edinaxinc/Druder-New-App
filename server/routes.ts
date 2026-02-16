@@ -1319,8 +1319,27 @@ export async function registerRoutes(
       const formatDate = (date: Date) =>
         date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 
-      const logoHtml = branding?.companyLogoUrl
-        ? `<img src="${escapeHtml(branding.companyLogoUrl)}" alt="${companyName}" style="max-height: 48px; margin-bottom: 12px;" />`
+      let companyLogoSrc = "";
+      if (branding?.companyLogoUrl) {
+        const logoUrl = branding.companyLogoUrl;
+        if (logoUrl.startsWith("data:") || logoUrl.startsWith("http://") || logoUrl.startsWith("https://")) {
+          companyLogoSrc = logoUrl;
+        } else if (logoUrl.startsWith("/")) {
+          try {
+            const localPath = path.resolve("." + logoUrl);
+            if (fs.existsSync(localPath)) {
+              const ext = path.extname(localPath).toLowerCase().replace(".", "");
+              const mimeMap: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", svg: "image/svg+xml", webp: "image/webp" };
+              const mime = mimeMap[ext] || "image/png";
+              companyLogoSrc = `data:${mime};base64,${fs.readFileSync(localPath).toString("base64")}`;
+            }
+          } catch (e) {
+            console.warn("Could not convert company logo to data URI:", e);
+          }
+        }
+      }
+      const logoHtml = companyLogoSrc
+        ? `<img src="${escapeHtml(companyLogoSrc)}" alt="${companyName}" style="max-height: 48px; margin-bottom: 12px;" />`
         : "";
 
       const messageText = (message && typeof message === "string" && message.trim())
@@ -1331,35 +1350,74 @@ export async function registerRoutes(
         ? escapeHtml(paymentInfo.trim())
         : (branding?.paymentDetails ? escapeHtml(branding.paymentDetails) : "");
 
+      let druderLogoDataUri = "";
+      try {
+        const logoPath = path.resolve("attached_assets/druder-logo-white.png");
+        if (fs.existsSync(logoPath)) {
+          druderLogoDataUri = `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`;
+        }
+      } catch (e) {
+        console.warn("Could not read druder logo for email:", e);
+      }
+
       const htmlContent = `
 <!DOCTYPE html>
-<html>
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
-<body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <style>
+    :root { color-scheme: light dark; supported-color-schemes: light dark; }
+    @media (prefers-color-scheme: dark) {
+      .email-body { background-color: #1a1a2e !important; }
+      .email-card { background-color: #1e1e33 !important; border-color: #2d2d4a !important; }
+      .header-section { border-bottom-color: #2d2d4a !important; }
+      .invoice-row { background-color: #252545 !important; border-bottom-color: #2d2d4a !important; }
+      .text-dark { color: #f0f0f5 !important; }
+      .text-secondary { color: #a0a0b8 !important; }
+      .text-tertiary { color: #7a7a95 !important; }
+      .pdf-callout { background-color: #3d2e0a !important; border-left-color: #ffb900 !important; }
+      .total-card { background: #1a2744 !important; border-color: #2a4a7a !important; }
+      .total-amount { color: #f0f0f5 !important; }
+      .pay-btn { background-color: #155dfc !important; }
+      .payment-badge { background-color: #252545 !important; border-color: #3d3d5a !important; color: #d0d0e0 !important; }
+      .payment-info-box { background-color: #252545 !important; border-color: #3d3d5a !important; }
+      .payment-info-title { color: #f0f0f5 !important; }
+      .payment-info-text { color: #c0c0d5 !important; }
+      .payment-divider { border-top-color: #2a4a7a !important; }
+      .bill-to-divider { border-top-color: #2d2d4a !important; }
+      .contact-link { color: #5b8dfc !important; }
+      .footer-section { background: #0d0d1a !important; }
+    }
+  </style>
+</head>
+<body class="email-body" style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
   <div style="max-width: 600px; margin: 0 auto; padding: 32px 16px;">
-    <div style="background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);">
+    <div class="email-card" style="background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);">
       <!-- Header with logo -->
-      <div style="padding: 24px 24px 24px; text-align: center; border-bottom: 1px solid #e5e7eb;">
+      <div class="header-section" style="padding: 24px 24px 24px; text-align: center; border-bottom: 1px solid #e5e7eb;">
         ${logoHtml}
-        <p style="font-size: 18px; font-weight: 700; color: #101828; margin: 0;">${companyName}</p>
-        ${branding?.companyAddress ? `<p style="font-size: 12px; color: #6a7282; margin: 8px 0 0; white-space: pre-line;">${escapeHtml(branding.companyAddress)}</p>` : ""}
+        <p class="text-dark" style="font-size: 18px; font-weight: 700; color: #101828; margin: 0;">${companyName}</p>
+        ${branding?.companyAddress ? `<p class="text-secondary" style="font-size: 12px; color: #6a7282; margin: 8px 0 0; white-space: pre-line;">${escapeHtml(branding.companyAddress)}</p>` : ""}
       </div>
 
       <!-- Invoice details row -->
-      <div style="background: #f9fafb; padding: 16px 24px; border-bottom: 1px solid #e5e7eb;">
+      <div class="invoice-row" style="background: #f9fafb; padding: 16px 24px; border-bottom: 1px solid #e5e7eb;">
         <table style="width: 100%; border-collapse: collapse;">
           <tr>
             <td style="text-align: left;">
-              <p style="font-size: 14px; color: #6a7282; margin: 0;">Invoice #</p>
-              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${invoice.invoiceNumber}</p>
+              <p class="text-secondary" style="font-size: 14px; color: #6a7282; margin: 0;">Invoice #</p>
+              <p class="text-dark" style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${invoice.invoiceNumber}</p>
             </td>
             <td style="text-align: center;">
-              <p style="font-size: 14px; color: #6a7282; margin: 0;">Date</p>
-              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(new Date(invoice.createdAt))}</p>
+              <p class="text-secondary" style="font-size: 14px; color: #6a7282; margin: 0;">Date</p>
+              <p class="text-dark" style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(new Date(invoice.createdAt))}</p>
             </td>
             <td style="text-align: right;">
-              <p style="font-size: 14px; color: #6a7282; margin: 0;">Due Date</p>
-              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(dueDate)}</p>
+              <p class="text-secondary" style="font-size: 14px; color: #6a7282; margin: 0;">Due Date</p>
+              <p class="text-dark" style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(dueDate)}</p>
             </td>
           </tr>
         </table>
@@ -1367,57 +1425,59 @@ export async function registerRoutes(
 
       <!-- Message -->
       <div style="padding: 24px 24px 8px;">
-        <p style="font-size: 16px; line-height: 26px; color: #364153; margin: 0;">${messageText}</p>
+        <p class="text-dark" style="font-size: 16px; line-height: 26px; color: #364153; margin: 0;">${messageText}</p>
       </div>
 
       <!-- PDF callout -->
-      <div style="margin: 16px 24px; background: #fffbeb; border-left: 4px solid #ffb900; border-radius: 4px; padding: 16px 20px;">
-        <p style="font-size: 16px; font-weight: 600; color: #101828; margin: 0;">Please see attached PDF for detailed invoice</p>
+      <div class="pdf-callout" style="margin: 16px 24px; background: #fffbeb; border-left: 4px solid #ffb900; border-radius: 4px; padding: 16px 20px;">
+        <p class="text-dark" style="font-size: 16px; font-weight: 600; color: #101828; margin: 0;">Please see attached PDF for detailed invoice</p>
       </div>
 
       <!-- Total Due card -->
-      <div style="margin: 16px 24px; background: linear-gradient(120deg, #eff6ff 0%, #eef2ff 100%); border: 2px solid #bedbff; border-radius: 10px; padding: 24px;">
-        <p style="font-size: 14px; color: #4a5565; text-align: center; margin: 0;">Total Due</p>
-        <p style="font-size: 36px; font-weight: 700; color: #101828; text-align: center; margin: 4px 0 0;">${formatCurrency(balanceDue)}</p>
-        <div style="margin-top: 16px; background: #155dfc; border-radius: 10px; padding: 16px; text-align: center;">
+      <div class="total-card" style="margin: 16px 24px; background: linear-gradient(120deg, #eff6ff 0%, #eef2ff 100%); border: 2px solid #bedbff; border-radius: 10px; padding: 24px;">
+        <p class="text-secondary" style="font-size: 14px; color: #4a5565; text-align: center; margin: 0;">Total Due</p>
+        <p class="total-amount" style="font-size: 36px; font-weight: 700; color: #101828; text-align: center; margin: 4px 0 0;">${formatCurrency(balanceDue)}</p>
+        <div class="pay-btn" style="margin-top: 16px; background: #155dfc; border-radius: 10px; padding: 16px; text-align: center;">
           <p style="font-size: 16px; font-weight: 600; color: white; margin: 0;">Pay Now</p>
         </div>
-        <p style="font-size: 12px; color: #6a7282; text-align: center; margin: 16px 0 8px;">We accept</p>
+        <p class="text-secondary" style="font-size: 12px; color: #6a7282; text-align: center; margin: 16px 0 8px;">We accept</p>
         <div style="text-align: center;">
-          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Apple Pay</span>
-          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Mastercard</span>
-          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Visa</span>
-          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Venmo</span>
-          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Discover</span>
+          <span class="payment-badge" style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Apple Pay</span>
+          <span class="payment-badge" style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Mastercard</span>
+          <span class="payment-badge" style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Visa</span>
+          <span class="payment-badge" style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Venmo</span>
+          <span class="payment-badge" style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Discover</span>
         </div>
         ${paymentInfoText ? `
-        <div style="margin-top: 24px; padding-top: 24px; border-top: 2px solid #8ec5ff;">
-          <div style="background: white; border: 2px solid #d1d5dc; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 20px;">
-            <p style="font-size: 18px; font-weight: 700; color: #101828; text-align: center; margin: 0 0 16px;">Payment Information</p>
-            <p style="font-size: 14px; color: #364153; text-align: center; margin: 0; white-space: pre-line;">${paymentInfoText}</p>
+        <div class="payment-divider" style="margin-top: 24px; padding-top: 24px; border-top: 2px solid #8ec5ff;">
+          <div class="payment-info-box" style="background: white; border: 2px solid #d1d5dc; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 20px;">
+            <p class="payment-info-title" style="font-size: 18px; font-weight: 700; color: #101828; text-align: center; margin: 0 0 16px;">Payment Information</p>
+            <p class="payment-info-text" style="font-size: 14px; color: #364153; text-align: center; margin: 0; white-space: pre-line;">${paymentInfoText}</p>
           </div>
         </div>` : ""}
       </div>
 
       <!-- Bill To + Payment Terms -->
       <div style="padding: 0 24px 16px;">
-        <p style="font-size: 12px; font-weight: 600; color: #364153; margin: 0;">Bill To:</p>
-        <p style="font-size: 12px; color: #6a7282; margin: 2px 0;">${escapeHtml(invoice.clientName)}</p>
+        <p class="text-dark" style="font-size: 12px; font-weight: 600; color: #364153; margin: 0;">Bill To:</p>
+        <p class="text-secondary" style="font-size: 12px; color: #6a7282; margin: 2px 0;">${escapeHtml(invoice.clientName)}</p>
 
         ${branding?.invoiceNote ? `
-        <p style="font-size: 12px; font-weight: 600; color: #364153; margin: 12px 0 0;">Payment Terms:</p>
-        <p style="font-size: 12px; color: #6a7282; margin: 4px 0 0; white-space: pre-line;">${escapeHtml(branding.invoiceNote)}</p>` : ""}
+        <p class="text-dark" style="font-size: 12px; font-weight: 600; color: #364153; margin: 12px 0 0;">Payment Terms:</p>
+        <p class="text-secondary" style="font-size: 12px; color: #6a7282; margin: 4px 0 0; white-space: pre-line;">${escapeHtml(branding.invoiceNote)}</p>` : ""}
 
-        <div style="border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px; text-align: center;">
-          ${branding?.contactEmail ? `<p style="font-size: 12px; color: #6a7282; margin: 2px 0;">Questions? Contact us at <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color: #155dfc; text-decoration: none;">${escapeHtml(branding.contactEmail)}</a>${branding?.phoneNumber ? ` or call ${escapeHtml(branding.phoneNumber)}` : ""}</p>` : ""}
-          <p style="font-size: 12px; color: #99a1af; margin: 8px 0 0;">&copy; ${new Date().getFullYear()} ${companyName}. All rights reserved.</p>
+        <div class="bill-to-divider" style="border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px; text-align: center;">
+          ${branding?.contactEmail ? `<p class="text-secondary" style="font-size: 12px; color: #6a7282; margin: 2px 0;">Questions? Contact us at <a class="contact-link" href="mailto:${escapeHtml(branding.contactEmail)}" style="color: #155dfc; text-decoration: none;">${escapeHtml(branding.contactEmail)}</a>${branding?.phoneNumber ? ` or call ${escapeHtml(branding.phoneNumber)}` : ""}</p>` : ""}
+          <p class="text-tertiary" style="font-size: 12px; color: #99a1af; margin: 8px 0 0;">&copy; ${new Date().getFullYear()} ${companyName}. All rights reserved.</p>
         </div>
       </div>
 
       <!-- Footer -->
-      <div style="background: linear-gradient(to right, #1e2939, #101828); padding: 24px; text-align: center;">
+      <div class="footer-section" style="background: linear-gradient(to right, #1e2939, #101828); padding: 24px; text-align: center;">
         <p style="font-size: 12px; color: #99a1af; margin: 0;">Invoice sent via</p>
-        <p style="font-size: 20px; font-weight: 700; color: white; margin: 8px 0 0; opacity: 0.9;">druder</p>
+        ${druderLogoDataUri
+          ? `<img src="${druderLogoDataUri}" alt="druder" style="height: 32px; margin-top: 8px; opacity: 0.9;" />`
+          : `<p style="font-size: 20px; font-weight: 700; color: white; margin: 8px 0 0; opacity: 0.9;">druder</p>`}
       </div>
     </div>
   </div>
