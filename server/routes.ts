@@ -1430,7 +1430,7 @@ export async function registerRoutes(
           html: htmlContent,
         };
 
-        if (ccEmail && typeof ccEmail === "string" && ccEmail.includes("@")) {
+        if (ccEmail && typeof ccEmail === "string" && ccEmail.includes("@") && ccEmail.trim().toLowerCase() !== toEmail.trim().toLowerCase()) {
           msg.cc = ccEmail.trim();
         }
 
@@ -1441,12 +1441,11 @@ export async function registerRoutes(
         emailError = sendError?.response?.body?.errors?.[0]?.message || sendError?.message || "Email delivery failed";
       }
 
-      const updated = await storage.updateInvoiceStatus(req.params.id, "sent", userId);
-
       if (emailSent) {
+        const updated = await storage.updateInvoiceStatus(req.params.id, "sent", userId);
         res.json({ success: true, invoice: updated });
       } else {
-        res.json({ success: true, invoice: updated, warning: `Invoice marked as sent but email delivery failed: ${emailError}` });
+        res.json({ success: false, warning: emailError });
       }
     } catch (error: any) {
       console.error("Failed to send invoice:", error);

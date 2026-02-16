@@ -233,8 +233,9 @@ export default function HistoryPage() {
       if (selectedInvoiceId) {
         queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
       }
-      if (data?.warning) {
-        toast({ title: "Invoice marked as sent", description: "Email delivery may have failed. Please verify.", variant: "default" });
+      if (data?.warning || data?.success === false) {
+        const errorMsg = data.warning || "Email delivery failed";
+        toast({ title: "Email delivery failed", description: errorMsg, variant: "destructive" });
       } else {
         toast({ title: "Invoice sent successfully", variant: "success" });
       }
