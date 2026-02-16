@@ -1290,7 +1290,7 @@ export async function registerRoutes(
   app.post("/api/invoices/:id/send", async (req, res) => {
     try {
       const userId = getUserId(req);
-      const { toEmail, ccEmail } = req.body;
+      const { toEmail, ccEmail, subject, message, paymentInfo } = req.body;
 
       if (!toEmail || typeof toEmail !== "string" || !toEmail.includes("@")) {
         return res.status(400).json({ error: "Valid email address is required" });
@@ -1319,37 +1319,17 @@ export async function registerRoutes(
       const formatDate = (date: Date) =>
         date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
 
-      const itemRows = items.map((item) => `
-        <tr>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #374151;">${escapeHtml(item.description)}</td>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #374151; text-align: center;">
-            ${item.completedAt ? new Date(item.completedAt).toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "2-digit" }) : "—"}
-          </td>
-          <td style="padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 14px; color: #111827; font-weight: 600; text-align: right;">${formatCurrency(item.amount)}</td>
-        </tr>
-      `).join("");
-
       const logoHtml = branding?.companyLogoUrl
         ? `<img src="${escapeHtml(branding.companyLogoUrl)}" alt="${companyName}" style="max-height: 48px; margin-bottom: 12px;" />`
         : "";
 
-      const paymentHtml = branding?.paymentDetails
-        ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb;">
-            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0 0 4px;">Payment Information</p>
-            <p style="font-size: 13px; color: #4b5563; margin: 0; white-space: pre-line;">${escapeHtml(branding.paymentDetails)}</p>
-          </div>`
-        : "";
+      const messageText = (message && typeof message === "string" && message.trim())
+        ? escapeHtml(message.trim())
+        : `Hi <strong>${escapeHtml(invoice.clientName.split(" ")[0])}</strong>, we appreciate your business. Below is your invoice. Please submit payment at your earliest convenience.`;
 
-      const noteHtml = branding?.invoiceNote
-        ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb;">
-            <p style="font-size: 13px; color: #6b7280; font-style: italic; margin: 0;">${escapeHtml(branding.invoiceNote)}</p>
-          </div>`
-        : "";
-
-      const contactHtml = [
-        branding?.contactEmail ? `<p style="font-size: 12px; color: #9ca3af; margin: 2px 0;">${escapeHtml(branding.contactEmail)}</p>` : "",
-        branding?.phoneNumber ? `<p style="font-size: 12px; color: #9ca3af; margin: 2px 0;">${escapeHtml(branding.phoneNumber)}</p>` : "",
-      ].filter(Boolean).join("");
+      const paymentInfoText = (paymentInfo && typeof paymentInfo === "string" && paymentInfo.trim())
+        ? escapeHtml(paymentInfo.trim())
+        : (branding?.paymentDetails ? escapeHtml(branding.paymentDetails) : "");
 
       const htmlContent = `
 <!DOCTYPE html>
@@ -1357,62 +1337,89 @@ export async function registerRoutes(
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
   <div style="max-width: 600px; margin: 0 auto; padding: 32px 16px;">
-    <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-      <div style="background-color: ${primaryColor}; padding: 32px 24px; text-align: center;">
+    <div style="background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1);">
+      <!-- Header with logo -->
+      <div style="padding: 24px 24px 24px; text-align: center; border-bottom: 1px solid #e5e7eb;">
         ${logoHtml}
-        <p style="font-size: 18px; font-weight: 700; color: white; margin: 0;">${companyName}</p>
-        ${branding?.companyAddress ? `<p style="font-size: 12px; color: rgba(255,255,255,0.8); margin: 8px 0 0; white-space: pre-line;">${escapeHtml(branding.companyAddress)}</p>` : ""}
+        <p style="font-size: 18px; font-weight: 700; color: #101828; margin: 0;">${companyName}</p>
+        ${branding?.companyAddress ? `<p style="font-size: 12px; color: #6a7282; margin: 8px 0 0; white-space: pre-line;">${escapeHtml(branding.companyAddress)}</p>` : ""}
       </div>
-      <div style="padding: 32px 24px;">
-        <p style="font-size: 15px; color: #6b7280; margin: 0 0 8px;">Hi ${escapeHtml(invoice.clientName)},</p>
-        <p style="font-size: 15px; color: #6b7280; margin: 0 0 24px;">Please find your invoice details below.</p>
-        <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
-          <div>
-            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0;">Invoice</p>
-            <p style="font-size: 14px; font-weight: 700; color: #111827; margin: 4px 0 0;">${invoice.invoiceNumber}</p>
-          </div>
-          <div style="text-align: right;">
-            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 0;">Date</p>
-            <p style="font-size: 14px; color: #111827; margin: 4px 0 0;">${formatDate(new Date(invoice.createdAt))}</p>
-            <p style="font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; margin: 12px 0 0;">Due Date</p>
-            <p style="font-size: 14px; color: #111827; margin: 4px 0 0;">${formatDate(dueDate)}</p>
-          </div>
-        </div>
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
-          <thead>
-            <tr style="border-bottom: 2px solid #e5e7eb;">
-              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: left;">Description</th>
-              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: center;">Date</th>
-              <th style="padding: 8px 16px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9ca3af; font-weight: 500; text-align: right;">Amount</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemRows}
-          </tbody>
+
+      <!-- Invoice details row -->
+      <div style="background: #f9fafb; padding: 16px 24px; border-bottom: 1px solid #e5e7eb;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="text-align: left;">
+              <p style="font-size: 14px; color: #6a7282; margin: 0;">Invoice #</p>
+              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${invoice.invoiceNumber}</p>
+            </td>
+            <td style="text-align: center;">
+              <p style="font-size: 14px; color: #6a7282; margin: 0;">Date</p>
+              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(new Date(invoice.createdAt))}</p>
+            </td>
+            <td style="text-align: right;">
+              <p style="font-size: 14px; color: #6a7282; margin: 0;">Due Date</p>
+              <p style="font-size: 14px; font-weight: 600; color: #101828; margin: 4px 0 0;">${formatDate(dueDate)}</p>
+            </td>
+          </tr>
         </table>
-        <div style="padding-top: 12px; border-top: 2px solid #e5e7eb;">
-          <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
-            <span style="font-size: 14px; color: #6b7280;">Subtotal</span>
-            <span style="font-size: 14px; color: #111827;">${formatCurrency(items.reduce((sum, i) => sum + i.amount, 0))}</span>
+      </div>
+
+      <!-- Message -->
+      <div style="padding: 24px 24px 8px;">
+        <p style="font-size: 16px; line-height: 26px; color: #364153; margin: 0;">${messageText}</p>
+      </div>
+
+      <!-- PDF callout -->
+      <div style="margin: 16px 24px; background: #fffbeb; border-left: 4px solid #ffb900; border-radius: 4px; padding: 16px 20px;">
+        <p style="font-size: 16px; font-weight: 600; color: #101828; margin: 0;">Please see attached PDF for detailed invoice</p>
+      </div>
+
+      <!-- Total Due card -->
+      <div style="margin: 16px 24px; background: linear-gradient(120deg, #eff6ff 0%, #eef2ff 100%); border: 2px solid #bedbff; border-radius: 10px; padding: 24px;">
+        <p style="font-size: 14px; color: #4a5565; text-align: center; margin: 0;">Total Due</p>
+        <p style="font-size: 36px; font-weight: 700; color: #101828; text-align: center; margin: 4px 0 0;">${formatCurrency(balanceDue)}</p>
+        <div style="margin-top: 16px; background: #155dfc; border-radius: 10px; padding: 16px; text-align: center;">
+          <p style="font-size: 16px; font-weight: 600; color: white; margin: 0;">Pay Now</p>
+        </div>
+        <p style="font-size: 12px; color: #6a7282; text-align: center; margin: 16px 0 8px;">We accept</p>
+        <div style="text-align: center;">
+          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Apple Pay</span>
+          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Mastercard</span>
+          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Visa</span>
+          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Venmo</span>
+          <span style="display: inline-block; background: white; border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px 12px; margin: 2px; font-size: 12px; font-weight: 500; color: #374151;">Discover</span>
+        </div>
+        ${paymentInfoText ? `
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 2px solid #8ec5ff;">
+          <div style="background: white; border: 2px solid #d1d5dc; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); padding: 20px;">
+            <p style="font-size: 18px; font-weight: 700; color: #101828; text-align: center; margin: 0 0 16px;">Payment Information</p>
+            <p style="font-size: 14px; color: #364153; text-align: center; margin: 0; white-space: pre-line;">${paymentInfoText}</p>
           </div>
-          <div style="display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #e5e7eb;">
-            <span style="font-size: 16px; font-weight: 700; color: #111827;">Total Due</span>
-            <span style="font-size: 16px; font-weight: 700; color: ${primaryColor};">${formatCurrency(balanceDue)}</span>
-          </div>
-          ${invoice.amountPaid > 0 ? `
-          <div style="display: flex; justify-content: space-between; margin-top: 4px;">
-            <span style="font-size: 13px; color: #6b7280;">Amount Paid</span>
-            <span style="font-size: 13px; color: #16a34a;">-${formatCurrency(invoice.amountPaid)}</span>
-          </div>` : ""}
+        </div>` : ""}
+      </div>
+
+      <!-- Bill To + Payment Terms -->
+      <div style="padding: 0 24px 16px;">
+        <p style="font-size: 12px; font-weight: 600; color: #364153; margin: 0;">Bill To:</p>
+        <p style="font-size: 12px; color: #6a7282; margin: 2px 0;">${escapeHtml(invoice.clientName)}</p>
+
+        ${branding?.invoiceNote ? `
+        <p style="font-size: 12px; font-weight: 600; color: #364153; margin: 12px 0 0;">Payment Terms:</p>
+        <p style="font-size: 12px; color: #6a7282; margin: 4px 0 0; white-space: pre-line;">${escapeHtml(branding.invoiceNote)}</p>` : ""}
+
+        <div style="border-top: 1px solid #e5e7eb; margin-top: 12px; padding-top: 12px; text-align: center;">
+          ${branding?.contactEmail ? `<p style="font-size: 12px; color: #6a7282; margin: 2px 0;">Questions? Contact us at <a href="mailto:${escapeHtml(branding.contactEmail)}" style="color: #155dfc; text-decoration: none;">${escapeHtml(branding.contactEmail)}</a>${branding?.phoneNumber ? ` or call ${escapeHtml(branding.phoneNumber)}` : ""}</p>` : ""}
+          <p style="font-size: 12px; color: #99a1af; margin: 8px 0 0;">&copy; ${new Date().getFullYear()} ${companyName}. All rights reserved.</p>
         </div>
       </div>
-      ${paymentHtml}
-      ${noteHtml}
-      ${contactHtml ? `<div style="padding: 16px 24px; border-top: 1px solid #e5e7eb; text-align: center;">${contactHtml}</div>` : ""}
+
+      <!-- Footer -->
+      <div style="background: linear-gradient(to right, #1e2939, #101828); padding: 24px; text-align: center;">
+        <p style="font-size: 12px; color: #99a1af; margin: 0;">Invoice sent via</p>
+        <p style="font-size: 20px; font-weight: 700; color: white; margin: 8px 0 0; opacity: 0.9;">druder</p>
+      </div>
     </div>
-    <p style="font-size: 11px; color: #9ca3af; text-align: center; margin-top: 16px;">
-      Sent via ${companyName}
-    </p>
   </div>
 </body>
 </html>`;
@@ -1426,7 +1433,7 @@ export async function registerRoutes(
         const msg: any = {
           to: toEmail.trim(),
           from: fromEmail,
-          subject: `Invoice ${invoice.invoiceNumber} from ${branding?.companyName || "Route Planner"}`,
+          subject: (subject && typeof subject === "string" && subject.trim()) ? subject.trim() : `Invoice ${invoice.invoiceNumber} from ${branding?.companyName || "Route Planner"}`,
           html: htmlContent,
         };
 
