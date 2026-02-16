@@ -395,7 +395,7 @@ export class DatabaseStorage implements IStorage {
         toAddress: insertRoute.toAddress,
         completedAt: completedAt,
         isRecurring: false,
-        price: insertRoute.price || null,
+        price: insertRoute.price ?? null,
         duration: null,
         ownerId: ownerId || null,
       });
@@ -424,7 +424,7 @@ export class DatabaseStorage implements IStorage {
         isCompleted: true,
         isDisabled: false,
         weekNumber: getWeekNumber(),
-        price: insertRoute.price || null,
+        price: insertRoute.price ?? null,
         timerStarted: null,
         timerEnded: null,
         timerState: "idle",
@@ -468,7 +468,7 @@ export class DatabaseStorage implements IStorage {
         isCompleted: false,
         isDisabled: false,
         weekNumber: getWeekNumber(),
-        price: insertRoute.price || null,
+        price: insertRoute.price ?? null,
         shareClientInfo: insertRoute.shareClientInfo || false,
         sharedClientName: insertRoute.sharedClientName || null,
         sharedClientPhone: insertRoute.sharedClientPhone || null,
@@ -537,7 +537,7 @@ export class DatabaseStorage implements IStorage {
         note: insertRoute.note || "",
         isOneTime: insertRoute.isOneTime || false,
         isRoundTrip: insertRoute.isRoundTrip || false,
-        price: insertRoute.price || null,
+        price: insertRoute.price ?? null,
         shareClientInfo: insertRoute.shareClientInfo || false,
         sharedClientName: insertRoute.sharedClientName !== undefined ? insertRoute.sharedClientName || null : existingRoute.sharedClientName,
         sharedClientPhone: insertRoute.sharedClientPhone !== undefined ? insertRoute.sharedClientPhone || null : existingRoute.sharedClientPhone,
@@ -881,8 +881,8 @@ export class DatabaseStorage implements IStorage {
       finalDrivingSeconds += Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
     }
     
-    // If currently waiting, accumulate remaining waiting time
-    if (route.timerState === "waiting" && route.waitingStartTime) {
+    // If currently waiting (first leg or return leg), accumulate remaining waiting time
+    if ((route.timerState === "waiting" || route.timerState === "waiting_return") && route.waitingStartTime) {
       const waitingStartDate = new Date(route.waitingStartTime);
       finalWaitingSeconds += Math.floor((now.getTime() - waitingStartDate.getTime()) / 1000);
     }
@@ -1042,8 +1042,8 @@ export class DatabaseStorage implements IStorage {
         completedAt: completedAtDate,
         isRecurring: insertRide.isRecurring || false,
         isRoundTrip: insertRide.isRoundTrip || false,
-        price: insertRide.price || null,
-        duration: insertRide.duration || null,
+        price: insertRide.price ?? null,
+        duration: insertRide.duration ?? null,
         drivingSeconds: insertRide.drivingSeconds || 0,
         waitingSeconds: insertRide.waitingSeconds || 0,
         stopsCount: insertRide.stopsCount || 0,
@@ -1080,8 +1080,8 @@ export class DatabaseStorage implements IStorage {
         completedAt: completedAtDate,
         isRecurring: insertRide.isRecurring || false,
         isRoundTrip: insertRide.isRoundTrip || false,
-        price: insertRide.price || null,
-        duration: insertRide.duration || null,
+        price: insertRide.price ?? null,
+        duration: insertRide.duration ?? null,
         drivingSeconds: insertRide.drivingSeconds || 0,
         waitingSeconds: insertRide.waitingSeconds || 0,
         stopsCount: insertRide.stopsCount || 0,
