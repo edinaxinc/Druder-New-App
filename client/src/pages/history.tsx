@@ -223,8 +223,8 @@ export default function HistoryPage() {
   });
 
   const sendInvoiceMutation = useMutation({
-    mutationFn: async ({ id, toEmail, ccEmail }: { id: string; toEmail: string; ccEmail?: string }) => {
-      const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail });
+    mutationFn: async ({ id, toEmail, ccEmail, subject, message, paymentInfo }: { id: string; toEmail: string; ccEmail?: string; subject?: string; message?: string; paymentInfo?: string }) => {
+      const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail, subject, message, paymentInfo });
       return res.json();
     },
     onSuccess: (data: any) => {
@@ -1346,9 +1346,9 @@ export default function HistoryPage() {
                 updateInvoiceStatusMutation.mutate({ id: selectedInvoiceData.id, status });
               }
             }}
-            onSendInvoice={(toEmail, ccEmail) => {
+            onSendInvoice={(toEmail, ccEmail, subject, message, paymentInfo) => {
               if (selectedInvoiceData) {
-                sendInvoiceMutation.mutate({ id: selectedInvoiceData.id, toEmail, ccEmail });
+                sendInvoiceMutation.mutate({ id: selectedInvoiceData.id, toEmail, ccEmail, subject, message, paymentInfo });
               }
             }}
             isSendingInvoice={sendInvoiceMutation.isPending}

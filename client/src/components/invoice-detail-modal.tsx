@@ -16,6 +16,7 @@ import type {
   Invoice, InvoiceItem, InvoiceBranding, Client,
   RideHistory, InvoiceStatus
 } from "@shared/schema";
+import druderLogoUrl from "@assets/druder-logo-white.png";
 
 function extractCity(address: string): string {
   const parts = address.split(",").map((p) => p.trim());
@@ -39,7 +40,7 @@ interface InvoiceDetailModalProps {
   rideHistory: RideHistory[];
   onRecordPayment: (amount: number) => void;
   onUpdateStatus: (status: InvoiceStatus) => void;
-  onSendInvoice?: (toEmail: string, ccEmail?: string) => void;
+  onSendInvoice?: (toEmail: string, ccEmail?: string, subject?: string, message?: string, paymentInfo?: string) => void;
   onDeleteInvoice: () => void;
   onRegenerateInvoice: () => void;
   onRemoveItem: (itemId: string) => void;
@@ -80,6 +81,9 @@ export function InvoiceDetailModal({
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [sendToEmail, setSendToEmail] = useState("");
   const [sendCcEmail, setSendCcEmail] = useState("");
+  const [sendSubject, setSendSubject] = useState("");
+  const [sendMessage, setSendMessage] = useState("");
+  const [sendPaymentInfo, setSendPaymentInfo] = useState("");
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const prevSendingRef = useRef(false);
@@ -102,6 +106,9 @@ export function InvoiceDetailModal({
       setShowMoreMenu(false);
       setSendToEmail(client?.email || "");
       setSendCcEmail("");
+      setSendSubject(`Invoice ${invoice?.invoiceNumber || ""} from ${branding?.companyName || "Druder"}`);
+      setSendMessage(`Hi ${invoice?.clientName?.split(" ")[0] || "there"}, we appreciate your business. Below is your invoice. Please submit payment at your earliest convenience.`);
+      setSendPaymentInfo(branding?.paymentDetails || "");
       setMounted(true);
       requestAnimationFrame(() => {
         requestAnimationFrame(() => setVisible(true));
@@ -111,7 +118,7 @@ export function InvoiceDetailModal({
       const timer = setTimeout(() => setMounted(false), 300);
       return () => clearTimeout(timer);
     }
-  }, [open, client?.email]);
+  }, [open, client?.email, invoice?.invoiceNumber, invoice?.clientName, branding?.companyName, branding?.paymentDetails]);
 
   const balanceDue = useMemo(() => {
     if (!invoice) return 0;
@@ -632,85 +639,121 @@ export function InvoiceDetailModal({
               data-testid="input-send-cc-email"
             />
           </div>
+          <div>
+            <p className="text-xs text-muted-foreground mb-1">Subject</p>
+            <ActionInput
+              value={sendSubject}
+              onChange={(e) => setSendSubject(e.target.value)}
+              placeholder="Email subject"
+              data-testid="input-send-subject"
+            />
+          </div>
         </Card>
 
         <Card className="rounded-[14px] overflow-hidden">
-          <div className="p-5 text-center" style={{ backgroundColor: primaryColor }}>
+          <div className="py-6 px-6 text-center border-b border-[#e5e7eb]">
             {branding?.companyLogoUrl && (
-              <img src={branding.companyLogoUrl} alt="Logo" className="h-10 mx-auto mb-2 object-contain" />
+              <img src={branding.companyLogoUrl} alt="Logo" className="h-16 mx-auto mb-3 object-contain" />
             )}
-            <p className="text-base font-bold text-white">
+            <p className="text-lg font-bold text-[#101828]">
               {branding?.companyName || "Your Company"}
             </p>
+            {branding?.companyAddress && (
+              <p className="text-xs text-[#6a7282] mt-1 whitespace-pre-line">{branding.companyAddress}</p>
+            )}
           </div>
 
-          <div className="p-5 space-y-4">
-            <div className="text-center">
-              <p className="text-sm text-muted-foreground">
-                Hi {invoice.clientName},
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
-                Please find your invoice details below.
-              </p>
-            </div>
-
-            <div className="bg-muted/30 rounded-[14px] p-4 space-y-3">
-              <div className="flex justify-between items-center gap-2 flex-wrap">
-                <p className="text-xs text-muted-foreground">Invoice #</p>
-                <p className="text-sm font-medium text-foreground">{invoice.invoiceNumber}</p>
+          <div className="bg-[#f9fafb] border-b border-[#e5e7eb] px-6 py-4">
+            <div className="flex justify-between items-start gap-2">
+              <div>
+                <p className="text-sm text-[#6a7282]">Invoice #</p>
+                <p className="text-sm font-semibold text-[#101828]">{invoice.invoiceNumber}</p>
               </div>
-              <div className="flex justify-between items-center gap-2 flex-wrap">
-                <p className="text-xs text-muted-foreground">Date</p>
-                <p className="text-sm text-foreground">{format(new Date(invoice.createdAt), "MMM dd, yyyy")}</p>
+              <div>
+                <p className="text-sm text-[#6a7282]">Date</p>
+                <p className="text-sm font-semibold text-[#101828]">{format(new Date(invoice.createdAt), "MMM dd, yyyy")}</p>
               </div>
-              <div className="flex justify-between items-center gap-2 flex-wrap">
-                <p className="text-xs text-muted-foreground">Due Date</p>
-                <p className="text-sm text-foreground">{format(dueDate, "MMM dd, yyyy")}</p>
-              </div>
-              <div className="border-t border-border pt-3 flex justify-between items-center gap-2 flex-wrap">
-                <p className="text-sm font-bold text-foreground">Amount Due</p>
-                <p className="text-lg font-bold" style={{ color: primaryColor }}>{formatCurrency(balanceDue)}</p>
+              <div>
+                <p className="text-sm text-[#6a7282]">Due Date</p>
+                <p className="text-sm font-semibold text-[#101828]">{format(dueDate, "MMM dd, yyyy")}</p>
               </div>
             </div>
+          </div>
 
-            <div className="border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground font-medium mb-2">Line Items</p>
-              {invoice.items.map((item) => (
-                <div key={item.id} className="flex justify-between py-1.5 text-sm border-b border-border last:border-0">
-                  <span className="text-foreground text-xs flex-1 min-w-0 truncate mr-2">{item.description}</span>
-                  <span className="text-foreground font-medium text-xs shrink-0">{formatCurrency(item.amount)}</span>
+          <div className="px-6 pt-6 pb-2">
+            <textarea
+              value={sendMessage}
+              onChange={(e) => setSendMessage(e.target.value)}
+              className="w-full text-[15px] leading-[26px] text-[#364153] bg-transparent border border-dashed border-[#d1d5dc] rounded-[10px] p-3 resize-none focus:outline-none focus:border-[#155dfc] min-h-[80px]"
+              data-testid="input-send-message"
+            />
+          </div>
+
+          <div className="mx-6 my-4 bg-[#fffbeb] border-l-4 border-[#ffb900] rounded-[4px] p-4 flex items-center gap-3">
+            <div className="w-6 h-6 shrink-0 flex items-center justify-center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M14 2V8H20" stroke="#D97706" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </div>
+            <p className="text-base font-semibold text-[#101828]">Please see attached PDF for detailed invoice</p>
+          </div>
+
+          <div className="mx-6 my-4 rounded-[10px] border-2 border-[#bedbff] p-6" style={{ background: "linear-gradient(120deg, #eff6ff 0%, #eef2ff 100%)" }}>
+            <p className="text-sm text-[#4a5565] text-center">Total Due</p>
+            <p className="text-4xl font-bold text-[#101828] text-center mt-1">{formatCurrency(balanceDue)}</p>
+            <div className="mt-4 bg-[#155dfc] rounded-[10px] py-4 text-center">
+              <p className="text-base font-semibold text-white">Pay Now</p>
+            </div>
+            <p className="text-xs text-[#6a7282] text-center mt-4">We accept</p>
+            <div className="flex justify-center gap-2 mt-2 flex-wrap">
+              {["Apple Pay", "MC", "VISA", "Venmo", "Discover"].map((method) => (
+                <div key={method} className="bg-white border border-[#e5e7eb] rounded px-3 py-2 text-xs font-medium text-[#374151]">
+                  {method}
                 </div>
               ))}
             </div>
 
-            <div className="pt-2 space-y-1">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Total</span>
-                <span className="font-bold text-foreground">{formatCurrency(invoice.totalAmount)}</span>
+            <div className="mt-6 pt-6 border-t border-[#8ec5ff]">
+              <div className="bg-white border-2 border-[#d1d5dc] rounded-[10px] shadow-sm p-5">
+                <p className="text-lg font-bold text-[#101828] text-center mb-4">Payment Information</p>
+                <textarea
+                  value={sendPaymentInfo}
+                  onChange={(e) => setSendPaymentInfo(e.target.value)}
+                  className="w-full text-sm text-[#364153] text-center bg-transparent border border-dashed border-[#d1d5dc] rounded-[10px] p-3 resize-none focus:outline-none focus:border-[#155dfc] min-h-[80px]"
+                  placeholder="Enter payment details (Zelle, check address, etc.)"
+                  data-testid="input-send-payment-info"
+                />
               </div>
             </div>
+          </div>
 
-            {branding?.paymentDetails && (
-              <div className="border-t border-border pt-4">
-                <p className="text-xs text-muted-foreground font-medium mb-1">Payment Information</p>
-                <p className="text-xs text-muted-foreground whitespace-pre-line">{branding.paymentDetails}</p>
-              </div>
-            )}
-
+          <div className="px-6 pb-4 space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-[#364153]">Bill To:</p>
+              <p className="text-xs text-[#6a7282]">{invoice.clientName}</p>
+              {client?.email && <p className="text-xs text-[#6a7282]">{client.email}</p>}
+            </div>
             {branding?.invoiceNote && (
-              <div className="border-t border-border pt-3">
-                <p className="text-xs text-muted-foreground italic">{branding.invoiceNote}</p>
+              <div>
+                <p className="text-xs font-semibold text-[#364153]">Payment Terms:</p>
+                <p className="text-xs text-[#6a7282]">{branding.invoiceNote}</p>
               </div>
             )}
-
-            <div className="text-center pt-2 space-y-0.5">
+            <div className="border-t border-[#e5e7eb] pt-3 text-center space-y-1">
               {branding?.contactEmail && (
-                <p className="text-xs text-muted-foreground">{branding.contactEmail}</p>
+                <p className="text-xs text-[#6a7282]">
+                  Questions? Contact us at <span className="text-[#155dfc]">{branding.contactEmail}</span>
+                  {branding?.phoneNumber && ` or call ${branding.phoneNumber}`}
+                </p>
               )}
-              {branding?.phoneNumber && (
-                <p className="text-xs text-muted-foreground">{branding.phoneNumber}</p>
-              )}
+              <p className="text-xs text-[#99a1af]">&copy; {new Date().getFullYear()} {branding?.companyName || "Your Company"}. All rights reserved.</p>
             </div>
+          </div>
+
+          <div className="px-6 py-6 text-center" style={{ background: "linear-gradient(to right, #1e2939, #101828)" }}>
+            <p className="text-xs text-[#99a1af]">Invoice sent via</p>
+            <img src={druderLogoUrl} alt="druder" className="h-8 mx-auto mt-2 opacity-90" />
           </div>
         </Card>
       </div>
@@ -720,7 +763,7 @@ export function InvoiceDetailModal({
           variant="dark"
           onClick={() => {
             if (onSendInvoice && sendToEmail.trim()) {
-              onSendInvoice(sendToEmail.trim(), sendCcEmail.trim() || undefined);
+              onSendInvoice(sendToEmail.trim(), sendCcEmail.trim() || undefined, sendSubject.trim() || undefined, sendMessage.trim() || undefined, sendPaymentInfo.trim() || undefined);
             } else {
               onUpdateStatus("sent");
               setInvoiceView("detail");
