@@ -12,7 +12,8 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Users, Car, IdCard, DollarSign, Plus, Trash2, Phone, AlertTriangle, MapPin, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Sun, Moon, Monitor, ChevronRight, ChevronLeft, FileText, Upload, X, User, Mail, LogOut, Search, Camera, Settings, Palette } from "lucide-react";
+import { Plus, Trash2, Phone, AlertTriangle, Sun, Moon, Monitor, ChevronRight, ChevronLeft, Upload, X, Mail, Search, Camera } from "lucide-react";
+import { FaUser, FaUsers, FaIdCard, FaDollarSign, FaMapMarkerAlt, FaFileInvoiceDollar, FaPalette, FaSignOutAlt, FaHome, FaSchool, FaChurch, FaUtensils, FaStore, FaBuilding, FaTree, FaHospital } from "react-icons/fa";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -460,15 +461,15 @@ export default function SettingsPage() {
 
   const getAddressIcon = (iconId: string) => {
     switch (iconId) {
-      case "home": return <Home className="h-5 w-5" />;
-      case "school": return <School className="h-5 w-5" />;
-      case "synagogue": return <Church className="h-5 w-5" />;
-      case "restaurant": return <UtensilsCrossed className="h-5 w-5" />;
-      case "store": return <Store className="h-5 w-5" />;
-      case "office": return <Building2 className="h-5 w-5" />;
-      case "park": return <Trees className="h-5 w-5" />;
-      case "hospital": return <Hospital className="h-5 w-5" />;
-      default: return <MapPin className="h-5 w-5" />;
+      case "home": return <FaHome className="h-5 w-5" />;
+      case "school": return <FaSchool className="h-5 w-5" />;
+      case "synagogue": return <FaChurch className="h-5 w-5" />;
+      case "restaurant": return <FaUtensils className="h-5 w-5" />;
+      case "store": return <FaStore className="h-5 w-5" />;
+      case "office": return <FaBuilding className="h-5 w-5" />;
+      case "park": return <FaTree className="h-5 w-5" />;
+      case "hospital": return <FaHospital className="h-5 w-5" />;
+      default: return <FaMapMarkerAlt className="h-5 w-5" />;
     }
   };
 
@@ -607,7 +608,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-profile"
         >
-          <User className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaUser className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Account Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -617,7 +618,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-clients"
         >
-          <Users className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaUsers className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Clients</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -627,7 +628,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-drivers"
         >
-          <IdCard className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaIdCard className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Drivers</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -637,7 +638,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-addresses"
         >
-          <MapPin className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaMapMarkerAlt className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Saved Addresses</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -649,7 +650,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-pricing"
         >
-          <DollarSign className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaDollarSign className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Pricing</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -659,7 +660,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="setting-branding"
         >
-          <FileText className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaFileInvoiceDollar className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Invoice Branding</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -672,7 +673,7 @@ export default function SettingsPage() {
             className="w-full flex items-center gap-4 hover-elevate transition-colors"
             data-testid="setting-appearance"
           >
-            <Palette className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+            <FaPalette className="w-6 h-6 text-foreground shrink-0" />
             <span className="flex-1 text-left text-[15px] font-medium">Appearance</span>
             <ChevronRight className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${appearanceExpanded ? "rotate-90" : ""}`} />
           </button>
@@ -728,7 +729,7 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
           data-testid="button-logout"
         >
-          <LogOut className="w-6 h-6 text-foreground shrink-0" strokeWidth={1.5} />
+          <FaSignOutAlt className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Log out</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
@@ -775,7 +776,7 @@ export default function SettingsPage() {
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {clients.length === 0 ? (
                   <div className="text-center py-12">
-                    <Users className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <FaUsers className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No clients added yet</p>
                     <p className="text-sm text-muted-foreground/70">Tap the button below to get started</p>
                   </div>
@@ -912,7 +913,7 @@ export default function SettingsPage() {
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {drivers.length === 0 ? (
                   <div className="text-center py-12">
-                    <Car className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <FaIdCard className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No drivers added yet</p>
                     <p className="text-sm text-muted-foreground/70">Tap Add to get started</p>
                   </div>
@@ -1029,7 +1030,7 @@ export default function SettingsPage() {
               <div className="flex-1 overflow-y-auto scrollbar-hide space-y-3 pb-8 px-1 -mx-1">
                 {savedAddresses.length === 0 ? (
                   <div className="text-center py-12">
-                    <MapPin className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
+                    <FaMapMarkerAlt className="h-12 w-12 mx-auto text-muted-foreground mb-3" />
                     <p className="text-muted-foreground">No addresses saved yet</p>
                     <p className="text-sm text-muted-foreground/70">Tap the button below to get started</p>
                   </div>
@@ -1174,7 +1175,7 @@ export default function SettingsPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  icon={<DollarSign className="h-4 w-4" />}
+                  icon={<FaDollarSign className="h-4 w-4" />}
                   value={weeklyRate}
                   onChange={(e) => setWeeklyRate(e.target.value)}
                   placeholder="0.00"
@@ -1190,7 +1191,7 @@ export default function SettingsPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  icon={<DollarSign className="h-4 w-4" />}
+                  icon={<FaDollarSign className="h-4 w-4" />}
                   value={hourlyDrivingRate}
                   onChange={(e) => setHourlyDrivingRate(e.target.value)}
                   placeholder="0.00"
@@ -1206,7 +1207,7 @@ export default function SettingsPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  icon={<DollarSign className="h-4 w-4" />}
+                  icon={<FaDollarSign className="h-4 w-4" />}
                   value={hourlyWaitingRate}
                   onChange={(e) => setHourlyWaitingRate(e.target.value)}
                   placeholder="0.00"
@@ -1222,7 +1223,7 @@ export default function SettingsPage() {
                   type="number"
                   step="0.01"
                   min="0"
-                  icon={<DollarSign className="h-4 w-4" />}
+                  icon={<FaDollarSign className="h-4 w-4" />}
                   value={pricePerStop}
                   onChange={(e) => setPricePerStop(e.target.value)}
                   placeholder="0.00"
