@@ -93,26 +93,32 @@ Routes that the current user created. This is the user's own route schedule.
 - Routes can be recurring (by day of week) or one-time (specific date)
 
 ### 3.2 Assigned Tab
-Routes that other users have assigned to the current user as a driver.
+Routes that the current user created and assigned to OTHER drivers. This is an **outbound assignment tracker** — it lets you monitor whether the drivers you sent routes to have accepted or declined.
+
+**Key concept:** You are the route owner here. You are NOT driving these routes — you delegated them. There is no "Start Driving" button in this tab because you're tracking someone else's work.
 
 **Features:**
-- Shows routes grouped by the person who assigned them (the route owner)
-- Drill-in view: tap a route owner to see all their assigned routes
+- Shows routes grouped by driver (the person you assigned them to)
+- Drill-in view: tap a driver to see all the routes you assigned to them
 - Same weekly/calendar view modes as My Routes
-- Drivers can accept or decline route assignments
-- Once accepted, drivers can start driving, track time, and complete routes
+- Shows assignment status per driver: pending count, accepted count
+- Driver cards with initials avatar and color
+- Useful for tracking: "Did my driver accept the route I sent them?"
 - Driver linking happens automatically via phone number matching (see Section 6)
 
 ### 3.3 Incoming Tab
-Route assignments that haven't been accepted or declined yet.
+Routes that OTHER users assigned to the current user. This is your **inbound assignment inbox** — it shows routes that someone else wants you to drive.
+
+**Key concept:** You are the potential driver here. Someone else created these routes and assigned them to you (via phone number matching). You can accept or decline.
 
 **Features:**
 - Shows pending route assignments as swipeable cards
 - Swipe right to accept, swipe left to decline
-- Tap to view full route details in a bottom sheet
+- Tap to view full route details in a bottom sheet (read-only, no Start Driving/Edit/Delete)
 - Accept/Decline buttons in the detail view
 - Shows sender name, pickup time, addresses, and client info
 - Empty state illustration when no incoming routes
+- Once accepted, the route appears in the sender's Assigned tab as "accepted"
 
 ---
 
@@ -633,7 +639,7 @@ Items needed before the app is production-ready:
 Druder is a comprehensive route management solution that combines the simplicity of a scheduling app with the power of professional invoicing and multi-user driver coordination. Its key differentiators are:
 
 1. **Phone-based driver linking** — Seamlessly connects route owners with drivers through phone number matching
-2. **Three-tab workflow** — Clean separation between owned routes, assigned routes, and incoming assignments
+2. **Three-tab workflow** — Clean separation between your own routes (My Routes), routes you delegated to drivers (Assigned), and routes others sent to you (Incoming)
 3. **Built-in invoicing** — Professional QuickBooks-style invoices with email delivery, eliminating the need for separate billing software
 4. **Driving timer system** — Precise time tracking with separate driving and waiting time calculations
 5. **Hybrid-ready architecture** — Built as a web app but designed to be wrapped for native Play Store distribution
