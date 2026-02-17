@@ -25,42 +25,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Users } from "lucide-react";
 
+import { FaRoute, FaUserFriends, FaInbox } from "react-icons/fa";
+
 const TAB_COLORS = {
   "my-routes": "#4285F4",
   "assigned": "#3B82F6",
   "incoming": "#22C55E",
 } as const;
-
-function FilledNavigationIcon({ className, active }: { className?: string; active?: boolean }) {
-  const color = active ? TAB_COLORS["my-routes"] : "currentColor";
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill={color} stroke="none">
-      <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" />
-    </svg>
-  );
-}
-
-function FilledUsersIcon({ className, active }: { className?: string; active?: boolean }) {
-  const color = active ? TAB_COLORS["assigned"] : "currentColor";
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill={color} stroke="none">
-      <circle cx="9" cy="7" r="4" />
-      <path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2H3Z" />
-      <circle cx="17.5" cy="8.5" r="2.5" />
-      <path d="M21 21v-1.5a3 3 0 0 0-3-3h-.5" />
-    </svg>
-  );
-}
-
-function FilledInboxIcon({ className, active }: { className?: string; active?: boolean }) {
-  const color = active ? TAB_COLORS["incoming"] : "currentColor";
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill={color} stroke="none">
-      <path d="M22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6h5.17a1 1 0 0 1 .71.29l1.41 1.42a3 3 0 0 0 2.12.88h1.18a3 3 0 0 0 2.12-.88l1.41-1.42a1 1 0 0 1 .71-.29H22Z" />
-      <path d="M2 12l3.45-6.89A2 2 0 0 1 7.24 4h9.52a2 2 0 0 1 1.79 1.11L22 12" />
-    </svg>
-  );
-}
 import { ExportSheet } from "@/components/export-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
@@ -982,7 +953,7 @@ export default function Home() {
             )}
             data-testid="tab-my-routes"
           >
-            <FilledNavigationIcon className="h-4 w-4 shrink-0" active={mainTab === "my-routes"} />
+            <FaRoute className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["my-routes"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden",
               mainTab === "my-routes" ? "w-auto opacity-100" : "w-0 opacity-0"
@@ -1002,7 +973,7 @@ export default function Home() {
             )}
             data-testid="tab-assigned"
           >
-            <FilledUsersIcon className="h-4 w-4 shrink-0" active={mainTab === "assigned"} />
+            <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["assigned"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden",
               mainTab === "assigned" ? "w-auto opacity-100" : "w-0 opacity-0"
@@ -1022,7 +993,7 @@ export default function Home() {
             )}
             data-testid="tab-incoming"
           >
-            <FilledInboxIcon className="h-4 w-4 shrink-0" active={mainTab === "incoming"} />
+            <FaInbox className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["incoming"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden",
               mainTab === "incoming" ? "w-auto opacity-100" : "w-0 opacity-0"

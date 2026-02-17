@@ -1,12 +1,13 @@
 import { useLocation, Link } from "wouter";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Home, History, Settings, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { FaRoute, FaHistory, FaCog } from "react-icons/fa";
 import { cn, isIOS } from "@/lib/utils";
 
 const navItems = [
-  { path: "/", label: "Routes", icon: Home },
-  { path: "/history", label: "History", icon: History },
-  { path: "/settings", label: "Settings", icon: Settings },
+  { path: "/", label: "Routes", icon: FaRoute },
+  { path: "/history", label: "History", icon: FaHistory },
+  { path: "/settings", label: "Settings", icon: FaCog },
 ];
 
 interface BottomNavbarProps {
@@ -107,10 +108,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                         data-testid={`nav-${label.toLowerCase()}`}
                       >
                         <Icon 
-                          className={cn(
-                            "h-[22px] w-[22px] transition-all duration-300",
-                            isActive ? "stroke-[2.5px]" : "stroke-[1.75px]"
-                          )} 
+                          className="h-[22px] w-[22px] transition-all duration-300"
                         />
                         <span className={cn(
                           "text-[10px] transition-all duration-300",
@@ -173,7 +171,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                 )}
                 data-testid={`nav-${label.toLowerCase()}`}
               >
-                <Icon className={cn("h-5 w-5", isActive && "stroke-[2.5px]")} />
+                <Icon className="h-5 w-5" />
                 <span className="text-[10px] font-medium">{label}</span>
               </button>
             </Link>
