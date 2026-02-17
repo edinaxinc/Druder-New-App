@@ -27,22 +27,21 @@ function MultiColorBorder({ colors }: { colors: string[] }) {
   if (colors.length === 1) {
     return (
       <div 
-        className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg"
+        className="w-1 shrink-0 self-stretch rounded-l-xl"
         style={{ backgroundColor: colors[0] }}
       />
     );
   }
   
-  const stripeHeight = 100 / colors.length;
   return (
-    <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-lg overflow-hidden">
+    <div className="w-1 shrink-0 self-stretch flex flex-col rounded-l-xl overflow-hidden">
       {colors.map((color, index) => (
         <div 
           key={index}
           className="w-full"
           style={{ 
             backgroundColor: color, 
-            height: `${stripeHeight}%`,
+            flex: 1,
           }}
         />
       ))}
@@ -54,21 +53,23 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
   const isDisabled = route.isDisabled;
   const isCompleted = route.isCompleted;
   const isRecurring = !route.isOneTime;
+  const hasColors = clientColors.length > 0;
   
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
 
   return (
     <Card
       className={cn(
-        "p-4 hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 relative",
+        "hover-elevate active-elevate-2 cursor-pointer transition-all duration-200 p-0",
         isDisabled && "opacity-50",
         isCompleted && "bg-muted/50"
       )}
-      style={clientColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
       onClick={() => onOpenActions(route)}
       data-testid={`card-route-${route.id}`}
     >
-      <MultiColorBorder colors={clientColors} />
+      <div className="flex">
+        <MultiColorBorder colors={clientColors} />
+        <div className={cn("flex-1 p-4", hasColors && "pl-3")}>
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -190,6 +191,8 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
           )}
         </div>
       )}
+        </div>
+      </div>
     </Card>
   );
 }
