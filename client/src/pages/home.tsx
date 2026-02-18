@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Users } from "lucide-react";
+import { Car, Download, ChevronLeft, ChevronRight, Users } from "lucide-react";
 
 import { FaRoute, FaUserFriends, FaInbox } from "react-icons/fa";
 
@@ -937,36 +937,32 @@ export default function Home() {
 
   // ===== VIEW MODE TOGGLE (shared by My Routes and Assigned) =====
   const renderViewModeToggle = () => (
-    <Card className="p-1 mb-4 rounded-[20px]">
-      <div className="flex">
-        <button
-          onClick={() => setViewMode("weekly")}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-[16px] text-sm font-medium transition-colors",
-            viewMode === "weekly"
-              ? "bg-black text-white dark:bg-white dark:text-black"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-          data-testid="toggle-weekly"
-        >
-          <LayoutList className="h-4 w-4" />
-          <span>Weekly</span>
-        </button>
-        <button
-          onClick={() => setViewMode("calendar")}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2.5 px-4 rounded-[16px] text-sm font-medium transition-colors",
-            viewMode === "calendar"
-              ? "bg-black text-white dark:bg-white dark:text-black"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-          data-testid="toggle-calendar"
-        >
-          <CalendarDays className="h-4 w-4" />
-          <span>Calendar</span>
-        </button>
-      </div>
-    </Card>
+    <div className="flex items-center gap-4 mb-4">
+      <button
+        onClick={() => setViewMode("weekly")}
+        className={cn(
+          "text-sm transition-colors",
+          viewMode === "weekly"
+            ? "text-foreground font-bold"
+            : "text-muted-foreground font-medium"
+        )}
+        data-testid="toggle-weekly"
+      >
+        Weekly
+      </button>
+      <button
+        onClick={() => setViewMode("calendar")}
+        className={cn(
+          "text-sm transition-colors",
+          viewMode === "calendar"
+            ? "text-foreground font-bold"
+            : "text-muted-foreground font-medium"
+        )}
+        data-testid="toggle-calendar"
+      >
+        Calendar
+      </button>
+    </div>
   );
 
   return (
