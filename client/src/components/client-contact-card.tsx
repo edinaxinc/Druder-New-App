@@ -68,11 +68,11 @@ export function ClientContactCard({
 
   return (
     <div data-testid={testId}>
-      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+      <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
         {sectionLabel}
       </h3>
       <div
-        className="border border-border rounded-[12px] p-3 flex items-center gap-3 cursor-pointer hover-elevate"
+        className="flex items-center gap-3 py-2 cursor-pointer hover-elevate rounded-md -mx-1 px-1"
         onClick={handleCopy}
       >
         <div
