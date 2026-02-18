@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
 import { ClientContactCard } from "@/components/client-contact-card";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { SlideToStart } from "@/components/slide-to-start";
 
 interface ContactInfo {
   name: string;
@@ -267,14 +268,12 @@ export function RouteActionsSheet({
       {!isAssignedToOther && onStartDriving && onCompleteRoute && (
         <>
           {isIdle && (
-            <button
-              className="w-full flex items-center justify-center py-4 rounded-lg text-white font-bold text-base cursor-pointer border-0"
-              style={{ background: "linear-gradient(to right, #000000, #1e7c42 99.99%)" }}
-              onClick={() => onStartDriving(route.id)}
+            <SlideToStart
+              onSlideComplete={() => onStartDriving(route.id)}
+              label="Start your route"
+              color="#4285F4"
               data-testid="button-start"
-            >
-              Start
-            </button>
+            />
           )}
 
           {isWaitingAtPickup && onResumeDriving && (
