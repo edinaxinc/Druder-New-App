@@ -953,12 +953,12 @@ export default function Home() {
               )}
               data-testid="tab-my-routes"
             >
+              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["my-routes"] }}>{myRoutesCount}</Badge>
               <FaRoute className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["my-routes"] }} />
               <span className={cn(
                 "whitespace-nowrap overflow-hidden transition-all duration-300",
                 mainTab === "my-routes" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
               )}>My routes</span>
-              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["my-routes"] }}>{myRoutesCount}</Badge>
             </button>
             <button
               onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
@@ -970,12 +970,12 @@ export default function Home() {
               )}
               data-testid="tab-assigned"
             >
+              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["assigned"] }}>{assignedCount}</Badge>
               <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["assigned"] }} />
               <span className={cn(
                 "whitespace-nowrap overflow-hidden transition-all duration-300",
                 mainTab === "assigned" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
               )}>Assigned</span>
-              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["assigned"] }}>{assignedCount}</Badge>
             </button>
             <button
               onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
@@ -987,12 +987,12 @@ export default function Home() {
               )}
               data-testid="tab-incoming"
             >
+              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["incoming"] }}>{incomingCount}</Badge>
               <FaInbox className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["incoming"] }} />
               <span className={cn(
                 "whitespace-nowrap overflow-hidden transition-all duration-300",
                 mainTab === "incoming" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
               )}>Incoming</span>
-              <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["incoming"] }}>{incomingCount}</Badge>
             </button>
           </div>
           <div
