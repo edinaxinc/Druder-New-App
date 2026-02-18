@@ -1216,7 +1216,7 @@ export default function HistoryPage() {
             </Button>
           )}
           <h1 className="text-2xl font-bold" data-testid="text-history-title">
-            {viewMode === "client-detail" ? "Client Details" : selectedInvoiceClientKey ? (invoicesList.find(i => (i.clientId || i.clientName) === selectedInvoiceClientKey)?.clientName || "Invoices") : "Trip History"}
+            {viewMode === "client-detail" ? "Client Details" : selectedInvoiceClientKey ? "Invoices" : "Trip History"}
           </h1>
         </div>
         {viewMode !== "client-detail" && !selectedInvoiceClientKey && (
@@ -1388,7 +1388,7 @@ export default function HistoryPage() {
                   </Card>
                 </div>
               ) : (
-                <div className="py-1">
+                <div className="py-2">
                   {(() => {
                     const grouped = new Map<string, Invoice[]>();
                     invoicesList.forEach(inv => {
@@ -1399,7 +1399,22 @@ export default function HistoryPage() {
 
                     if (selectedInvoiceClientKey) {
                       const clientInvoices = grouped.get(selectedInvoiceClientKey) || [];
-                      return clientInvoices
+                      const firstInvoice = clientInvoices[0];
+                      return (
+                        <div className="space-y-3">
+                          <div className="flex items-center gap-3 pb-2 border-b border-border mb-1">
+                            <div 
+                              className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
+                              style={{ backgroundColor: firstInvoice?.clientColor || "#3B82F6" }}
+                            >
+                              {(firstInvoice?.clientName || "?").charAt(0).toUpperCase()}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-base">{firstInvoice?.clientName || "Client"}</p>
+                              <p className="text-xs text-muted-foreground">{clientInvoices.length} {clientInvoices.length === 1 ? "invoice" : "invoices"}</p>
+                            </div>
+                          </div>
+                          {clientInvoices
                         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                         .map(invoice => (
                           <Card
@@ -1447,7 +1462,9 @@ export default function HistoryPage() {
                               </div>
                             )}
                           </Card>
-                        ));
+                        ))}
+                        </div>
+                      );
                     }
 
                     return Array.from(grouped.entries()).map(([key, clientInvoices]) => {
