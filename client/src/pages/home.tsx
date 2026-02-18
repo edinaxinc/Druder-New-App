@@ -23,9 +23,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Users } from "lucide-react";
+import { Car, Download, ChevronLeft, ChevronRight, Users } from "lucide-react";
 
-import { FaRoute, FaUserFriends, FaInbox } from "react-icons/fa";
+import { FaRoute, FaUserFriends, FaInbox, FaListUl, FaCalendarAlt } from "react-icons/fa";
 
 const TAB_COLORS = {
   "my-routes": "#4285F4",
@@ -948,7 +948,7 @@ export default function Home() {
         )}
         data-testid="toggle-weekly"
       >
-        <LayoutList className="h-4 w-4" />
+        <FaListUl className="h-3.5 w-3.5" />
         <span>Weekly</span>
       </button>
       <button
@@ -961,7 +961,7 @@ export default function Home() {
         )}
         data-testid="toggle-calendar"
       >
-        <CalendarDays className="h-4 w-4" />
+        <FaCalendarAlt className="h-3.5 w-3.5" />
         <span>Calendar</span>
       </button>
     </div>
