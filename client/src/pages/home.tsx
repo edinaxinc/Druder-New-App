@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, DAYS_OF_WEEK, Client, Driver, UserProfile } from "@shared/schema";
 
@@ -99,6 +99,37 @@ export default function Home() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [mainTab]);
+
+  const TAB_ORDER: MainTab[] = ["my-routes", "assigned", "incoming"];
+  const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const swipeHandled = useRef(false);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
+    swipeHandled.current = false;
+  }, []);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    if (!touchStartRef.current || swipeHandled.current) return;
+    const touch = e.changedTouches[0];
+    const deltaX = touch.clientX - touchStartRef.current.x;
+    const deltaY = touch.clientY - touchStartRef.current.y;
+    const elapsed = Date.now() - touchStartRef.current.time;
+
+    if (Math.abs(deltaX) > 50 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5 && elapsed < 500) {
+      swipeHandled.current = true;
+      setMainTab((current) => {
+        const idx = TAB_ORDER.indexOf(current);
+        if (deltaX < 0 && idx < TAB_ORDER.length - 1) return TAB_ORDER[idx + 1];
+        if (deltaX > 0 && idx > 0) return TAB_ORDER[idx - 1];
+        return current;
+      });
+      setSelectedDriverId(null);
+      setSelectedSenderId(null);
+    }
+    touchStartRef.current = null;
+  }, []);
 
   const today = getCurrentDayOfWeek();
   const orderedDays = getOrderedDaysFromToday();
@@ -1006,7 +1037,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="px-4 pt-4">
+      <div className="px-4 pt-4" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
 
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && renderViewModeToggle()}
 
