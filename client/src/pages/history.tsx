@@ -1388,7 +1388,7 @@ export default function HistoryPage() {
                   </Card>
                 </div>
               ) : (
-                <div className="space-y-2 py-2">
+                <div className="py-1">
                   {(() => {
                     const grouped = new Map<string, Invoice[]>();
                     invoicesList.forEach(inv => {
@@ -1459,7 +1459,7 @@ export default function HistoryPage() {
                       return (
                         <div
                           key={key}
-                          className="flex items-center gap-3 p-4 rounded-[20px] cursor-pointer hover-elevate bg-muted/50"
+                          className="flex items-center gap-3 py-3 cursor-pointer hover-elevate border-b border-border last:border-b-0"
                           onClick={() => setSelectedInvoiceClientKey(key)}
                           data-testid={`invoice-client-${key}`}
                         >
