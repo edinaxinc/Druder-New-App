@@ -23,7 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Download, ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { Car, Download, ChevronLeft, ChevronRight, CalendarDays, LayoutList, Users } from "lucide-react";
 
 import { FaRoute, FaUserFriends, FaInbox } from "react-icons/fa";
 
@@ -937,30 +937,32 @@ export default function Home() {
 
   // ===== VIEW MODE TOGGLE (shared by My Routes and Assigned) =====
   const renderViewModeToggle = () => (
-    <div className="flex items-center gap-4 mb-4">
+    <div className="flex items-center gap-3">
       <button
         onClick={() => setViewMode("weekly")}
         className={cn(
-          "text-sm transition-colors",
+          "flex items-center gap-1.5 text-sm transition-colors",
           viewMode === "weekly"
             ? "text-foreground font-bold"
             : "text-muted-foreground font-medium"
         )}
         data-testid="toggle-weekly"
       >
-        Weekly
+        <LayoutList className="h-4 w-4" />
+        <span>Weekly</span>
       </button>
       <button
         onClick={() => setViewMode("calendar")}
         className={cn(
-          "text-sm transition-colors",
+          "flex items-center gap-1.5 text-sm transition-colors",
           viewMode === "calendar"
             ? "text-foreground font-bold"
             : "text-muted-foreground font-medium"
         )}
         data-testid="toggle-calendar"
       >
-        Calendar
+        <CalendarDays className="h-4 w-4" />
+        <span>Calendar</span>
       </button>
     </div>
   );
@@ -1033,23 +1035,24 @@ export default function Home() {
 
       <div className="px-4 pt-4" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
 
-      {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && renderViewModeToggle()}
-
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && (
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between gap-2 mb-4">
           <p className="text-muted-foreground" data-testid="text-current-day">
             {DAY_LABELS[today]}
           </p>
-          {mainTab === "my-routes" && (
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setExportSheetOpen(true)}
-              data-testid="button-export"
-            >
-              <Download className="h-5 w-5" />
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            {renderViewModeToggle()}
+            {mainTab === "my-routes" && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setExportSheetOpen(true)}
+                data-testid="button-export"
+              >
+                <Download className="h-5 w-5" />
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
