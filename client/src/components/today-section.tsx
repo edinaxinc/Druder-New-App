@@ -21,7 +21,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
 
   const formattedDate = dateString ? (() => {
     const [year, month, dayNum] = dateString.split('-').map(Number);
-    return format(new Date(year, month - 1, dayNum), "MMM d, yyyy");
+    return format(new Date(year, month - 1, dayNum), "EEEE, MMMM d, yyyy");
   })() : null;
 
   // Sort routes: upcoming (by pickup time) first, then completed (by completion time)

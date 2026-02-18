@@ -1037,22 +1037,17 @@ export default function Home() {
 
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && (
         <div className="flex items-center justify-between gap-2 mb-4">
-          <p className="text-muted-foreground" data-testid="text-current-day">
-            {DAY_LABELS[today]}
-          </p>
-          <div className="flex items-center gap-2">
-            {renderViewModeToggle()}
-            {mainTab === "my-routes" && (
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setExportSheetOpen(true)}
-                data-testid="button-export"
-              >
-                <Download className="h-5 w-5" />
-              </Button>
-            )}
-          </div>
+          {renderViewModeToggle()}
+          {mainTab === "my-routes" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setExportSheetOpen(true)}
+              data-testid="button-export"
+            >
+              <Download className="h-5 w-5" />
+            </Button>
+          )}
         </div>
       )}
 
