@@ -24,6 +24,24 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
 
   const activeIndex = navItems.findIndex(item => item.path === location);
 
+  const androidTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const androidContainerRef = useRef<HTMLDivElement>(null);
+  const [androidLineStyle, setAndroidLineStyle] = useState({ left: 0, width: 0 });
+
+  const updateAndroidLine = useCallback(() => {
+    if (ios) return;
+    const activeTab = androidTabRefs.current[activeIndex];
+    const container = androidContainerRef.current;
+    if (activeTab && container) {
+      const containerRect = container.getBoundingClientRect();
+      const tabRect = activeTab.getBoundingClientRect();
+      setAndroidLineStyle({
+        left: tabRect.left - containerRect.left,
+        width: tabRect.width,
+      });
+    }
+  }, [activeIndex, ios]);
+
   const updateGlassPosition = useCallback(() => {
     const activeTab = tabRefs.current[activeIndex];
     const container = containerRef.current;
@@ -39,14 +57,22 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
 
   useEffect(() => {
     updateGlassPosition();
+    updateAndroidLine();
     window.addEventListener('resize', updateGlassPosition);
-    return () => window.removeEventListener('resize', updateGlassPosition);
-  }, [updateGlassPosition]);
+    window.addEventListener('resize', updateAndroidLine);
+    return () => {
+      window.removeEventListener('resize', updateGlassPosition);
+      window.removeEventListener('resize', updateAndroidLine);
+    };
+  }, [updateGlassPosition, updateAndroidLine]);
 
   useEffect(() => {
-    const timer = setTimeout(updateGlassPosition, 50);
+    const timer = setTimeout(() => {
+      updateGlassPosition();
+      updateAndroidLine();
+    }, 50);
     return () => clearTimeout(timer);
-  }, [location, updateGlassPosition]);
+  }, [location, updateGlassPosition, updateAndroidLine]);
 
   if (ios) {
     return (
@@ -157,16 +183,24 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
       style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 2px)" }}
       data-testid="bottom-navbar"
     >
-      <div className="flex items-center justify-around h-14">
-        {navItems.map(({ path, label, icon: Icon }) => {
+      <div ref={androidContainerRef} className="relative flex items-center justify-around h-14">
+        <div
+          className="absolute top-0 h-[3px] rounded-full bg-foreground transition-all duration-300 ease-in-out"
+          style={{
+            left: androidLineStyle.left,
+            width: androidLineStyle.width,
+          }}
+        />
+        {navItems.map(({ path, label, icon: Icon }, index) => {
           const isActive = location === path;
           return (
             <Link key={path} href={path}>
               <button
+                ref={el => androidTabRefs.current[index] = el}
                 className={cn(
                   "flex flex-col items-center justify-center gap-0.5 min-w-[64px] h-full px-3 transition-colors",
                   isActive
-                    ? "text-primary"
+                    ? "text-foreground font-semibold"
                     : "text-muted-foreground hover:text-foreground"
                 )}
                 data-testid={`nav-${label.toLowerCase()}`}
