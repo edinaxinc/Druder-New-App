@@ -941,70 +941,69 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b px-4 pt-4 pb-4">
-        <Card className="p-1 rounded-[20px]">
-        <div className="flex gap-1">
-          <button
-            onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
-            className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
-              mainTab === "my-routes"
-                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
-                : "flex-1 text-muted-foreground hover:text-foreground"
-            )}
-            data-testid="tab-my-routes"
-          >
-            <FaRoute className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["my-routes"] }} />
-            <span className={cn(
-              "whitespace-nowrap overflow-hidden",
-              mainTab === "my-routes" ? "w-auto opacity-100" : "w-0 opacity-0"
-            )}>My routes</span>
-            <Badge variant="secondary" className={cn(
-              "h-5 min-w-5 px-1.5 text-xs shrink-0",
-              mainTab === "my-routes" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-            )}>{myRoutesCount}</Badge>
-          </button>
-          <button
-            onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
-            className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
-              mainTab === "assigned"
-                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
-                : "flex-1 text-muted-foreground hover:text-foreground"
-            )}
-            data-testid="tab-assigned"
-          >
-            <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["assigned"] }} />
-            <span className={cn(
-              "whitespace-nowrap overflow-hidden",
-              mainTab === "assigned" ? "w-auto opacity-100" : "w-0 opacity-0"
-            )}>Assigned</span>
-            <Badge variant="secondary" className={cn(
-              "h-5 min-w-5 px-1.5 text-xs shrink-0",
-              mainTab === "assigned" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-            )}>{assignedCount}</Badge>
-          </button>
-          <button
-            onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
-            className={cn(
-              "flex items-center justify-center gap-2 py-2.5 px-3 rounded-[16px] text-sm font-medium",
-              mainTab === "incoming"
-                ? "flex-[2] bg-black text-white dark:bg-white dark:text-black"
-                : "flex-1 text-muted-foreground hover:text-foreground"
-            )}
-            data-testid="tab-incoming"
-          >
-            <FaInbox className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["incoming"] }} />
-            <span className={cn(
-              "whitespace-nowrap overflow-hidden",
-              mainTab === "incoming" ? "w-auto opacity-100" : "w-0 opacity-0"
-            )}>Incoming</span>
-            <Badge variant="secondary" className={cn(
-              "h-5 min-w-5 px-1.5 text-xs shrink-0",
-              mainTab === "incoming" && "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-            )}>{incomingCount}</Badge>
-          </button>
+        <div className="relative pb-[3px]">
+          <div className="flex flex-wrap gap-1">
+            <button
+              onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm font-medium transition-colors duration-200",
+                mainTab === "my-routes"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+              )}
+              data-testid="tab-my-routes"
+            >
+              <FaRoute className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["my-routes"] }} />
+              <span className={cn(
+                "whitespace-nowrap overflow-hidden transition-all duration-300",
+                mainTab === "my-routes" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
+              )}>My routes</span>
+              <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{myRoutesCount}</Badge>
+            </button>
+            <button
+              onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm font-medium transition-colors duration-200",
+                mainTab === "assigned"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+              )}
+              data-testid="tab-assigned"
+            >
+              <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["assigned"] }} />
+              <span className={cn(
+                "whitespace-nowrap overflow-hidden transition-all duration-300",
+                mainTab === "assigned" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
+              )}>Assigned</span>
+              <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{assignedCount}</Badge>
+            </button>
+            <button
+              onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm font-medium transition-colors duration-200",
+                mainTab === "incoming"
+                  ? "text-foreground"
+                  : "text-muted-foreground"
+              )}
+              data-testid="tab-incoming"
+            >
+              <FaInbox className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["incoming"] }} />
+              <span className={cn(
+                "whitespace-nowrap overflow-hidden transition-all duration-300",
+                mainTab === "incoming" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
+              )}>Incoming</span>
+              <Badge variant="secondary" className="h-5 min-w-5 px-1.5 text-xs shrink-0">{incomingCount}</Badge>
+            </button>
+          </div>
+          <div
+            className="absolute bottom-0 h-[3px] rounded-full transition-all duration-300 ease-in-out"
+            style={{
+              width: "33.333%",
+              transform: `translateX(${mainTab === "my-routes" ? "0%" : mainTab === "assigned" ? "100%" : "200%"})`,
+              background: TAB_COLORS[mainTab],
+            }}
+          />
         </div>
-        </Card>
       </div>
 
       <div className="px-4 pt-4">
