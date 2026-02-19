@@ -33,6 +33,7 @@ const TAB_COLORS = {
   "incoming": "#22C55E",
 } as const;
 import { ExportSheet } from "@/components/export-sheet";
+import { SaveClientSheet } from "@/components/save-client-sheet";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
 import incomingEmptyImage from "@assets/ChatGPT_Image_Feb_8,_2026,_09_31_31_PM_1770604307131.png";
@@ -157,6 +158,9 @@ export default function Home() {
   const [selectedSenderId, setSelectedSenderId] = useState<string | null>(null);
   const [selectedAssignedRoute, setSelectedAssignedRoute] = useState<Route | null>(null);
   const [assignedRouteSheetOpen, setAssignedRouteSheetOpen] = useState(false);
+  const [saveClientSheetOpen, setSaveClientSheetOpen] = useState(false);
+  const [pendingAcceptRouteId, setPendingAcceptRouteId] = useState<string | null>(null);
+  const [pendingAcceptSender, setPendingAcceptSender] = useState<{ name: string; phone: string } | null>(null);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, route }: { id: string; route: InsertRoute }) => {
@@ -313,12 +317,49 @@ export default function Home() {
     },
     onSuccess: (_, { status }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      if (status === "accepted") {
+        queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      }
       toast({ title: status === "accepted" ? "Route accepted" : "Route rejected", variant: "success" });
     },
     onError: () => {
       toast({ title: "Failed to update route status", variant: "destructive" });
     },
   });
+
+  const handleAcceptRoute = useCallback((routeId: string) => {
+    const route = routes.find(r => r.id === routeId);
+    if (!route) return;
+
+    const senderName = route.assignerName || "";
+    const senderPhone = route.assignerPhone || "";
+
+    const isAlreadyClient = clients.some(c => {
+      if (senderPhone) {
+        const normalizedSender = senderPhone.replace(/\D/g, "");
+        const normalizedClient = (c.phone || "").replace(/\D/g, "");
+        if (normalizedSender && normalizedClient && normalizedSender === normalizedClient) return true;
+      }
+      if (senderName && c.name.toLowerCase().trim() === senderName.toLowerCase().trim()) return true;
+      return false;
+    });
+
+    if (!isAlreadyClient && senderName) {
+      setPendingAcceptRouteId(routeId);
+      setPendingAcceptSender({ name: senderName, phone: senderPhone });
+      setSaveClientSheetOpen(true);
+    } else {
+      updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
+    }
+  }, [routes, clients, updateAssignmentStatusMutation]);
+
+  const handleSaveAndAccept = useCallback(() => {
+    if (pendingAcceptRouteId) {
+      updateAssignmentStatusMutation.mutate({ id: pendingAcceptRouteId, status: "accepted" });
+      setPendingAcceptRouteId(null);
+      setPendingAcceptSender(null);
+    }
+  }, [pendingAcceptRouteId, updateAssignmentStatusMutation]);
 
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
     if (!clientIds || clientIds.length === 0) return [];
@@ -723,7 +764,7 @@ export default function Home() {
               route={route}
               onClick={() => handleOpenIncomingActions(route)}
               clientColors={getRouteColors(route)}
-              onAccept={(id) => updateAssignmentStatusMutation.mutate({ id, status: "accepted" })}
+              onAccept={(id) => handleAcceptRoute(id)}
               onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
               disabled={updateAssignmentStatusMutation.isPending}
             />
@@ -1127,14 +1168,13 @@ export default function Home() {
         open={incomingSheetOpen}
         onOpenChange={setIncomingSheetOpen}
         onAccept={(id) => {
-          updateAssignmentStatusMutation.mutate({ id, status: "accepted" });
+          handleAcceptRoute(id);
         }}
         onReject={(id) => {
           updateAssignmentStatusMutation.mutate({ id, status: "rejected" });
         }}
         isPending={updateAssignmentStatusMutation.isPending}
         contactInfo={selectedIncomingRoute ? getRouteContactInfo(selectedIncomingRoute) : null}
-        secondaryContactInfo={selectedIncomingRoute ? getSecondaryContactInfo(selectedIncomingRoute) : null}
         clientColors={selectedIncomingRoute ? getClientColors(selectedIncomingRoute.clientIds) : []}
       />
 
@@ -1143,6 +1183,21 @@ export default function Home() {
         onOpenChange={setExportSheetOpen}
         routes={routes}
         clients={clients}
+      />
+
+      <SaveClientSheet
+        open={saveClientSheetOpen}
+        onOpenChange={(open) => {
+          setSaveClientSheetOpen(open);
+          if (!open) {
+            setPendingAcceptRouteId(null);
+            setPendingAcceptSender(null);
+          }
+        }}
+        senderName={pendingAcceptSender?.name || ""}
+        senderPhone={pendingAcceptSender?.phone || ""}
+        onSaveAndAccept={handleSaveAndAccept}
+        loading={updateAssignmentStatusMutation.isPending}
       />
     </div>
   );
