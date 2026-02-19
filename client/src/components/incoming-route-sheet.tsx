@@ -27,7 +27,6 @@ interface IncomingRouteSheetProps {
   isPending?: boolean;
   clientColors?: string[];
   contactInfo?: ContactInfo | null;
-  secondaryContactInfo?: ContactInfo | null;
 }
 
 export function IncomingRouteSheet({
@@ -39,7 +38,6 @@ export function IncomingRouteSheet({
   isPending = false,
   clientColors = [],
   contactInfo,
-  secondaryContactInfo,
 }: IncomingRouteSheetProps) {
   if (!route) return null;
 
@@ -64,7 +62,9 @@ export function IncomingRouteSheet({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">Incoming Route Request</SheetTitle>
+          <SheetTitle className="text-lg">
+            {route.assignerName ? `${route.assignerName}'s Route` : "Incoming Route Request"}
+          </SheetTitle>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto scrollbar-hide pb-4 space-y-6">
@@ -153,26 +153,16 @@ export function IncomingRouteSheet({
             </>
           )}
 
-          {(contactInfo?.phone || secondaryContactInfo?.phone) && (
+          {contactInfo?.phone && (
             <>
               <Separator />
               <section className="space-y-3">
-                {contactInfo?.phone && (
-                  <ClientContactCard
-                    name={contactInfo.name}
-                    phone={contactInfo.phone}
-                    label={secondaryContactInfo?.phone ? "Dispatcher" : "Contact"}
-                    data-testid="contact-card-primary"
-                  />
-                )}
-                {secondaryContactInfo?.phone && (
-                  <ClientContactCard
-                    name={secondaryContactInfo.name}
-                    phone={secondaryContactInfo.phone}
-                    sharedFrom={route.assignerName}
-                    data-testid="contact-card-secondary"
-                  />
-                )}
+                <ClientContactCard
+                  name={contactInfo.name}
+                  phone={contactInfo.phone}
+                  label="Contact"
+                  data-testid="contact-card-primary"
+                />
               </section>
             </>
           )}
