@@ -544,6 +544,7 @@ export function RouteActionsSheet({
     <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
       <DrawerContent
         overlayClassName="bg-transparent"
+        noCloseOnOverlayClick
       >
         <DrawerHeader className="text-left pb-2 shrink-0">
           <DrawerTitle className="text-lg">{sheetTitle}</DrawerTitle>

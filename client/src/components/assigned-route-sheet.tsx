@@ -77,7 +77,7 @@ export function AssignedRouteSheet({
 
   return (
     <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
-      <DrawerContent overlayClassName="bg-transparent">
+      <DrawerContent overlayClassName="bg-transparent" noCloseOnOverlayClick>
         <DrawerHeader className="text-left">
           <DrawerTitle>Route Details</DrawerTitle>
         </DrawerHeader>
