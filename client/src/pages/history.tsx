@@ -876,23 +876,21 @@ export default function HistoryPage() {
     return (
       <div
         key={ride.id}
-        className={`p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative flex gap-4 items-start ${
+        className={`p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative overflow-hidden flex gap-4 items-start ${
           invoiceSelectionMode && selectedRidesForInvoice.has(ride.id) ? 'ring-2 ring-primary' : ''
-        }`}
-        style={clientColors.length > 0 ? { paddingLeft: '1.25rem' } : undefined}
+        } ${clientColors.length > 0 ? 'pl-5' : ''}`}
         onClick={() => handleRideClick(ride)}
         data-testid={`ride-item-${ride.id}`}
       >
         {clientColors.length > 0 && (
-          <div className="absolute left-0 top-0 bottom-0 w-1 rounded-l-[20px] overflow-hidden">
-            {clientColors.length === 1 ? (
-              <div className="w-full h-full" style={{ backgroundColor: clientColors[0] }} />
-            ) : (
-              clientColors.map((color, i) => (
-                <div key={i} className="w-full" style={{ backgroundColor: color, height: `${100 / clientColors.length}%` }} />
-              ))
-            )}
-          </div>
+          <div
+            className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]"
+            style={{
+              background: clientColors.length === 1
+                ? clientColors[0]
+                : `linear-gradient(to bottom, ${clientColors.map((c, i) => `${c} ${(i / clientColors.length) * 100}%, ${c} ${((i + 1) / clientColors.length) * 100}%`).join(', ')})`,
+            }}
+          />
         )}
 
         {invoiceSelectionMode && (
