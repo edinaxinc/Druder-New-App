@@ -191,7 +191,7 @@ export async function registerRoutes(
           hourlyWaitingRate: assignerPricing.hourlyWaitingRate,
           pricePerStop: assignerPricing.pricePerStop,
           roundTripPercent: assignerPricing.roundTripPercent,
-          pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
+          pricingUpdatedAt: assignerPricing.updatedAt || myDriverRecord.pricingUpdatedAt,
           pricingAgreedAt: myDriverRecord.pricingAgreedAt,
           source: "global",
         });
