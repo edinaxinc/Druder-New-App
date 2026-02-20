@@ -709,7 +709,7 @@ export default function Home() {
     if (!selectedDriverData) return null;
     const initials = selectedDriverData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
     return (
-      <div className="space-y-3">
+      <div>
         <div className={cn(
           "sticky top-[88px] z-30 -mx-4 px-4 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b transition-[border-color] duration-200",
           isHeaderStuck ? "border-border" : "border-transparent"
@@ -729,17 +729,19 @@ export default function Home() {
             <span className="font-bold">{selectedDriverData.name}</span>
           </button>
         </div>
-        {selectedDriverData.routes.map((route) => (
-          <CompactRouteCard
-            key={route.id}
-            route={route}
-            onClick={() => {
-              setSelectedAssignedRoute(route);
-              setAssignedRouteSheetOpen(true);
-            }}
-            showAssignmentStatus={true}
-          />
-        ))}
+        <div className="relative z-10 space-y-3 pt-3">
+          {selectedDriverData.routes.map((route) => (
+            <CompactRouteCard
+              key={route.id}
+              route={route}
+              onClick={() => {
+                setSelectedAssignedRoute(route);
+                setAssignedRouteSheetOpen(true);
+              }}
+              showAssignmentStatus={true}
+            />
+          ))}
+        </div>
       </div>
     );
   };
@@ -823,7 +825,7 @@ export default function Home() {
     if (selectedSenderData) {
       const initials = selectedSenderData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
       return (
-        <div className="space-y-3">
+        <div>
           <div className={cn(
             "sticky top-[88px] z-30 -mx-4 px-4 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b transition-[border-color] duration-200",
             isHeaderStuck ? "border-border" : "border-transparent"
@@ -843,18 +845,20 @@ export default function Home() {
               <span className="font-bold">{selectedSenderData.name}</span>
             </button>
           </div>
-          {selectedSenderData.routes.map((route) => (
-            <SwipeableRouteCard
-              key={route.id}
-              route={route}
-              onClick={() => handleOpenIncomingActions(route)}
-              clientColors={getRouteColors(route)}
-              onAccept={(id) => handleAcceptRoute(id)}
-              onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
-              disabled={updateAssignmentStatusMutation.isPending}
-              displayLabel={route.assignerName || undefined}
-            />
-          ))}
+          <div className="relative z-10 space-y-3 pt-3">
+            {selectedSenderData.routes.map((route) => (
+              <SwipeableRouteCard
+                key={route.id}
+                route={route}
+                onClick={() => handleOpenIncomingActions(route)}
+                clientColors={getRouteColors(route)}
+                onAccept={(id) => handleAcceptRoute(id)}
+                onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
+                disabled={updateAssignmentStatusMutation.isPending}
+                displayLabel={route.assignerName || undefined}
+              />
+            ))}
+          </div>
         </div>
       );
     }
