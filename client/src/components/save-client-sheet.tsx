@@ -1,6 +1,8 @@
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { ActionButton } from "@/components/action-button";
 import { X } from "lucide-react";
+import { CLIENT_COLORS } from "@shared/schema";
+import { useMemo } from "react";
 
 interface SaveClientSheetProps {
   open: boolean;
@@ -8,7 +10,7 @@ interface SaveClientSheetProps {
   senderName: string;
   senderPhone: string;
   onSaveAndAccept: () => void;
-  onAcceptWithoutSaving: () => void;
+  existingClientColors?: string[];
   loading?: boolean;
 }
 
@@ -31,24 +33,20 @@ function formatPhoneDisplay(phone: string): string {
   return phone;
 }
 
-const AVATAR_COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"];
-
-function getColorForName(name: string): string {
-  const hash = name.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
 export function SaveClientSheet({
   open,
   onOpenChange,
   senderName,
   senderPhone,
   onSaveAndAccept,
-  onAcceptWithoutSaving,
+  existingClientColors = [],
   loading = false,
 }: SaveClientSheetProps) {
   const initials = getInitials(senderName);
-  const bgColor = getColorForName(senderName);
+  const bgColor = useMemo(() => {
+    const usedColors = new Set(existingClientColors);
+    return CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
+  }, [existingClientColors]);
 
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -98,7 +96,7 @@ export function SaveClientSheet({
             </div>
           </div>
 
-          <div className="px-6 pt-2 pb-8 space-y-3">
+          <div className="px-6 pt-2 pb-8">
             <ActionButton
               variant="dark"
               onClick={() => {
@@ -109,17 +107,6 @@ export function SaveClientSheet({
               data-testid="button-save-and-accept"
             >
               Save & Accept
-            </ActionButton>
-            <ActionButton
-              variant="outline"
-              onClick={() => {
-                onAcceptWithoutSaving();
-                onOpenChange(false);
-              }}
-              loading={loading}
-              data-testid="button-accept-without-saving"
-            >
-              Just Accept
             </ActionButton>
           </div>
         </AlertDialogPrimitive.Content>

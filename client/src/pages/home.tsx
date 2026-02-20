@@ -359,13 +359,6 @@ export default function Home() {
     }
   }, [pendingAcceptRouteId, updateAssignmentStatusMutation]);
 
-  const handleAcceptWithoutSaving = useCallback(() => {
-    if (pendingAcceptRouteId) {
-      updateAssignmentStatusMutation.mutate({ id: pendingAcceptRouteId, status: "accepted", skipClientSave: true });
-      setPendingAcceptRouteId(null);
-      setPendingAcceptSender(null);
-    }
-  }, [pendingAcceptRouteId, updateAssignmentStatusMutation]);
 
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
     if (!clientIds || clientIds.length === 0) return [];
@@ -1216,7 +1209,7 @@ export default function Home() {
         senderName={pendingAcceptSender?.name || ""}
         senderPhone={pendingAcceptSender?.phone || ""}
         onSaveAndAccept={handleSaveAndAccept}
-        onAcceptWithoutSaving={handleAcceptWithoutSaving}
+        existingClientColors={clients.map(c => c.color).filter(Boolean)}
         loading={updateAssignmentStatusMutation.isPending}
       />
     </div>

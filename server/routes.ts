@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems, CLIENT_COLORS } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import fs from "fs";
@@ -489,10 +489,6 @@ export async function registerRoutes(
           assignerClientId = existingClient.id;
         } else {
           const usedColors = new Set(existingClients.map((c: { color: string }) => c.color));
-          const CLIENT_COLORS = [
-            "#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6",
-            "#EC4899", "#06B6D4", "#F97316", "#14B8A6", "#6366F1"
-          ];
           const availableColor = CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
           
           const newClient = await storage.createClient({
