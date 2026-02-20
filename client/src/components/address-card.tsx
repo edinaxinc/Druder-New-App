@@ -58,7 +58,7 @@ export function AddressCard({
   const [showTimestamp, setShowTimestamp] = useState(false);
   const isStop = variant === "stop";
   const { primary, secondary } = showCityOnly
-    ? { primary: shortenAddress(address, addressName), secondary: null }
+    ? { primary: shortenAddress(address), secondary: null }
     : extractStreetName(address, addressName);
 
   const handleNavigate = (e: React.MouseEvent) => {
