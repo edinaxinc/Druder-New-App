@@ -90,7 +90,7 @@ export function AssignedRouteSheet({
     <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
       <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
         <DrawerHeader className="text-left pb-2 shrink-0">
-          <DrawerTitle className="text-lg">{sheetTitle}</DrawerTitle>
+          <DrawerTitle className="tracking-tight text-lg font-bold">{sheetTitle}</DrawerTitle>
         </DrawerHeader>
         
         <div className={cn("flex-1 overflow-x-hidden scrollbar-hide pb-4 px-4 space-y-6", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
