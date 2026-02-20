@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { cn } from "@/lib/utils";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -82,6 +83,15 @@ export default function SettingsPage() {
   const [photoActionSheetOpen, setPhotoActionSheetOpen] = useState(false);
   const [isRemovingPhoto, setIsRemovingPhoto] = useState(false);
   const profilePhotoInputRef = useRef<HTMLInputElement>(null);
+  const [isHeaderStuck, setIsHeaderStuck] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderStuck(window.scrollY > 10);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const [swipingItemId, setSwipingItemId] = useState<string | null>(null);
@@ -549,7 +559,10 @@ export default function SettingsPage() {
         data-testid="input-settings-photo"
       />
 
-      <div className="px-5 pt-14 pb-2">
+      <div className={cn(
+        "sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-5 pt-14 pb-2 border-b transition-[border-color] duration-200",
+        isHeaderStuck ? "border-border" : "border-transparent"
+      )}>
         <h1 className="text-[28px] font-bold tracking-tight" data-testid="text-settings-title">Profile</h1>
       </div>
 
