@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -29,6 +29,7 @@ interface AssignedRouteSheetProps {
   onEdit: (route: Route) => void;
   drivers: Driver[];
   clientColors?: string[];
+  onSnapChange?: (snap: number | string | null) => void;
 }
 
 export function AssignedRouteSheet({
@@ -40,10 +41,15 @@ export function AssignedRouteSheet({
   onEdit,
   drivers,
   clientColors = [],
+  onSnapChange,
 }: AssignedRouteSheetProps) {
   const [showReassign, setShowReassign] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
-  const [snap, setSnap] = useState<number | string | null>(0.55);
+  const [snap, setSnapState] = useState<number | string | null>(0.55);
+  const setSnap = useCallback((val: number | string | null) => {
+    setSnapState(val);
+    onSnapChange?.(val);
+  }, [onSnapChange]);
 
   const handleUnassign = () => {
     if (!route) return;
@@ -76,8 +82,8 @@ export function AssignedRouteSheet({
   const availableDrivers = drivers.filter(d => d.id !== route.driverId);
 
   return (
-    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
-      <DrawerContent overlayClassName="bg-transparent" noCloseOnOverlayClick>
+    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
+      <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
         <DrawerHeader className="text-left">
           <DrawerTitle>Route Details</DrawerTitle>
         </DrawerHeader>

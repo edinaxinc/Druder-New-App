@@ -90,6 +90,7 @@ export default function Home() {
   const [selectedRoute, setSelectedRoute] = useState<Route | null>(null);
   const [actionsSheetOpen, setActionsSheetOpen] = useState(false);
   const [incomingSheetOpen, setIncomingSheetOpen] = useState(false);
+  const [drawerSnap, setDrawerSnap] = useState<number | string | null>(0.55);
   const [selectedIncomingRoute, setSelectedIncomingRoute] = useState<Route | null>(null);
   const [exportSheetOpen, setExportSheetOpen] = useState(false);
   const [mainTab, setMainTab] = useState<MainTab>("my-routes");
@@ -1167,6 +1168,7 @@ export default function Home() {
           if (assignedRouteSheetOpen) setAssignedRouteSheetOpen(false);
           if (incomingSheetOpen) setIncomingSheetOpen(false);
         }}
+        drawerSnap={drawerSnap}
       />
 
       <CreateRouteSheet
@@ -1197,6 +1199,7 @@ export default function Home() {
         clientColors={selectedRoute ? getClientColors(selectedRoute.clientIds) : []}
         contactInfo={selectedRoute ? getRouteContactInfo(selectedRoute) : null}
         secondaryContactInfo={selectedRoute ? getSecondaryContactInfo(selectedRoute) : null}
+        onSnapChange={setDrawerSnap}
       />
 
       <AssignedRouteSheet
@@ -1211,6 +1214,7 @@ export default function Home() {
         }}
         drivers={drivers}
         clientColors={selectedAssignedRoute ? getClientColors(selectedAssignedRoute.clientIds) : []}
+        onSnapChange={setDrawerSnap}
       />
 
       <IncomingRouteSheet
@@ -1225,6 +1229,7 @@ export default function Home() {
         }}
         isPending={updateAssignmentStatusMutation.isPending}
         clientColors={selectedIncomingRoute ? getClientColors(selectedIncomingRoute.clientIds) : []}
+        onSnapChange={setDrawerSnap}
       />
 
       <ExportSheet
