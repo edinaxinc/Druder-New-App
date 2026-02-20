@@ -14,6 +14,7 @@ interface SwipeableRouteCardProps {
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
   disabled?: boolean;
+  displayLabel?: string;
 }
 
 export function SwipeableRouteCard({
@@ -23,6 +24,7 @@ export function SwipeableRouteCard({
   onAccept,
   onReject,
   disabled = false,
+  displayLabel,
 }: SwipeableRouteCardProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -172,6 +174,7 @@ export function SwipeableRouteCard({
             }}
             clientColors={clientColors}
             showAssignmentStatus={true}
+            displayLabel={displayLabel}
           />
         </div>
       </div>
