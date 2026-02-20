@@ -548,7 +548,7 @@ export function RouteActionsSheet({
           <SheetTitle className="text-lg">{sheetTitle}</SheetTitle>
         </SheetHeader>
         
-        <div className="flex-1 overflow-y-auto scrollbar-hide pb-4 space-y-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide pb-4 space-y-6">
           {/* Status Section */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 flex-wrap">

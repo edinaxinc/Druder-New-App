@@ -45,7 +45,8 @@ export function ClientContactCard({
   const [copied, setCopied] = useState(false);
 
   const initials = getInitials(name);
-  const bgColor = color || "#3B82F6";
+  const isSharedClient = !!sharedFrom;
+  const bgColor = isSharedClient ? undefined : (color || "#3B82F6");
 
   const sectionLabel = sharedFrom
     ? `CLIENT CONTACT (SHARED FROM ${sharedFrom.toUpperCase()})`
@@ -72,14 +73,20 @@ export function ClientContactCard({
         {sectionLabel}
       </h3>
       <div
-        className="flex items-center gap-3 py-2 cursor-pointer hover-elevate rounded-md -mx-1 px-1"
+        className="flex items-center gap-3 p-3 bg-muted/50 rounded-[20px] cursor-pointer"
         onClick={handleCopy}
       >
         <div
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-          style={{ backgroundColor: bgColor }}
+          className={cn(
+            "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
+            isSharedClient && "bg-black dark:bg-white"
+          )}
+          style={bgColor ? { backgroundColor: bgColor } : undefined}
         >
-          <span className="text-white text-sm font-bold">{initials}</span>
+          <span className={cn(
+            "text-sm font-bold",
+            isSharedClient ? "text-white dark:text-black" : "text-white"
+          )}>{initials}</span>
         </div>
         <div className="flex-1 min-w-0">
           <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
