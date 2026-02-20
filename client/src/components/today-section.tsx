@@ -66,7 +66,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
       </div>
 
       {routes.length === 0 ? (
-        <Card className="p-8 text-center">
+        <Card className="p-8 text-center rounded-[20px]">
           <img 
             src={emptyStateImage} 
             alt="No routes" 

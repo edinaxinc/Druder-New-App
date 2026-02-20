@@ -32,7 +32,7 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
 
   return (
     <Accordion type="single" collapsible className="w-full">
-      <AccordionItem value={day} className="border rounded-lg bg-card px-4">
+      <AccordionItem value={day} className="border rounded-[20px] bg-card px-4">
         <AccordionTrigger
           className="hover:no-underline py-4"
           data-testid={`accordion-trigger-${day}`}
