@@ -1,11 +1,12 @@
 import { useLocation, Link } from "wouter";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Plus } from "lucide-react";
-import { FaRoute, FaHistory, FaCog } from "react-icons/fa";
+import { FaRoute, FaHistory, FaCog, FaCommentDots } from "react-icons/fa";
 import { cn, isIOS } from "@/lib/utils";
 
 const navItems = [
   { path: "/", label: "Routes", icon: FaRoute },
+  { path: "/chat", label: "Chat", icon: FaCommentDots },
   { path: "/history", label: "History", icon: FaHistory },
   { path: "/settings", label: "Settings", icon: FaCog },
 ];
@@ -119,7 +120,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                         onPointerUp={() => setPressedIndex(null)}
                         onPointerLeave={() => setPressedIndex(null)}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-1 w-[76px] h-[64px] transition-all duration-300 ease-out z-10",
+                          "relative flex flex-col items-center justify-center gap-1 w-[64px] h-[64px] transition-all duration-300 ease-out z-10",
                           isActive
                             ? "text-primary"
                             : "text-muted-foreground hover:text-foreground"
