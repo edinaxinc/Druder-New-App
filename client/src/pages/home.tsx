@@ -1013,31 +1013,38 @@ export default function Home() {
 
   // ===== VIEW MODE TOGGLE (shared by My Routes and Assigned) =====
   const renderViewModeToggle = () => (
-    <div className="flex items-center gap-3">
+    <div className="relative flex items-center bg-muted rounded-full p-1">
+      <div
+        className="absolute top-1 bottom-1 rounded-full bg-background shadow-sm transition-all duration-300 ease-in-out"
+        style={{
+          left: viewMode === "weekly" ? "4px" : "50%",
+          width: "calc(50% - 4px)",
+        }}
+      />
       <button
         onClick={() => setViewMode("weekly")}
         className={cn(
-          "flex items-center gap-1.5 text-sm transition-colors",
+          "relative z-10 flex items-center justify-center gap-1.5 text-sm py-1.5 px-4 rounded-full flex-1 transition-colors duration-200",
           viewMode === "weekly"
-            ? "text-foreground font-bold"
+            ? "text-foreground font-semibold"
             : "text-muted-foreground font-medium"
         )}
         data-testid="toggle-weekly"
       >
-        <FaListUl className="h-3.5 w-3.5" />
+        <FaListUl className="h-4 w-4" />
         <span>Weekly</span>
       </button>
       <button
         onClick={() => setViewMode("calendar")}
         className={cn(
-          "flex items-center gap-1.5 text-sm transition-colors",
+          "relative z-10 flex items-center justify-center gap-1.5 text-sm py-1.5 px-4 rounded-full flex-1 transition-colors duration-200",
           viewMode === "calendar"
-            ? "text-foreground font-bold"
+            ? "text-foreground font-semibold"
             : "text-muted-foreground font-medium"
         )}
         data-testid="toggle-calendar"
       >
-        <FaCalendarAlt className="h-3.5 w-3.5" />
+        <FaCalendarAlt className="h-4 w-4" />
         <span>Calendar</span>
       </button>
     </div>
