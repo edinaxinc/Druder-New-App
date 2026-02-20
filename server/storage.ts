@@ -674,6 +674,45 @@ export class DatabaseStorage implements IStorage {
         duration: duration,
         ownerId: ownerId || route.ownerId || null,
       });
+
+      if (isDriverCompletingAssigned && route.ownerId) {
+        let ownerPrice = price;
+        if (durationMinutes !== undefined) {
+          const ownerPricing = await this.getPricingSettings(route.ownerId);
+          const ownerDrivingRate = ownerPricing?.hourlyDrivingRate || 0;
+          ownerPrice = Math.round((durationMinutes / 60) * ownerDrivingRate * 100) / 100;
+        } else {
+          const ownerPricing = await this.getPricingSettings(route.ownerId);
+          const ownerDrivingRate = ownerPricing?.hourlyDrivingRate || 0;
+          if (duration) {
+            ownerPrice = Math.round((duration / 60) * ownerDrivingRate * 100) / 100;
+          }
+        }
+
+        let driverNameForOwner = route.driverName || "";
+        if (!driverNameForOwner && ownerId) {
+          const driverProfile = await this.getUserProfile(ownerId);
+          const driverAppUser = await this.getAppUser(ownerId);
+          driverNameForOwner = [driverProfile?.firstName, driverProfile?.lastName].filter(Boolean).join(" ")
+            || driverAppUser?.fullName || "";
+        }
+
+        await db.insert(rideHistory).values({
+          id: randomUUID(),
+          routeId: route.id,
+          clientIds: route.clientIds,
+          clientNames: route.clientNames,
+          driverId: route.driverId,
+          driverName: driverNameForOwner || route.driverName,
+          fromAddress: route.fromAddress,
+          toAddress: route.toAddress,
+          completedAt: new Date(),
+          isRecurring: !route.isOneTime,
+          price: ownerPrice,
+          duration: duration,
+          ownerId: route.ownerId,
+        });
+      }
     }
     
     if (route.isOneTime && newCompleted) {
@@ -977,6 +1016,58 @@ export class DatabaseStorage implements IStorage {
       stopsCount: stopCount,
       ownerId: ownerId || route.ownerId || null,
     });
+
+    if (isDriverCompletingAssignedRoute && route.ownerId) {
+      const ownerPricing = await this.getPricingSettings(route.ownerId);
+      const ownerDrivingRate = ownerPricing?.hourlyDrivingRate || 0;
+      const ownerWaitingRate = ownerPricing?.hourlyWaitingRate || 0;
+      const ownerStopPrice = ownerPricing?.pricePerStop || 0;
+      const ownerRtPercent = ownerPricing?.roundTripPercent || 50;
+
+      let ownerPrice: number;
+      if (route.isRoundTrip) {
+        ownerPrice = (drivingHours * ownerDrivingRate * (1 + ownerRtPercent / 100)) +
+                     (waitingHours * ownerWaitingRate) +
+                     (stopCount * ownerStopPrice);
+      } else {
+        ownerPrice = (drivingHours * 2 * ownerDrivingRate) +
+                     (stopCount * ownerStopPrice);
+      }
+      ownerPrice = Math.round(ownerPrice * 100) / 100;
+
+      let driverNameForOwner = route.driverName || "";
+      if (!driverNameForOwner && ownerId) {
+        const driverProfile = await this.getUserProfile(ownerId);
+        const driverAppUser = await this.getAppUser(ownerId);
+        driverNameForOwner = [driverProfile?.firstName, driverProfile?.lastName].filter(Boolean).join(" ")
+          || driverAppUser?.fullName || "";
+      }
+
+      await db.insert(rideHistory).values({
+        id: randomUUID(),
+        routeId: route.id,
+        clientIds: route.clientIds,
+        clientNames: route.clientNames,
+        driverId: route.driverId,
+        driverName: driverNameForOwner || route.driverName,
+        fromAddress: route.fromAddress,
+        fromAddressName: route.fromAddressName,
+        fromAddressIcon: route.fromAddressIcon,
+        toAddress: route.toAddress,
+        toAddressName: route.toAddressName,
+        toAddressIcon: route.toAddressIcon,
+        stops: route.stops,
+        completedAt: now,
+        isRecurring: !route.isOneTime,
+        isRoundTrip: route.isRoundTrip,
+        price: ownerPrice,
+        duration: durationMinutes,
+        drivingSeconds: finalDrivingSeconds,
+        waitingSeconds: finalWaitingSeconds,
+        stopsCount: stopCount,
+        ownerId: route.ownerId,
+      });
+    }
     
     const existingTimesForComplete = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
     const finalStep = route.isRoundTrip ? "return" : "destination";
