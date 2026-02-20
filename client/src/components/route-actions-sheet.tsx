@@ -258,14 +258,14 @@ export function RouteActionsSheet({
   const isCompleted = route.timerState === "completed" && route.isCompleted;
 
   const StatusTimerPill = ({ statusLabel }: { statusLabel: string }) => (
-    <div className="bg-muted flex flex-1 gap-2.5 items-center min-w-0 px-4 py-2.5 rounded-lg self-stretch" data-testid="status-timer-pill">
+    <div className="bg-muted flex flex-1 gap-2.5 items-center min-w-0 px-4 py-2.5 rounded-[20px] self-stretch" data-testid="status-timer-pill">
       <div className="flex gap-2.5 items-center shrink-0">
         <Clock className="h-5 w-5 text-muted-foreground" />
         <span className="font-medium text-base text-muted-foreground" data-testid="text-status-label">
           {statusLabel}
         </span>
       </div>
-      <div className="bg-background flex flex-1 items-center justify-center min-w-0 px-2 py-0.5 rounded-md">
+      <div className="bg-background flex flex-1 items-center justify-center min-w-0 px-2 py-0.5 rounded-[12px]">
         <span className="font-bold text-base text-foreground tabular-nums" data-testid="text-timer-display">
           {timerDisplay}
         </span>
