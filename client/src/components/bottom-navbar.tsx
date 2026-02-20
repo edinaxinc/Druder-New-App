@@ -101,17 +101,10 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                     top: '2px',
                     bottom: '2px',
                     borderRadius: activeIndex === 0 ? '26px' : '26px',
-                    background: "linear-gradient(180deg, hsl(var(--primary) / 0.20) 0%, hsl(var(--primary) / 0.10) 100%)",
-                    boxShadow: `
-                      inset 0 1px 2px rgba(255,255,255,0.5),
-                      inset 0 -1px 2px rgba(0,0,0,0.05),
-                      0 0 20px 4px hsl(var(--primary) / 0.20),
-                      0 4px 16px -2px hsl(var(--primary) / 0.15)
-                    `,
-                    border: "1px solid hsl(var(--primary) / 0.20)",
-                    transition: pressedIndex !== null 
-                      ? "left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease-out"
-                      : "left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease-out",
+                    background: "hsl(var(--primary) / 0.10)",
+                    boxShadow: "0 1px 3px hsl(var(--primary) / 0.08)",
+                    border: "1px solid hsl(var(--primary) / 0.15)",
+                    transition: "left 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.15s ease-out",
                     transform: pressedIndex === activeIndex ? "scaleX(1.05) scaleY(1.08)" : "scaleX(1) scaleY(1)",
                   }}
                 />
