@@ -822,7 +822,7 @@ export default function Home() {
             >
               <span className="text-white text-xs font-bold">{initials}</span>
             </div>
-            <span className="font-medium">{selectedSenderData.name}</span>
+            <span className="font-bold">{selectedSenderData.name}</span>
           </button>
           {selectedSenderData.routes.map((route) => (
             <SwipeableRouteCard
