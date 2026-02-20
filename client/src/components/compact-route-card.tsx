@@ -44,6 +44,7 @@ interface CompactRouteCardProps {
   showAssignmentStatus?: boolean;
   showCompletedStatus?: boolean;
   clientColors?: string[];
+  displayLabel?: string;
 }
 
 function MultiColorStripe({ colors }: { colors: string[] }) {
@@ -78,7 +79,8 @@ export function CompactRouteCard({
   onClick, 
   showAssignmentStatus = false,
   showCompletedStatus = false,
-  clientColors = []
+  clientColors = [],
+  displayLabel
 }: CompactRouteCardProps) {
   const isCompleted = route.isCompleted;
   const isDisabled = route.isDisabled;
@@ -89,7 +91,7 @@ export function CompactRouteCard({
   
   const stopsCount = route.stops?.length || 0;
   
-  const clientNames = route.clientNames?.filter((n): n is string => !!n).join(", ");
+  const clientNames = displayLabel || route.clientNames?.filter((n): n is string => !!n).join(", ");
   
   const hasColors = clientColors.length > 0;
   

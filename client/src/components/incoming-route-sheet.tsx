@@ -41,7 +41,7 @@ export function IncomingRouteSheet({
 }: IncomingRouteSheetProps) {
   if (!route) return null;
 
-  const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+  const senderName = route.assignerName || "Sender";
   const isRecurring = !route.isOneTime;
 
   const handleAccept = () => {
@@ -63,7 +63,7 @@ export function IncomingRouteSheet({
       >
         <SheetHeader className="text-left pb-2 shrink-0">
           <SheetTitle className="text-lg">
-            {route.assignerName ? `${route.assignerName}'s Route` : "Incoming Route Request"}
+            {`${senderName}'s Route`}
           </SheetTitle>
         </SheetHeader>
 
@@ -143,15 +143,6 @@ export function IncomingRouteSheet({
             </div>
           </section>
 
-          {displayNames && displayNames !== "Unknown" && (
-            <>
-              <Separator />
-              <section className="space-y-3">
-                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Passengers</h3>
-                <p className="text-base font-medium">{displayNames}</p>
-              </section>
-            </>
-          )}
 
           {contactInfo?.phone && (
             <>

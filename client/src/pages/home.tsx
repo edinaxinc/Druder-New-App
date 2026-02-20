@@ -335,11 +335,6 @@ export default function Home() {
     const senderPhone = route.assignerPhone || "";
 
     const isAlreadyClient = clients.some(c => {
-      if (senderPhone) {
-        const normalizedSender = senderPhone.replace(/\D/g, "");
-        const normalizedClient = (c.phone || "").replace(/\D/g, "");
-        if (normalizedSender && normalizedClient && normalizedSender === normalizedClient) return true;
-      }
       if (senderName && c.name.toLowerCase().trim() === senderName.toLowerCase().trim()) return true;
       return false;
     });
@@ -401,6 +396,13 @@ export default function Home() {
       return { name: route.sharedClientName, phone: route.sharedClientPhone };
     }
     return null;
+  };
+
+  const getRouteDisplayLabel = (route: Route): string | undefined => {
+    if (!route.isMyRoute && route.assignerName) {
+      return route.assignerName;
+    }
+    return undefined;
   };
 
   // ===== CORE DATA FLOW =====
@@ -767,6 +769,7 @@ export default function Home() {
               onAccept={(id) => handleAcceptRoute(id)}
               onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
               disabled={updateAssignmentStatusMutation.isPending}
+              displayLabel={route.assignerName || undefined}
             />
           ))}
         </div>
@@ -835,6 +838,7 @@ export default function Home() {
           setAssignedRouteSheetOpen(true);
         } : handleOpenActions}
         getRouteColors={getRouteColors}
+        getDisplayLabel={getRouteDisplayLabel}
       />
       <section>
         <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
@@ -870,6 +874,7 @@ export default function Home() {
                     setAssignedRouteSheetOpen(true);
                   } : handleOpenActions}
                   getRouteColors={getRouteColors}
+                  getDisplayLabel={getRouteDisplayLabel}
                 />
               </div>
             );
@@ -967,6 +972,7 @@ export default function Home() {
                   setAssignedRouteSheetOpen(true);
                 })() : handleOpenActions(route)}
                 clientColors={getRouteColors(route)}
+                displayLabel={getRouteDisplayLabel(route)}
                 showCompletedStatus={true}
               />
             ))
