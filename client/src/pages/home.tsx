@@ -713,7 +713,7 @@ export default function Home() {
           >
             <span className="text-white text-xs font-bold">{initials}</span>
           </div>
-          <span className="font-medium">{selectedDriverData.name}</span>
+          <span className="font-bold">{selectedDriverData.name}</span>
         </button>
         {selectedDriverData.routes.map((route) => (
           <CompactRouteCard
