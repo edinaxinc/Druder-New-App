@@ -1,42 +1,8 @@
 import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
-import { cn, formatTime } from "@/lib/utils";
+import { cn, formatTime, shortenAddress } from "@/lib/utils";
 import { Clock, Repeat, Check, X, RotateCcw } from "lucide-react";
 import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
-
-function extractCityFromAddress(address: string | null | undefined, addressName: string | null | undefined): string {
-  if (addressName && addressName.trim()) {
-    return addressName;
-  }
-  
-  if (!address) return "Unknown";
-  
-  const parts = address.split(",").map(p => p.trim());
-  
-  if (parts.length >= 2) {
-    const potentialCity = parts[1];
-    
-    const stateAbbrs = ["NY", "NJ", "CA", "TX", "FL", "PA", "OH", "IL", "GA", "NC", "MI", "VA", "WA", "AZ", "MA", "TN", "IN", "MO", "MD", "WI", "CO", "MN", "SC", "AL", "LA", "KY", "OR", "OK", "CT", "UT", "IA", "NV", "AR", "MS", "KS", "NM", "NE", "ID", "WV", "HI", "NH", "ME", "MT", "RI", "DE", "SD", "ND", "AK", "VT", "WY", "DC"];
-    const stateNames = ["New York", "New Jersey", "California", "Texas", "Florida", "Pennsylvania", "United States", "USA"];
-    
-    const cleanCity = potentialCity.replace(/\d{5}(-\d{4})?/, "").trim();
-    
-    if (cleanCity && !stateAbbrs.includes(cleanCity.toUpperCase()) && !stateNames.some(s => cleanCity.toLowerCase() === s.toLowerCase())) {
-      return cleanCity;
-    }
-    
-    if (parts.length >= 3) {
-      const thirdPart = parts[2].replace(/\d{5}(-\d{4})?/, "").trim();
-      if (thirdPart && !stateAbbrs.includes(thirdPart.toUpperCase())) {
-        return parts[1];
-      }
-    }
-    
-    return cleanCity || parts[0].substring(0, 20);
-  }
-  
-  return address.length > 20 ? address.substring(0, 20) + "..." : address;
-}
 
 interface CompactRouteCardProps {
   route: Route;
@@ -72,8 +38,8 @@ export function CompactRouteCard({
   const isDisabled = route.isDisabled;
   const isRecurring = !route.isOneTime;
   
-  const fromCity = extractCityFromAddress(route.fromAddress, route.fromAddressName);
-  const toCity = extractCityFromAddress(route.toAddress, route.toAddressName);
+  const fromCity = shortenAddress(route.fromAddress, route.fromAddressName);
+  const toCity = shortenAddress(route.toAddress, route.toAddressName);
   
   const stopsCount = route.stops?.length || 0;
   
@@ -179,4 +145,3 @@ export function CompactRouteCard({
   );
 }
 
-export { extractCityFromAddress };

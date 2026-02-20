@@ -40,7 +40,7 @@ import { RideDetailSheet } from "@/components/ride-detail-sheet";
 import { InsertRoute } from "@shared/schema";
 import { generateInvoicePDF } from "@/lib/generateInvoicePDF";
 import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
-import { extractCityFromAddress } from "@/components/compact-route-card";
+import { shortenAddress } from "@/lib/utils";
 import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface WeeklySummary {
@@ -867,8 +867,8 @@ export default function HistoryPage() {
 
   const renderRideItem = (ride: RideHistory) => {
     const clientColors = getClientColors(ride.clientIds);
-    const fromCity = extractCityFromAddress(ride.fromAddress, ride.fromAddressName);
-    const toCity = extractCityFromAddress(ride.toAddress, ride.toAddressName);
+    const fromCity = shortenAddress(ride.fromAddress, ride.fromAddressName);
+    const toCity = shortenAddress(ride.toAddress, ride.toAddressName);
     const stopsCount = ride.stopsCount ?? 0;
     const invoiceLabel = getInvoiceLabel(ride.id);
     const invoiceStatus = rideInvoiceStatus[ride.id]?.status;

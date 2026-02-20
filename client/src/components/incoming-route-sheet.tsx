@@ -117,6 +117,7 @@ export function IncomingRouteSheet({
                     addressName={route.fromAddressName}
                     address={route.fromAddress}
                     showNavigate
+                    showCityOnly
                     position={getPos(itemIdx++)}
                     data-testid="address-from"
                   />
@@ -126,6 +127,7 @@ export function IncomingRouteSheet({
                       label={`Stop ${index + 1}`}
                       address={stop}
                       showNavigate
+                      showCityOnly
                       variant="stop"
                       position={getPos(itemIdx++)}
                       data-testid={`address-stop-${index}`}
@@ -136,6 +138,7 @@ export function IncomingRouteSheet({
                     addressName={route.toAddressName}
                     address={route.toAddress}
                     showNavigate
+                    showCityOnly
                     position={getPos(itemIdx++)}
                     data-testid="address-to"
                   />
@@ -145,6 +148,7 @@ export function IncomingRouteSheet({
                       addressName={route.fromAddressName}
                       address={route.fromAddress}
                       showNavigate
+                      showCityOnly
                       position={getPos(itemIdx++)}
                       data-testid="address-return"
                     />
