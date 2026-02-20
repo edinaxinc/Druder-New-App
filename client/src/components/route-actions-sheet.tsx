@@ -617,6 +617,43 @@ export function RouteActionsSheet({
                 if (idx === totalItems - 1) return "last";
                 return "middle";
               };
+
+              const getStepStatus = (itemType: "from" | "stop" | "to" | "return", stopIndex?: number): "reached" | "final" | null => {
+                const ts = route.timerState;
+                if (!ts || ts === "idle") return null;
+
+                if (itemType === "from") {
+                  return "reached";
+                }
+
+                if (itemType === "stop" && stopIndex !== undefined) {
+                  if (isCompleted) return "reached";
+                  if (stopIndex < currentStop) return "reached";
+                  return null;
+                }
+
+                if (itemType === "to") {
+                  if (isCompleted) {
+                    return hasReturn ? "reached" : "final";
+                  }
+                  if (ts === "waiting_return" || ts === "driving_return") return "reached";
+                  if (ts === "completed") return hasReturn ? "reached" : "final";
+                  return null;
+                }
+
+                if (itemType === "return") {
+                  if (isCompleted || ts === "completed") return "final";
+                  return null;
+                }
+
+                return null;
+              };
+
+              const fromStatus = getStepStatus("from");
+              const stopStatuses = stops.map((_, i) => getStepStatus("stop", i));
+              const toStatus = getStepStatus("to");
+              const returnStatus = hasReturn ? getStepStatus("return") : null;
+
               let itemIdx = 0;
               return (
                 <div className="border border-border rounded-[16px] px-3">
@@ -627,6 +664,7 @@ export function RouteActionsSheet({
                     isCompleted={route.isCompleted}
                     showNavigate
                     position={getPos(itemIdx++)}
+                    stepStatus={fromStatus}
                     data-testid="address-from"
                   />
                   {stops.map((stop, index) => (
@@ -638,6 +676,8 @@ export function RouteActionsSheet({
                       showNavigate
                       variant="stop"
                       position={getPos(itemIdx++)}
+                      stepStatus={stopStatuses[index]}
+                      prevStepStatus={index === 0 ? fromStatus : stopStatuses[index - 1]}
                       data-testid={`address-stop-${index}`}
                     />
                   ))}
@@ -648,6 +688,8 @@ export function RouteActionsSheet({
                     isCompleted={route.isCompleted}
                     showNavigate
                     position={getPos(itemIdx++)}
+                    stepStatus={toStatus}
+                    prevStepStatus={stops.length > 0 ? stopStatuses[stops.length - 1] : fromStatus}
                     data-testid="address-to"
                   />
                   {hasReturn && (
@@ -658,6 +700,8 @@ export function RouteActionsSheet({
                       isCompleted={route.isCompleted}
                       showNavigate
                       position={getPos(itemIdx++)}
+                      stepStatus={returnStatus}
+                      prevStepStatus={toStatus}
                       data-testid="address-return"
                     />
                   )}

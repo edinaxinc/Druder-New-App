@@ -27,6 +27,8 @@ interface AddressCardProps {
   onNavigate?: () => void;
   variant?: "default" | "stop";
   position?: "first" | "middle" | "last" | "only";
+  stepStatus?: "reached" | "final" | null;
+  prevStepStatus?: "reached" | "final" | null;
   "data-testid"?: string;
 }
 
@@ -39,6 +41,8 @@ export function AddressCard({
   onNavigate,
   variant = "default",
   position,
+  stepStatus,
+  prevStepStatus,
   "data-testid": testId,
 }: AddressCardProps) {
   const isStop = variant === "stop";
@@ -59,22 +63,44 @@ export function AddressCard({
     const isFirst = position === "first" || position === "only";
     const isLast = position === "last" || position === "only";
 
+    const dotColor = stepStatus === "reached"
+      ? "bg-[#4285F4]"
+      : stepStatus === "final"
+        ? "bg-[#469542]"
+        : isStop
+          ? "bg-amber-500"
+          : isFirst
+            ? "bg-foreground"
+            : isLast
+              ? "border-2 border-foreground"
+              : "bg-foreground";
+
+    const topLineColor = stepStatus === "final"
+      ? "bg-[#469542]"
+      : stepStatus === "reached"
+        ? "bg-[#4285F4]"
+        : prevStepStatus === "reached"
+          ? "bg-[#4285F4]"
+          : prevStepStatus === "final"
+            ? "bg-[#469542]"
+            : "bg-border";
+
+    const bottomLineColor = stepStatus === "reached"
+      ? "bg-[#4285F4]"
+      : stepStatus === "final"
+        ? "bg-[#469542]"
+        : "bg-border";
+
     return (
       <div className="flex gap-3" data-testid={testId}>
         <div className="flex flex-col items-center shrink-0 w-5">
-          {!isFirst && <div className="w-0.5 flex-1 bg-border" />}
+          {!isFirst && <div className={cn("w-0.5 flex-1 transition-colors duration-300", topLineColor)} />}
           {isFirst && <div className="flex-1" />}
           <div className={cn(
-            "w-3 h-3 rounded-full shrink-0 my-0.5",
-            isStop
-              ? "bg-amber-500"
-              : isFirst
-                ? "bg-foreground"
-                : isLast
-                  ? "border-2 border-foreground"
-                  : "bg-foreground"
+            "w-3 h-3 rounded-full shrink-0 my-0.5 transition-colors duration-300",
+            dotColor
           )} />
-          {!isLast && <div className="w-0.5 flex-1 bg-border" />}
+          {!isLast && <div className={cn("w-0.5 flex-1 transition-colors duration-300", bottomLineColor)} />}
           {isLast && <div className="flex-1" />}
         </div>
         <div className="flex-1 min-w-0 py-2">
