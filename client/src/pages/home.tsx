@@ -1046,7 +1046,7 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className={cn(
-        "sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 pt-4 relative transition-all duration-300",
+        "fixed top-0 left-0 right-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 pt-4 transition-all duration-300",
         (actionsSheetOpen || assignedRouteSheetOpen || incomingSheetOpen) && "opacity-0 pointer-events-none -translate-y-full"
       )}>
         <div ref={tabContainerRef} className="flex flex-wrap gap-1 pb-4 relative">
@@ -1115,7 +1115,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="px-4 pt-4" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      <div className="px-4 pt-[76px]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
 
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && (
         <div className="flex items-center justify-between gap-2 mb-4">
