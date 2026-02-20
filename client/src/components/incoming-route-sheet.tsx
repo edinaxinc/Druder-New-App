@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Route } from "@shared/schema";
 import { ActionButton } from "@/components/action-button";
-import { Check, X, Clock, Repeat, Car, StickyNote } from "lucide-react";
+import { Check, X, Clock, Repeat, RotateCcw, StickyNote } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { AddressCard } from "@/components/address-card";
 
@@ -83,7 +83,7 @@ export function IncomingRouteSheet({
               )}
               {route.isRoundTrip && (
                 <Badge variant="secondary" className="flex items-center gap-1 font-semibold px-3 py-1">
-                  <Car className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   Round-trip
                 </Badge>
               )}
