@@ -1128,14 +1128,13 @@ export default function Home() {
         <div className="flex items-center justify-between gap-2 mb-4">
           {renderViewModeToggle()}
           {mainTab === "my-routes" && (
-            <Button
-              variant="ghost"
-              size="icon"
+            <button
+              className="h-9 w-9 rounded-full bg-muted flex items-center justify-center shrink-0 hover-elevate active-elevate-2"
               onClick={() => setExportSheetOpen(true)}
               data-testid="button-export"
             >
-              <Download className="h-5 w-5" />
-            </Button>
+              <Download className="h-4 w-4 text-muted-foreground" />
+            </button>
           )}
         </div>
       )}
