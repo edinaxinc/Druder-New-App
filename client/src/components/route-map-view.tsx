@@ -83,13 +83,16 @@ function getVisibleMapDimensions(snapPercent: number) {
   const topPadding = 70;
   const bottomPadding = 20;
   const sidePadding = 40;
-  const drawerH = Math.round(viewportH * snapPercent);
-  const visibleH = viewportH - drawerH - topPadding - bottomPadding;
-  const visibleW = viewportW - sidePadding * 2;
-  const visibleCenterY = topPadding + visibleH / 2;
+  const actualDrawerH = Math.round(viewportH * snapPercent);
+  const actualVisibleH = viewportH - actualDrawerH - topPadding - bottomPadding;
+  const actualVisibleCenterY = topPadding + Math.max(actualVisibleH, 0) / 2;
   const mapCenterY = viewportH / 2;
-  const offsetY = mapCenterY - visibleCenterY;
-  return { visibleW: Math.max(visibleW, 80), visibleH: Math.max(visibleH, 80), offsetY, drawerH };
+  const offsetY = mapCenterY - actualVisibleCenterY;
+  const zoomSnapCap = Math.min(snapPercent, 0.6);
+  const zoomDrawerH = Math.round(viewportH * zoomSnapCap);
+  const zoomVisibleH = viewportH - zoomDrawerH - topPadding - bottomPadding;
+  const visibleW = viewportW - sidePadding * 2;
+  return { visibleW: Math.max(visibleW, 100), visibleH: Math.max(zoomVisibleH, 150), offsetY, drawerH: actualDrawerH };
 }
 
 function latRad(lat: number): number {
@@ -170,30 +173,30 @@ function createAddressLabelOverlay(
       const badgeText = isDark ? "#cccccc" : "#444444";
       const chevronColor = isDark ? "#666666" : "#999999";
 
-      let badgeHtml = "";
-      if (type === "pickup" && pickupTime) {
-        badgeHtml = `<div style="display:flex;align-items:center;justify-content:center;background:${badgeBg};border-radius:6px;padding:2px 6px;margin-right:6px;flex-shrink:0;">
-          <span style="font-size:10px;font-weight:700;color:${badgeText};font-family:Inter,system-ui,sans-serif;letter-spacing:0.02em;">${pickupTime}</span>
-        </div>`;
-      }
-
       const dotColor = type === "pickup" ? (isDark ? "#ffffff" : "#000000") : type === "dropoff" ? "transparent" : (isDark ? "#ffffff" : "#000000");
       const dotBorder = type === "dropoff" ? `2px solid ${isDark ? "#ffffff" : "#000000"}` : "none";
       const dotSize = type === "stop" ? "6px" : "8px";
 
+      const timeHtml = type === "pickup" && pickupTime
+        ? `<div style="display:flex;align-items:center;gap:3px;background:${badgeBg};border-radius:6px;padding:1px 5px;margin-left:auto;flex-shrink:0;">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="${badgeText}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span style="font-size:10px;font-weight:600;color:${badgeText};font-family:Inter,system-ui,sans-serif;letter-spacing:0.01em;">${pickupTime}</span>
+          </div>`
+        : "";
+
       this.div.innerHTML = `
         <div style="display:flex;align-items:center;gap:0;">
-          ${badgeHtml}
           <div style="display:flex;align-items:center;gap:0;">
             <div style="width:${dotSize};height:${dotSize};border-radius:50%;background:${dotColor};border:${dotBorder};flex-shrink:0;"></div>
             <div style="width:8px;height:2px;background:${borderColor};"></div>
           </div>
-          <div style="display:flex;align-items:center;background:${bgColor};border:1px solid ${borderColor};border-radius:10px;padding:6px 8px 6px 10px;box-shadow:0 2px 8px rgba(0,0,0,${isDark ? '0.4' : '0.12'});max-width:200px;">
-            <div style="flex:1;min-width:0;margin-right:4px;">
-              <div style="font-size:13px;font-weight:600;color:${textColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;">${street}</div>
-              ${area ? `<div style="font-size:11px;color:${subTextColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;">${area}</div>` : ""}
+          <div style="display:flex;flex-direction:column;background:${bgColor};border:1px solid ${borderColor};border-radius:10px;padding:6px 8px 6px 10px;box-shadow:0 2px 8px rgba(0,0,0,${isDark ? '0.4' : '0.12'});max-width:220px;min-width:0;">
+            <div style="display:flex;align-items:center;gap:4px;">
+              <div style="font-size:13px;font-weight:600;color:${textColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;flex:1;min-width:0;">${street}</div>
+              ${timeHtml}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${chevronColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </div>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${chevronColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            ${area ? `<div style="font-size:11px;color:${subTextColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;margin-top:1px;">${area}</div>` : ""}
           </div>
         </div>
       `;
