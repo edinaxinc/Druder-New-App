@@ -97,7 +97,16 @@ export default function Home() {
   const [viewMode, setViewMode] = useState<ViewMode>("weekly");
   const [calendarMonth, setCalendarMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
+  const [isHeaderStuck, setIsHeaderStuck] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderStuck(window.scrollY > 10);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -701,20 +710,25 @@ export default function Home() {
     const initials = selectedDriverData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
     return (
       <div className="space-y-3">
-        <button
-          onClick={() => setSelectedDriverId(null)}
-          className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
-          data-testid="button-back-assigned"
-        >
-          <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-          <div
-            className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-            style={{ backgroundColor: drivers.find(d => d.id === selectedDriverId)?.color || "#6B7280" }}
+        <div className={cn(
+          "sticky top-[88px] z-30 -mx-4 px-4 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b transition-[border-color] duration-200",
+          isHeaderStuck ? "border-border" : "border-transparent"
+        )}>
+          <button
+            onClick={() => setSelectedDriverId(null)}
+            className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
+            data-testid="button-back-assigned"
           >
-            <span className="text-white text-xs font-bold">{initials}</span>
-          </div>
-          <span className="font-bold">{selectedDriverData.name}</span>
-        </button>
+            <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+            <div
+              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              style={{ backgroundColor: drivers.find(d => d.id === selectedDriverId)?.color || "#6B7280" }}
+            >
+              <span className="text-white text-xs font-bold">{initials}</span>
+            </div>
+            <span className="font-bold">{selectedDriverData.name}</span>
+          </button>
+        </div>
         {selectedDriverData.routes.map((route) => (
           <CompactRouteCard
             key={route.id}
@@ -810,20 +824,25 @@ export default function Home() {
       const initials = selectedSenderData.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
       return (
         <div className="space-y-3">
-          <button
-            onClick={() => setSelectedSenderId(null)}
-            className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
-            data-testid="button-back-incoming"
-          >
-            <ChevronLeft className="h-5 w-5 text-muted-foreground" />
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-              style={{ backgroundColor: ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"][selectedSenderData.name.split("").reduce((a: number, c: string) => a + c.charCodeAt(0), 0) % 10] }}
+          <div className={cn(
+            "sticky top-[88px] z-30 -mx-4 px-4 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b transition-[border-color] duration-200",
+            isHeaderStuck ? "border-border" : "border-transparent"
+          )}>
+            <button
+              onClick={() => setSelectedSenderId(null)}
+              className="flex items-center gap-3 py-1 hover-elevate rounded-lg"
+              data-testid="button-back-incoming"
             >
-              <span className="text-white text-xs font-bold">{initials}</span>
-            </div>
-            <span className="font-bold">{selectedSenderData.name}</span>
-          </button>
+              <ChevronLeft className="h-5 w-5 text-muted-foreground" />
+              <div
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+                style={{ backgroundColor: ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"][selectedSenderData.name.split("").reduce((a: number, c: string) => a + c.charCodeAt(0), 0) % 10] }}
+              >
+                <span className="text-white text-xs font-bold">{initials}</span>
+              </div>
+              <span className="font-bold">{selectedSenderData.name}</span>
+            </button>
+          </div>
           {selectedSenderData.routes.map((route) => (
             <SwipeableRouteCard
               key={route.id}
