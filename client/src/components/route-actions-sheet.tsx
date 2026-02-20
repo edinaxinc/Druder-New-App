@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -42,6 +42,7 @@ interface RouteActionsSheetProps {
   clientColors?: string[];
   contactInfo?: ContactInfo | null;
   secondaryContactInfo?: ContactInfo | null;
+  onSnapChange?: (snap: number | string | null) => void;
 }
 
 function formatDuration(startTime: Date | null, endTime: Date | null): string {
@@ -115,6 +116,7 @@ export function RouteActionsSheet({
   clientColors = [],
   contactInfo,
   secondaryContactInfo,
+  onSnapChange,
 }: RouteActionsSheetProps) {
   const { toast } = useToast();
   const [showDurationInput, setShowDurationInput] = useState(false);
@@ -124,7 +126,11 @@ export function RouteActionsSheet({
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
   const [, setTick] = useState(0);
-  const [snap, setSnap] = useState<number | string | null>(0.55);
+  const [snap, setSnapState] = useState<number | string | null>(0.55);
+  const setSnap = useCallback((val: number | string | null) => {
+    setSnapState(val);
+    onSnapChange?.(val);
+  }, [onSnapChange]);
 
   useEffect(() => {
     const isTimerActive = 
@@ -541,9 +547,9 @@ export function RouteActionsSheet({
     : `${displayNames}'s Route`;
 
   return (
-    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
+    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
       <DrawerContent
-        overlayClassName="bg-transparent"
+        overlayClassName="bg-transparent pointer-events-none"
         noCloseOnOverlayClick
       >
         <DrawerHeader className="text-left pb-2 shrink-0">

@@ -49,23 +49,17 @@ const DARK_MAP_STYLES = [
   { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#3d3d3d" }] },
 ];
 
-function createMarkerSvg(label: string, color: string, textColor: string = "#fff"): string {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
-    <path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 24 16 24s16-12 16-24C32 7.163 24.837 0 16 0z" fill="${color}"/>
-    <circle cx="16" cy="15" r="9" fill="${textColor}" opacity="0.25"/>
-    <text x="16" y="19" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="${textColor}">${label}</text>
+function createDotMarker(color: string, borderColor: string, size: number = 14): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size * 2}" height="${size * 2}" viewBox="0 0 ${size * 2} ${size * 2}">
+    <circle cx="${size}" cy="${size}" r="${size - 1}" fill="${color}" stroke="${borderColor}" stroke-width="2"/>
   </svg>`;
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-function createStopMarkerSvg(letter: string, isDark: boolean): string {
-  const bgColor = isDark ? "#ffffff" : "#000000";
-  const textColor = isDark ? "#000000" : "#ffffff";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
-    <circle cx="14" cy="14" r="13" fill="${bgColor}" stroke="${isDark ? '#333' : '#ccc'}" stroke-width="1"/>
-    <text x="14" y="18.5" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="600" fill="${textColor}">${letter}</text>
-  </svg>`;
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+function createStopDotMarker(isDark: boolean): string {
+  const fill = isDark ? "#ffffff" : "#000000";
+  const border = isDark ? "#444444" : "#cccccc";
+  return createDotMarker(fill, border, 8);
 }
 
 function extractShortAddress(address: string, addressName?: string | null): string {
@@ -74,21 +68,30 @@ function extractShortAddress(address: string, addressName?: string | null): stri
   return parts[0]?.trim() || address;
 }
 
+function getDrawerBottomPx(snapPercent: number): number {
+  const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
+  return Math.round(viewportH * snapPercent) + 30;
+}
+
 interface RouteMapViewProps {
   route: Route | null;
   visible: boolean;
   onClose?: () => void;
+  drawerSnap?: number | string | null;
 }
 
-export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
+export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
   const directionsRendererRef = useRef<any>(null);
+  const boundsRef = useRef<any>(null);
   const { resolvedTheme } = useTheme();
   const [mapReady, setMapReady] = useState(false);
   const prevRouteIdRef = useRef<string | null>(null);
   const isDark = resolvedTheme === "dark";
+
+  const snapPercent = typeof drawerSnap === "number" ? drawerSnap : 0.55;
 
   const clearMap = useCallback(() => {
     markersRef.current.forEach((m) => m.setMap(null));
@@ -97,6 +100,7 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
       directionsRendererRef.current.setMap(null);
       directionsRendererRef.current = null;
     }
+    boundsRef.current = null;
   }, []);
 
   useEffect(() => {
@@ -140,6 +144,13 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
   }, [isDark]);
 
   useEffect(() => {
+    if (mapInstanceRef.current && boundsRef.current) {
+      const bottomPx = getDrawerBottomPx(snapPercent);
+      mapInstanceRef.current.fitBounds(boundsRef.current, { top: 100, bottom: bottomPx, left: 50, right: 50 });
+    }
+  }, [snapPercent]);
+
+  useEffect(() => {
     if (!mapReady || !mapInstanceRef.current || !route || !visible) return;
 
     if (prevRouteIdRef.current === route.id) return;
@@ -152,6 +163,7 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
     const gmaps = (window as any).google.maps;
     const directionsService = new gmaps.DirectionsService();
     const routeLineColor = isDark ? "#ffffff" : "#000000";
+    const bottomPx = getDrawerBottomPx(snapPercent);
 
     const stops = route.stops?.filter((s: string | null) => s && s.trim()) || [];
     const waypoints = stops.map((stop: string) => ({
@@ -176,8 +188,8 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
             suppressMarkers: true,
             polylineOptions: {
               strokeColor: routeLineColor,
-              strokeWeight: 4,
-              strokeOpacity: 0.9,
+              strokeWeight: 5,
+              strokeOpacity: 1,
             },
           });
           directionsRendererRef.current = renderer;
@@ -185,44 +197,43 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
           const legs = result.routes[0]?.legs;
           if (!legs) return;
 
-          const pickupIcon = createMarkerSvg("P", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
+          const pickupDot = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
           const pickupMarker = new gmaps.Marker({
             position: legs[0].start_location,
             map,
             icon: {
-              url: pickupIcon,
-              scaledSize: new gmaps.Size(32, 40),
-              anchor: new gmaps.Point(16, 40),
+              url: pickupDot,
+              scaledSize: new gmaps.Size(24, 24),
+              anchor: new gmaps.Point(12, 12),
             },
             zIndex: 10,
           });
           markersRef.current.push(pickupMarker);
 
           stops.forEach((_: string, i: number) => {
-            const letter = String.fromCharCode(65 + i);
-            const stopIcon = createStopMarkerSvg(letter, isDark);
+            const stopDot = createStopDotMarker(isDark);
             const marker = new gmaps.Marker({
               position: legs[i].end_location,
               map,
               icon: {
-                url: stopIcon,
-                scaledSize: new gmaps.Size(28, 28),
-                anchor: new gmaps.Point(14, 14),
+                url: stopDot,
+                scaledSize: new gmaps.Size(16, 16),
+                anchor: new gmaps.Point(8, 8),
               },
               zIndex: 5,
             });
             markersRef.current.push(marker);
           });
 
-          const dropoffIcon = createMarkerSvg("D", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
+          const dropoffDot = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
           const lastLeg = legs[legs.length - 1];
           const dropoffMarker = new gmaps.Marker({
             position: lastLeg.end_location,
             map,
             icon: {
-              url: dropoffIcon,
-              scaledSize: new gmaps.Size(32, 40),
-              anchor: new gmaps.Point(16, 40),
+              url: dropoffDot,
+              scaledSize: new gmaps.Size(24, 24),
+              anchor: new gmaps.Point(12, 12),
             },
             zIndex: 10,
           });
@@ -230,7 +241,8 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
 
           const bounds = result.routes[0].bounds;
           if (bounds) {
-            map.fitBounds(bounds, { top: 80, bottom: 380, left: 50, right: 50 });
+            boundsRef.current = bounds;
+            map.fitBounds(bounds, { top: 100, bottom: bottomPx, left: 50, right: 50 });
           }
         } else {
           const geocoder = new gmaps.Geocoder();
@@ -247,34 +259,31 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
                 bounds.extend(pos);
 
                 let icon: string;
-                let size: any;
-                let anchor: any;
+                let size: number;
 
-                if (index === 0) {
-                  icon = createMarkerSvg("P", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
-                  size = new gmaps.Size(32, 40);
-                  anchor = new gmaps.Point(16, 40);
-                } else if (index === addresses.length - 1) {
-                  icon = createMarkerSvg("D", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
-                  size = new gmaps.Size(32, 40);
-                  anchor = new gmaps.Point(16, 40);
+                if (index === 0 || index === addresses.length - 1) {
+                  icon = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
+                  size = 24;
                 } else {
-                  const letter = String.fromCharCode(64 + index);
-                  icon = createStopMarkerSvg(letter, isDark);
-                  size = new gmaps.Size(28, 28);
-                  anchor = new gmaps.Point(14, 14);
+                  icon = createStopDotMarker(isDark);
+                  size = 16;
                 }
 
                 const marker = new gmaps.Marker({
                   position: pos,
                   map,
-                  icon: { url: icon, scaledSize: size, anchor },
+                  icon: {
+                    url: icon,
+                    scaledSize: new gmaps.Size(size, size),
+                    anchor: new gmaps.Point(size / 2, size / 2),
+                  },
                 });
                 markersRef.current.push(marker);
               }
 
               if (resolved === addresses.length) {
-                map.fitBounds(bounds, { top: 80, bottom: 380, left: 50, right: 50 });
+                boundsRef.current = bounds;
+                map.fitBounds(bounds, { top: 100, bottom: bottomPx, left: 50, right: 50 });
               }
             });
           });
@@ -283,7 +292,7 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
     );
 
     return () => { cancelled = true; };
-  }, [mapReady, route, visible, isDark, clearMap]);
+  }, [mapReady, route, visible, isDark, clearMap, snapPercent]);
 
   useEffect(() => {
     if (!visible) {
@@ -316,19 +325,26 @@ export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
       </button>
 
       {route && (
-        <div className="absolute top-4 left-4 z-40 flex flex-col gap-2 pointer-events-none max-w-[75%]">
-          <div className="inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-neutral-800 rounded-full shadow-md border border-border/40">
-            <div className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
-              <MapPin className="h-3.5 w-3.5 text-primary" />
+        <div className="absolute top-4 left-4 right-16 z-40 pointer-events-none">
+          <div className="bg-white dark:bg-neutral-800 rounded-[16px] shadow-lg border border-border/40 px-4 py-3">
+            <div className="flex items-center gap-3">
+              <div className="flex flex-col items-center gap-1 shrink-0">
+                <div className="w-3 h-3 rounded-full bg-foreground border-2 border-background" />
+                <div className="w-0.5 h-4 bg-border" />
+                <div className="w-3 h-3 rounded-full border-2 border-foreground bg-background" />
+              </div>
+              <div className="flex-1 min-w-0 flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
+                </div>
+                <div className="h-px bg-border" />
+                <div className="flex items-center gap-2">
+                  <Flag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                  <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
+                </div>
+              </div>
             </div>
-            <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-neutral-800 rounded-full shadow-md border border-border/40">
-            <div className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
-              <Flag className="h-3.5 w-3.5 text-primary" />
-            </div>
-            <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
           </div>
         </div>
       )}

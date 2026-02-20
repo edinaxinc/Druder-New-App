@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -21,6 +21,7 @@ interface IncomingRouteSheetProps {
   onReject: (id: string) => void;
   isPending?: boolean;
   clientColors?: string[];
+  onSnapChange?: (snap: number | string | null) => void;
 }
 
 export function IncomingRouteSheet({
@@ -31,8 +32,13 @@ export function IncomingRouteSheet({
   onReject,
   isPending = false,
   clientColors = [],
+  onSnapChange,
 }: IncomingRouteSheetProps) {
-  const [snap, setSnap] = useState<number | string | null>(0.55);
+  const [snap, setSnapState] = useState<number | string | null>(0.55);
+  const setSnap = useCallback((val: number | string | null) => {
+    setSnapState(val);
+    onSnapChange?.(val);
+  }, [onSnapChange]);
 
   if (!route) return null;
 
@@ -54,8 +60,8 @@ export function IncomingRouteSheet({
   };
 
   return (
-    <Drawer open={open} onOpenChange={handleOpenChange} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
-      <DrawerContent overlayClassName="bg-transparent" noCloseOnOverlayClick>
+    <Drawer open={open} onOpenChange={handleOpenChange} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
+      <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
         <DrawerHeader className="text-left pb-2 shrink-0">
           <DrawerTitle className="text-lg">
             {`${senderName}'s Route`}
