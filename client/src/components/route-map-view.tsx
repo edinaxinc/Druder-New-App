@@ -62,15 +62,112 @@ function createStopDotMarker(isDark: boolean): string {
   return createDotMarker(fill, border, 8);
 }
 
-function extractShortAddress(address: string, addressName?: string | null): string {
-  if (addressName) return addressName;
-  const parts = address.split(",");
-  return parts[0]?.trim() || address;
+function formatPickupTime(time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const period = h >= 12 ? "PM" : "AM";
+  const hour12 = h === 0 ? 12 : h > 12 ? h - 12 : h;
+  return `${hour12}:${m.toString().padStart(2, "0")} ${period}`;
+}
+
+function extractAddressParts(address: string, addressName?: string | null): { street: string; area: string } {
+  const parts = address.split(",").map(p => p.trim());
+  if (addressName) {
+    return { street: addressName, area: parts.slice(1, 3).join(", ") || "" };
+  }
+  return { street: parts[0] || address, area: parts.slice(1, 3).join(", ") || "" };
 }
 
 function getDrawerBottomPx(snapPercent: number): number {
   const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
-  return Math.round(viewportH * snapPercent) + 30;
+  return Math.round(viewportH * snapPercent) + 40;
+}
+
+function createAddressLabelOverlay(
+  gmaps: any,
+  map: any,
+  position: any,
+  street: string,
+  area: string,
+  isDark: boolean,
+  type: "pickup" | "dropoff" | "stop",
+  pickupTime?: string | null,
+): any {
+  class AddressLabel extends gmaps.OverlayView {
+    position: any;
+    div: HTMLDivElement | null = null;
+
+    constructor(pos: any) {
+      super();
+      this.position = pos;
+      this.setMap(map);
+    }
+
+    onAdd() {
+      this.div = document.createElement("div");
+      this.div.style.position = "absolute";
+      this.div.style.cursor = "default";
+      this.div.style.whiteSpace = "nowrap";
+      this.div.style.zIndex = type === "pickup" ? "20" : type === "dropoff" ? "15" : "10";
+
+      const bgColor = isDark ? "#1a1a1a" : "#ffffff";
+      const textColor = isDark ? "#ffffff" : "#000000";
+      const subTextColor = isDark ? "#999999" : "#666666";
+      const borderColor = isDark ? "#333333" : "#e0e0e0";
+      const badgeBg = isDark ? "#333333" : "#f0f0f0";
+      const badgeText = isDark ? "#cccccc" : "#444444";
+      const chevronColor = isDark ? "#666666" : "#999999";
+
+      let badgeHtml = "";
+      if (type === "pickup" && pickupTime) {
+        badgeHtml = `<div style="display:flex;align-items:center;justify-content:center;background:${badgeBg};border-radius:6px;padding:2px 6px;margin-right:6px;flex-shrink:0;">
+          <span style="font-size:10px;font-weight:700;color:${badgeText};font-family:Inter,system-ui,sans-serif;letter-spacing:0.02em;">${pickupTime}</span>
+        </div>`;
+      }
+
+      const dotColor = type === "pickup" ? (isDark ? "#ffffff" : "#000000") : type === "dropoff" ? "transparent" : (isDark ? "#ffffff" : "#000000");
+      const dotBorder = type === "dropoff" ? `2px solid ${isDark ? "#ffffff" : "#000000"}` : "none";
+      const dotSize = type === "stop" ? "6px" : "8px";
+
+      this.div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:0;">
+          ${badgeHtml}
+          <div style="display:flex;align-items:center;gap:0;">
+            <div style="width:${dotSize};height:${dotSize};border-radius:50%;background:${dotColor};border:${dotBorder};flex-shrink:0;"></div>
+            <div style="width:8px;height:2px;background:${borderColor};"></div>
+          </div>
+          <div style="display:flex;align-items:center;background:${bgColor};border:1px solid ${borderColor};border-radius:10px;padding:6px 8px 6px 10px;box-shadow:0 2px 8px rgba(0,0,0,${isDark ? '0.4' : '0.12'});max-width:200px;">
+            <div style="flex:1;min-width:0;margin-right:4px;">
+              <div style="font-size:13px;font-weight:600;color:${textColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;">${street}</div>
+              ${area ? `<div style="font-size:11px;color:${subTextColor};font-family:Inter,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3;">${area}</div>` : ""}
+            </div>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="${chevronColor}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </div>
+        </div>
+      `;
+
+      const panes = this.getPanes();
+      panes?.overlayMouseTarget?.appendChild(this.div);
+    }
+
+    draw() {
+      if (!this.div) return;
+      const projection = this.getProjection();
+      if (!projection) return;
+      const point = projection.fromLatLngToDivPixel(this.position);
+      if (!point) return;
+      this.div.style.left = `${point.x}px`;
+      this.div.style.top = `${point.y - (this.div.offsetHeight / 2)}px`;
+    }
+
+    onRemove() {
+      if (this.div?.parentNode) {
+        this.div.parentNode.removeChild(this.div);
+      }
+      this.div = null;
+    }
+  }
+
+  return new AddressLabel(position);
 }
 
 interface RouteMapViewProps {
@@ -84,6 +181,7 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
+  const overlaysRef = useRef<any[]>([]);
   const directionsRendererRef = useRef<any>(null);
   const boundsRef = useRef<any>(null);
   const { resolvedTheme } = useTheme();
@@ -96,6 +194,8 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
   const clearMap = useCallback(() => {
     markersRef.current.forEach((m) => m.setMap(null));
     markersRef.current = [];
+    overlaysRef.current.forEach((o) => o.setMap(null));
+    overlaysRef.current = [];
     if (directionsRendererRef.current) {
       directionsRendererRef.current.setMap(null);
       directionsRendererRef.current = null;
@@ -146,7 +246,7 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
   useEffect(() => {
     if (mapInstanceRef.current && boundsRef.current) {
       const bottomPx = getDrawerBottomPx(snapPercent);
-      mapInstanceRef.current.fitBounds(boundsRef.current, { top: 100, bottom: bottomPx, left: 50, right: 50 });
+      mapInstanceRef.current.fitBounds(boundsRef.current, { top: 80, bottom: bottomPx, left: 40, right: 40 });
     }
   }, [snapPercent]);
 
@@ -170,6 +270,9 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
       location: stop,
       stopover: true,
     }));
+
+    const pickupParts = extractAddressParts(route.fromAddress, route.fromAddressName);
+    const dropoffParts = extractAddressParts(route.toAddress, route.toAddressName);
 
     directionsService.route(
       {
@@ -197,52 +300,35 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
           const legs = result.routes[0]?.legs;
           if (!legs) return;
 
-          const pickupDot = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
-          const pickupMarker = new gmaps.Marker({
-            position: legs[0].start_location,
-            map,
-            icon: {
-              url: pickupDot,
-              scaledSize: new gmaps.Size(24, 24),
-              anchor: new gmaps.Point(12, 12),
-            },
-            zIndex: 10,
-          });
-          markersRef.current.push(pickupMarker);
+          const pickupOverlay = createAddressLabelOverlay(
+            gmaps, map, legs[0].start_location,
+            pickupParts.street, pickupParts.area,
+            isDark, "pickup", route.pickupTime ? formatPickupTime(route.pickupTime) : null
+          );
+          overlaysRef.current.push(pickupOverlay);
 
           stops.forEach((_: string, i: number) => {
-            const stopDot = createStopDotMarker(isDark);
-            const marker = new gmaps.Marker({
-              position: legs[i].end_location,
-              map,
-              icon: {
-                url: stopDot,
-                scaledSize: new gmaps.Size(16, 16),
-                anchor: new gmaps.Point(8, 8),
-              },
-              zIndex: 5,
-            });
-            markersRef.current.push(marker);
+            const stopParts = extractAddressParts(stops[i]);
+            const stopOverlay = createAddressLabelOverlay(
+              gmaps, map, legs[i].end_location,
+              stopParts.street, stopParts.area,
+              isDark, "stop"
+            );
+            overlaysRef.current.push(stopOverlay);
           });
 
-          const dropoffDot = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
           const lastLeg = legs[legs.length - 1];
-          const dropoffMarker = new gmaps.Marker({
-            position: lastLeg.end_location,
-            map,
-            icon: {
-              url: dropoffDot,
-              scaledSize: new gmaps.Size(24, 24),
-              anchor: new gmaps.Point(12, 12),
-            },
-            zIndex: 10,
-          });
-          markersRef.current.push(dropoffMarker);
+          const dropoffOverlay = createAddressLabelOverlay(
+            gmaps, map, lastLeg.end_location,
+            dropoffParts.street, dropoffParts.area,
+            isDark, "dropoff"
+          );
+          overlaysRef.current.push(dropoffOverlay);
 
           const bounds = result.routes[0].bounds;
           if (bounds) {
             boundsRef.current = bounds;
-            map.fitBounds(bounds, { top: 100, bottom: bottomPx, left: 50, right: 50 });
+            map.fitBounds(bounds, { top: 80, bottom: bottomPx, left: 40, right: 40 });
           }
         } else {
           const geocoder = new gmaps.Geocoder();
@@ -258,32 +344,20 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
                 const pos = results[0].geometry.location;
                 bounds.extend(pos);
 
-                let icon: string;
-                let size: number;
-
-                if (index === 0 || index === addresses.length - 1) {
-                  icon = createDotMarker(routeLineColor, isDark ? "#444" : "#fff", 12);
-                  size = 24;
-                } else {
-                  icon = createStopDotMarker(isDark);
-                  size = 16;
-                }
-
-                const marker = new gmaps.Marker({
-                  position: pos,
-                  map,
-                  icon: {
-                    url: icon,
-                    scaledSize: new gmaps.Size(size, size),
-                    anchor: new gmaps.Point(size / 2, size / 2),
-                  },
-                });
-                markersRef.current.push(marker);
+                const parts = extractAddressParts(addr, index === 0 ? route.fromAddressName : index === addresses.length - 1 ? route.toAddressName : null);
+                const type = index === 0 ? "pickup" : index === addresses.length - 1 ? "dropoff" : "stop";
+                const overlay = createAddressLabelOverlay(
+                  gmaps, map, pos,
+                  parts.street, parts.area,
+                  isDark, type,
+                  index === 0 && route.pickupTime ? formatPickupTime(route.pickupTime) : null
+                );
+                overlaysRef.current.push(overlay);
               }
 
               if (resolved === addresses.length) {
                 boundsRef.current = bounds;
-                map.fitBounds(bounds, { top: 100, bottom: bottomPx, left: 50, right: 50 });
+                map.fitBounds(bounds, { top: 80, bottom: bottomPx, left: 40, right: 40 });
               }
             });
           });
@@ -305,9 +379,6 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
 
   if (!visible) return null;
 
-  const pickupLabel = route ? extractShortAddress(route.fromAddress, route.fromAddressName) : "";
-  const dropoffLabel = route ? extractShortAddress(route.toAddress, route.toAddressName) : "";
-
   return (
     <div className="fixed inset-0 z-30 bg-background">
       <div ref={mapRef} className="w-full h-full" />
@@ -323,25 +394,6 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
       >
         <X className="h-5 w-5 text-foreground" />
       </button>
-
-      {route && (
-        <div className="absolute top-4 left-4 right-16 z-40 pointer-events-none">
-          <div className="bg-white dark:bg-neutral-800 rounded-[16px] shadow-lg border border-border/40 px-4 py-3">
-            <div className="flex items-center gap-3">
-              <div className="flex flex-col items-center shrink-0 py-0.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-foreground" />
-                <div className="w-0.5 flex-1 min-h-[16px] bg-border" />
-                <div className="w-2.5 h-2.5 rounded-full border-2 border-foreground" />
-              </div>
-              <div className="flex-1 min-w-0 flex flex-col gap-2">
-                <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
-                <div className="h-px bg-border" />
-                <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
