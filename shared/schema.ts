@@ -96,6 +96,7 @@ export const pricingSettings = pgTable("pricing_settings", {
   pricePerStop: real("price_per_stop").notNull().default(0),
   roundTripPercent: real("round_trip_percent").notNull().default(50),
   ownerId: varchar("owner_id", { length: 36 }),
+  updatedAt: timestamp("updated_at"),
 });
 
 export type PricingSettings = typeof pricingSettings.$inferSelect;

@@ -321,7 +321,7 @@ export class DatabaseStorage implements IStorage {
     if (existing) {
       const [updated] = await db
         .update(pricingSettings)
-        .set(settings)
+        .set({ ...settings, updatedAt: new Date() })
         .where(eq(pricingSettings.id, existing.id))
         .returning();
       return updated;
@@ -329,7 +329,7 @@ export class DatabaseStorage implements IStorage {
       const id = randomUUID();
       const [created] = await db
         .insert(pricingSettings)
-        .values({ ...settings, id, ownerId: ownerId || null })
+        .values({ ...settings, id, ownerId: ownerId || null, updatedAt: new Date() })
         .returning();
       return created;
     }
