@@ -141,6 +141,53 @@ export function AssignedRouteSheet({
                 if (idx === totalItems - 1) return "last";
                 return "middle";
               };
+
+              const stopCount = stops.length;
+              const currentStop = route.currentStopIndex || 0;
+              const isCompleted = route.timerState === "completed" && route.isCompleted;
+
+              const getStepStatus = (itemType: "from" | "stop" | "to" | "return", stopIndex?: number): "reached" | "final" | null => {
+                const ts = route.timerState;
+                if (!ts || ts === "idle") return null;
+
+                if (itemType === "from") {
+                  return "reached";
+                }
+
+                if (itemType === "stop" && stopIndex !== undefined) {
+                  if (isCompleted) return "reached";
+                  if (stopIndex < currentStop) return "reached";
+                  return null;
+                }
+
+                if (itemType === "to") {
+                  if (isCompleted) {
+                    return hasReturn ? "reached" : "final";
+                  }
+                  if (ts === "waiting_return" || ts === "driving_return") return "reached";
+                  if (ts === "completed") return hasReturn ? "reached" : "final";
+                  return null;
+                }
+
+                if (itemType === "return") {
+                  if (isCompleted || ts === "completed") return "final";
+                  return null;
+                }
+
+                return null;
+              };
+
+              const arrivalTimes = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
+              const getArrivalTime = (step: string) => {
+                const entry = arrivalTimes.find(t => t.step === step);
+                return entry ? entry.time : undefined;
+              };
+
+              const fromStatus = getStepStatus("from");
+              const stopStatuses = stops.map((_, i) => getStepStatus("stop", i));
+              const toStatus = getStepStatus("to");
+              const returnStatus = hasReturn ? getStepStatus("return") : null;
+
               let itemIdx = 0;
               return (
                 <div className="border border-border rounded-[16px] px-3">
@@ -151,6 +198,8 @@ export function AssignedRouteSheet({
                     isCompleted={route.isCompleted}
                     showNavigate
                     position={getPos(itemIdx++)}
+                    stepStatus={fromStatus}
+                    arrivalTime={getArrivalTime("pickup")}
                     data-testid="address-from"
                   />
                   {stops.map((stop, index) => (
@@ -162,6 +211,9 @@ export function AssignedRouteSheet({
                       showNavigate
                       variant="stop"
                       position={getPos(itemIdx++)}
+                      stepStatus={stopStatuses[index]}
+                      prevStepStatus={index === 0 ? fromStatus : stopStatuses[index - 1]}
+                      arrivalTime={getArrivalTime(`stop_${index + 1}`)}
                       data-testid={`address-stop-${index}`}
                     />
                   ))}
@@ -172,6 +224,9 @@ export function AssignedRouteSheet({
                     isCompleted={route.isCompleted}
                     showNavigate
                     position={getPos(itemIdx++)}
+                    stepStatus={toStatus}
+                    prevStepStatus={stops.length > 0 ? stopStatuses[stops.length - 1] : fromStatus}
+                    arrivalTime={getArrivalTime("destination")}
                     data-testid="address-to"
                   />
                   {hasReturn && (
@@ -182,6 +237,9 @@ export function AssignedRouteSheet({
                       isCompleted={route.isCompleted}
                       showNavigate
                       position={getPos(itemIdx++)}
+                      stepStatus={returnStatus}
+                      prevStepStatus={toStatus}
+                      arrivalTime={getArrivalTime("return")}
                       data-testid="address-return"
                     />
                   )}

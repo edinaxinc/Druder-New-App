@@ -1,4 +1,4 @@
-import { pgTable, text, varchar, boolean, integer, real, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, boolean, integer, real, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -192,6 +192,7 @@ export const routes = pgTable("routes", {
   totalDrivingSeconds: integer("total_driving_seconds").default(0),
   totalWaitingSeconds: integer("total_waiting_seconds").default(0),
   currentStopIndex: integer("current_stop_index").default(0),
+  arrivalTimes: jsonb("arrival_times").$type<{ step: string; time: string }[]>(),
   assignmentStatus: text("assignment_status").$type<AssignmentStatus>(),
   shareClientInfo: boolean("share_client_info").notNull().default(false),
   sharedClientName: text("shared_client_name"),

@@ -649,6 +649,12 @@ export function RouteActionsSheet({
                 return null;
               };
 
+              const arrivalTimes = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
+              const getArrivalTime = (step: string) => {
+                const entry = arrivalTimes.find(t => t.step === step);
+                return entry ? entry.time : undefined;
+              };
+
               const fromStatus = getStepStatus("from");
               const stopStatuses = stops.map((_, i) => getStepStatus("stop", i));
               const toStatus = getStepStatus("to");
@@ -665,6 +671,7 @@ export function RouteActionsSheet({
                     showNavigate
                     position={getPos(itemIdx++)}
                     stepStatus={fromStatus}
+                    arrivalTime={getArrivalTime("pickup")}
                     data-testid="address-from"
                   />
                   {stops.map((stop, index) => (
@@ -678,6 +685,7 @@ export function RouteActionsSheet({
                       position={getPos(itemIdx++)}
                       stepStatus={stopStatuses[index]}
                       prevStepStatus={index === 0 ? fromStatus : stopStatuses[index - 1]}
+                      arrivalTime={getArrivalTime(`stop_${index + 1}`)}
                       data-testid={`address-stop-${index}`}
                     />
                   ))}
@@ -690,6 +698,7 @@ export function RouteActionsSheet({
                     position={getPos(itemIdx++)}
                     stepStatus={toStatus}
                     prevStepStatus={stops.length > 0 ? stopStatuses[stops.length - 1] : fromStatus}
+                    arrivalTime={getArrivalTime("destination")}
                     data-testid="address-to"
                   />
                   {hasReturn && (
@@ -702,6 +711,7 @@ export function RouteActionsSheet({
                       position={getPos(itemIdx++)}
                       stepStatus={returnStatus}
                       prevStepStatus={toStatus}
+                      arrivalTime={getArrivalTime("return")}
                       data-testid="address-return"
                     />
                   )}
