@@ -578,24 +578,7 @@ export class DatabaseStorage implements IStorage {
     return updatedRoute;
   }
   
-  async updateRouteAssignerClientId(id: string, assignerClientId: string, userId?: string): Promise<Route | undefined> {
-    // Get the route first
-    const [route] = await db.select().from(routes).where(eq(routes.id, id));
-    if (!route) return undefined;
-    
-    // Verify user has access (owner or driver)
-    if (userId) {
-      const isOwner = route.ownerId === userId;
-      let isDriver = false;
-      if (route.driverId) {
-        const myDriverIdList = await findMyDriverIds(userId);
-        isDriver = myDriverIdList.includes(route.driverId);
-      }
-      if (!isOwner && !isDriver) {
-        return undefined;
-      }
-    }
-    
+  async updateRouteAssignerClientId(id: string, assignerClientId: string): Promise<Route | undefined> {
     const [updatedRoute] = await db
       .update(routes)
       .set({ assignerClientId })
