@@ -63,7 +63,7 @@ export function IncomingRouteSheet({
     <Drawer open={open} onOpenChange={handleOpenChange} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
       <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
         <DrawerHeader className="text-left pb-2 shrink-0">
-          <DrawerTitle className="text-lg">
+          <DrawerTitle className="tracking-tight text-lg font-bold">
             {`${senderName}'s Route`}
           </DrawerTitle>
         </DrawerHeader>
