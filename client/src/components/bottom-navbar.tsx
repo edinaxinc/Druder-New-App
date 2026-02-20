@@ -95,7 +95,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
               ref={containerRef}
               className="relative flex items-center justify-between h-[68px] pl-[1px]"
             >
-              <div className="relative flex items-center h-full">
+              <div className="relative flex items-center h-full flex-1">
                 <div 
                   className="absolute pointer-events-none"
                   style={{
@@ -103,7 +103,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                     width: glassStyle.width,
                     top: '2px',
                     bottom: '2px',
-                    borderRadius: activeIndex === 0 ? '26px' : '26px',
+                    borderRadius: '26px',
                     background: "hsl(var(--primary) / 0.10)",
                     boxShadow: "0 1px 3px hsl(var(--primary) / 0.08)",
                     border: "1px solid hsl(var(--primary) / 0.15)",
@@ -122,7 +122,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                         onPointerUp={() => setPressedIndex(null)}
                         onPointerLeave={() => setPressedIndex(null)}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-1 w-[64px] h-[64px] transition-all duration-300 ease-out z-10",
+                          "relative flex flex-col items-center justify-center gap-1 flex-1 h-[64px] transition-all duration-300 ease-out z-10",
                           isActive
                             ? "text-primary"
                             : "text-muted-foreground hover:text-foreground"
