@@ -1,16 +1,33 @@
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { MessageCircle } from "lucide-react";
 import chatImage from "@assets/ChatGPT_Image_Feb_20,_2026,_03_39_44_AM_1771576833555.png";
 
 export default function Chat() {
+  const [isHeaderStuck, setIsHeaderStuck] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsHeaderStuck(window.scrollY > 10);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
     <div className="min-h-screen bg-background pb-24">
-      <div className="px-4 pt-16">
-        <div className="flex items-center gap-2 mb-6">
+      <div className={cn(
+        "sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 pt-16 pb-2 border-b transition-[border-color] duration-200",
+        isHeaderStuck ? "border-border" : "border-transparent"
+      )}>
+        <div className="flex items-center gap-2">
           <MessageCircle className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Chat</h1>
         </div>
+      </div>
 
+      <div className="px-4 pt-4">
         <Card className="rounded-[20px] overflow-hidden border border-border">
           <div className="relative">
             <img
