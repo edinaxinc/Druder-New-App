@@ -1028,7 +1028,7 @@ export default function Home() {
           <button
             onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
               mainTab === "my-routes"
                 ? "text-foreground font-bold"
                 : "text-muted-foreground font-medium"
@@ -1045,7 +1045,7 @@ export default function Home() {
           <button
             onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
               mainTab === "assigned"
                 ? "text-foreground font-bold"
                 : "text-muted-foreground font-medium"
@@ -1062,7 +1062,7 @@ export default function Home() {
           <button
             onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 py-3 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
               mainTab === "incoming"
                 ? "text-foreground font-bold"
                 : "text-muted-foreground font-medium"
