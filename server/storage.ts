@@ -433,6 +433,7 @@ export class DatabaseStorage implements IStorage {
         totalDrivingSeconds: 0,
         totalWaitingSeconds: 0,
         currentStopIndex: 0,
+        arrivalTimes: null,
         assignmentStatus: null,
         shareClientInfo: false,
         sharedClientName: null,
@@ -764,6 +765,7 @@ export class DatabaseStorage implements IStorage {
         totalDrivingSeconds: 0,
         totalWaitingSeconds: 0,
         currentStopIndex: 0,
+        arrivalTimes: [{ step: "pickup", time: now.toISOString() }],
       })
       .where(whereClause)
       .returning();
@@ -780,6 +782,11 @@ export class DatabaseStorage implements IStorage {
     const additionalDrivingSeconds = Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
     const newTotalDrivingSeconds = (route.totalDrivingSeconds || 0) + additionalDrivingSeconds;
     const newStopIndex = (route.currentStopIndex || 0) + 1;
+
+    const existingTimes = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
+    const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
+    const stepName = newStopIndex <= stopCount ? `stop_${newStopIndex}` : "destination";
+    const newArrivalTimes = [...existingTimes, { step: stepName, time: now.toISOString() }];
     
     const [updatedRoute] = await db
       .update(routes)
@@ -789,6 +796,7 @@ export class DatabaseStorage implements IStorage {
         drivingStartTime: null,
         totalDrivingSeconds: newTotalDrivingSeconds,
         currentStopIndex: newStopIndex,
+        arrivalTimes: newArrivalTimes,
       })
       .where(whereClause)
       .returning();
@@ -841,6 +849,9 @@ export class DatabaseStorage implements IStorage {
         const drivingStartDate = new Date(route.drivingStartTime);
         additionalDriving = Math.floor((now.getTime() - drivingStartDate.getTime()) / 1000);
       }
+      const existingTimes = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
+      const alreadyHasDest = existingTimes.some(t => t.step === "destination");
+      const newArrivalTimes = alreadyHasDest ? existingTimes : [...existingTimes, { step: "destination", time: now.toISOString() }];
       const [updatedRoute] = await db
         .update(routes)
         .set({
@@ -848,6 +859,7 @@ export class DatabaseStorage implements IStorage {
           waitingStartTime: now,
           drivingStartTime: null,
           totalDrivingSeconds: (route.totalDrivingSeconds || 0) + additionalDriving,
+          arrivalTimes: newArrivalTimes,
         })
         .where(whereClause)
         .returning();
@@ -966,6 +978,13 @@ export class DatabaseStorage implements IStorage {
       ownerId: ownerId || route.ownerId || null,
     });
     
+    const existingTimesForComplete = (route.arrivalTimes as { step: string; time: string }[] | null) || [];
+    const finalStep = route.isRoundTrip ? "return" : "destination";
+    const alreadyHasStep = existingTimesForComplete.some(t => t.step === finalStep);
+    const finalArrivalTimes = alreadyHasStep
+      ? existingTimesForComplete
+      : [...existingTimesForComplete, { step: finalStep, time: now.toISOString() }];
+
     const [updatedRoute] = await db
       .update(routes)
       .set({ 
@@ -977,6 +996,7 @@ export class DatabaseStorage implements IStorage {
         totalWaitingSeconds: finalWaitingSeconds,
         price,
         isCompleted: true,
+        arrivalTimes: finalArrivalTimes,
       })
       .where(whereClause)
       .returning();

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Navigation } from "lucide-react";
 
@@ -17,6 +18,11 @@ function extractStreetName(address: string, addressName?: string | null): { prim
   return { primary: address, secondary: null };
 }
 
+function formatArrivalTime(isoString: string): string {
+  const date = new Date(isoString);
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 interface AddressCardProps {
   label: string;
   addressName?: string | null;
@@ -29,6 +35,7 @@ interface AddressCardProps {
   position?: "first" | "middle" | "last" | "only";
   stepStatus?: "reached" | "final" | null;
   prevStepStatus?: "reached" | "final" | null;
+  arrivalTime?: string;
   "data-testid"?: string;
 }
 
@@ -43,8 +50,10 @@ export function AddressCard({
   position,
   stepStatus,
   prevStepStatus,
+  arrivalTime,
   "data-testid": testId,
 }: AddressCardProps) {
+  const [showTimestamp, setShowTimestamp] = useState(false);
   const isStop = variant === "stop";
   const { primary, secondary } = extractStreetName(address, addressName);
 
@@ -54,6 +63,13 @@ export function AddressCard({
       onNavigate();
     } else {
       openGoogleMaps(address);
+    }
+  };
+
+  const handleDotTap = (e: React.MouseEvent) => {
+    if (stepStatus && arrivalTime) {
+      e.stopPropagation();
+      setShowTimestamp(prev => !prev);
     }
   };
 
@@ -91,15 +107,32 @@ export function AddressCard({
         ? "bg-[#469542]"
         : "bg-border";
 
+    const canTap = !!stepStatus && !!arrivalTime;
+
     return (
       <div className="flex gap-3" data-testid={testId}>
-        <div className="flex flex-col items-center shrink-0 w-5">
+        <div className="flex flex-col items-center shrink-0 w-5 relative">
           {!isFirst && <div className={cn("w-0.5 flex-1 transition-colors duration-300", topLineColor)} />}
           {isFirst && <div className="flex-1" />}
-          <div className={cn(
-            "w-3 h-3 rounded-full shrink-0 my-0.5 transition-colors duration-300",
-            dotColor
-          )} />
+          <div
+            className={cn(
+              "w-3 h-3 rounded-full shrink-0 my-0.5 transition-colors duration-300",
+              canTap && "cursor-pointer w-4 h-4 -mx-0.5",
+              dotColor
+            )}
+            onClick={handleDotTap}
+          />
+          {showTimestamp && arrivalTime && (
+            <div
+              className={cn(
+                "absolute left-7 z-50 px-2.5 py-1 rounded-lg text-white text-[11px] font-semibold whitespace-nowrap shadow-lg animate-in fade-in zoom-in-95 duration-150",
+                stepStatus === "final" ? "bg-[#469542]" : "bg-[#4285F4]"
+              )}
+              style={{ top: isFirst ? '0' : '50%', transform: isFirst ? 'none' : 'translateY(-50%)' }}
+            >
+              {formatArrivalTime(arrivalTime)}
+            </div>
+          )}
           {!isLast && <div className={cn("w-0.5 flex-1 transition-colors duration-300", bottomLineColor)} />}
           {isLast && <div className="flex-1" />}
         </div>
