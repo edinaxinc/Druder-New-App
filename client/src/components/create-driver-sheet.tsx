@@ -180,7 +180,7 @@ export function CreateDriverSheet({
     const driverData: InsertDriver = {
       name: driverName.trim(),
       phone: driverPhone.trim(),
-      userId: matchedUser?.id || null,
+      userId: matchedUser?.id || editingDriver?.userId || null,
       hourlyDrivingRate: hourlyDrivingRate ? parseFloat(hourlyDrivingRate) : null,
       hourlyWaitingRate: hourlyWaitingRate ? parseFloat(hourlyWaitingRate) : null,
       pricePerStop: pricePerStop ? parseFloat(pricePerStop) : null,
