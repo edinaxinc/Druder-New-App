@@ -9,7 +9,8 @@ interface SlideToStartProps {
   "data-testid"?: string;
 }
 
-const THUMB_SIZE = 52;
+const THUMB_WIDTH = 100;
+const THUMB_HEIGHT = 52;
 const TRACK_PADDING = 4;
 
 export function SlideToStart({
@@ -38,7 +39,7 @@ export function SlideToStart({
 
   const getMaxSlide = useCallback(() => {
     if (!trackRef.current) return 0;
-    return trackRef.current.offsetWidth - THUMB_SIZE - TRACK_PADDING * 2;
+    return trackRef.current.offsetWidth - THUMB_WIDTH - TRACK_PADDING * 2;
   }, []);
 
   const resolveSlide = useCallback((currentOffset: number) => {
@@ -124,7 +125,7 @@ export function SlideToStart({
       ref={trackRef}
       className="relative w-full rounded-[20px] select-none overflow-hidden"
       style={{
-        height: THUMB_SIZE + TRACK_PADDING * 2,
+        height: THUMB_HEIGHT + TRACK_PADDING * 2,
         backgroundColor: "hsl(var(--muted))",
       }}
       data-testid={testId}
@@ -134,7 +135,7 @@ export function SlideToStart({
         style={{
           opacity: textOpacity,
           transition: isDragging ? "none" : "opacity 0.3s ease",
-          paddingLeft: THUMB_SIZE + TRACK_PADDING,
+          paddingLeft: THUMB_WIDTH + TRACK_PADDING,
         }}
       >
         {label}
@@ -143,8 +144,8 @@ export function SlideToStart({
       <div
         className="absolute rounded-[16px] flex items-center justify-center cursor-grab active:cursor-grabbing"
         style={{
-          width: THUMB_SIZE,
-          height: THUMB_SIZE,
+          width: THUMB_WIDTH,
+          height: THUMB_HEIGHT,
           top: TRACK_PADDING,
           left: TRACK_PADDING,
           transform: `translateX(${offsetX}px)`,
@@ -158,7 +159,7 @@ export function SlideToStart({
         onTouchCancel={handleTouchCancel}
         onMouseDown={handleMouseDown}
       >
-        <FaArrowRight className="h-5 w-5 text-white" />
+        <FaArrowRight className="h-6 w-6 text-white" />
       </div>
     </div>
   );
