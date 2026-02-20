@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useTheme } from "./theme-provider";
-import { X, MapPin, Flag } from "lucide-react";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Route } from "@shared/schema";
 
@@ -328,21 +328,15 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
         <div className="absolute top-4 left-4 right-16 z-40 pointer-events-none">
           <div className="bg-white dark:bg-neutral-800 rounded-[16px] shadow-lg border border-border/40 px-4 py-3">
             <div className="flex items-center gap-3">
-              <div className="flex flex-col items-center gap-1 shrink-0">
-                <div className="w-3 h-3 rounded-full bg-foreground border-2 border-background" />
-                <div className="w-0.5 h-4 bg-border" />
-                <div className="w-3 h-3 rounded-full border-2 border-foreground bg-background" />
+              <div className="flex flex-col items-center shrink-0 py-0.5">
+                <div className="w-2.5 h-2.5 rounded-full bg-foreground" />
+                <div className="w-0.5 flex-1 min-h-[16px] bg-border" />
+                <div className="w-2.5 h-2.5 rounded-full border-2 border-foreground" />
               </div>
               <div className="flex-1 min-w-0 flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <MapPin className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
-                </div>
+                <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
                 <div className="h-px bg-border" />
-                <div className="flex items-center gap-2">
-                  <Flag className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
-                </div>
+                <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
               </div>
             </div>
           </div>

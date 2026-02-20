@@ -84,45 +84,56 @@ export function RideDetailSheet({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <AddressCard
-              label="Pickup"
-              addressName={ride.fromAddressName}
-              address={ride.fromAddress}
-              iconId={ride.fromAddressIcon}
-              showNavigate
-              data-testid="ride-detail-from"
-            />
-
-            {stops.map((stop, index) => {
-              let stopData: { address: string; name?: string };
-              try {
-                stopData = JSON.parse(stop);
-              } catch {
-                stopData = { address: stop };
-              }
-              return (
+          {(() => {
+            const totalItems = 2 + stops.length;
+            const getPos = (idx: number): "first" | "middle" | "last" | "only" => {
+              if (totalItems === 1) return "only";
+              if (idx === 0) return "first";
+              if (idx === totalItems - 1) return "last";
+              return "middle";
+            };
+            let itemIdx = 0;
+            return (
+              <div className="border border-border rounded-[16px] px-3">
                 <AddressCard
-                  key={index}
-                  label={`Stop ${index + 1}`}
-                  addressName={stopData.name}
-                  address={stopData.address}
-                  variant="stop"
+                  label="Pickup"
+                  addressName={ride.fromAddressName}
+                  address={ride.fromAddress}
                   showNavigate
-                  data-testid={`ride-detail-stop-${index}`}
+                  position={getPos(itemIdx++)}
+                  data-testid="ride-detail-from"
                 />
-              );
-            })}
-
-            <AddressCard
-              label="Drop-off"
-              addressName={ride.toAddressName}
-              address={ride.toAddress}
-              iconId={ride.toAddressIcon}
-              showNavigate
-              data-testid="ride-detail-to"
-            />
-          </div>
+                {stops.map((stop, index) => {
+                  let stopData: { address: string; name?: string };
+                  try {
+                    stopData = JSON.parse(stop);
+                  } catch {
+                    stopData = { address: stop };
+                  }
+                  return (
+                    <AddressCard
+                      key={index}
+                      label={`Stop ${index + 1}`}
+                      addressName={stopData.name}
+                      address={stopData.address}
+                      variant="stop"
+                      showNavigate
+                      position={getPos(itemIdx++)}
+                      data-testid={`ride-detail-stop-${index}`}
+                    />
+                  );
+                })}
+                <AddressCard
+                  label="Drop-off"
+                  addressName={ride.toAddressName}
+                  address={ride.toAddress}
+                  showNavigate
+                  position={getPos(itemIdx++)}
+                  data-testid="ride-detail-to"
+                />
+              </div>
+            );
+          })()}
 
           {(() => {
             const hasDuration = (ride.duration ?? 0) > 0;

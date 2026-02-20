@@ -1,25 +1,20 @@
 import { cn } from "@/lib/utils";
-import { MapPin, Navigation, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Octagon } from "lucide-react";
-
-export function getAddressIcon(iconId: string | null | undefined) {
-  const iconClass = "h-5 w-5 text-primary shrink-0";
-  switch (iconId) {
-    case "home": return <Home className={iconClass} />;
-    case "school": return <School className={iconClass} />;
-    case "synagogue": return <Church className={iconClass} />;
-    case "restaurant": return <UtensilsCrossed className={iconClass} />;
-    case "store": return <Store className={iconClass} />;
-    case "office": return <Building2 className={iconClass} />;
-    case "park": return <Trees className={iconClass} />;
-    case "hospital": return <Hospital className={iconClass} />;
-    case "other":
-    default: return <MapPin className={iconClass} />;
-  }
-}
+import { Navigation } from "lucide-react";
 
 export function openGoogleMaps(address: string) {
   const encodedAddress = encodeURIComponent(address);
   window.open(`https://www.google.com/maps/search/?api=1&query=${encodedAddress}`, '_blank');
+}
+
+function extractStreetName(address: string, addressName?: string | null): { primary: string; secondary: string | null } {
+  if (addressName) {
+    return { primary: addressName, secondary: address };
+  }
+  const parts = address.split(",");
+  if (parts.length > 1) {
+    return { primary: parts[0].trim(), secondary: address };
+  }
+  return { primary: address, secondary: null };
 }
 
 interface AddressCardProps {
@@ -31,6 +26,7 @@ interface AddressCardProps {
   showNavigate?: boolean;
   onNavigate?: () => void;
   variant?: "default" | "stop";
+  position?: "first" | "middle" | "last" | "only";
   "data-testid"?: string;
 }
 
@@ -38,14 +34,15 @@ export function AddressCard({
   label,
   addressName,
   address,
-  iconId,
   isCompleted = false,
   showNavigate = false,
   onNavigate,
   variant = "default",
+  position,
   "data-testid": testId,
 }: AddressCardProps) {
   const isStop = variant === "stop";
+  const { primary, secondary } = extractStreetName(address, addressName);
 
   const handleNavigate = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -56,40 +53,81 @@ export function AddressCard({
     }
   };
 
+  const isTimeline = position !== undefined;
+
+  if (isTimeline) {
+    const isFirst = position === "first" || position === "only";
+    const isLast = position === "last" || position === "only";
+
+    return (
+      <div className="flex gap-3" data-testid={testId}>
+        <div className="flex flex-col items-center shrink-0 w-5">
+          {!isFirst && <div className="w-0.5 flex-1 bg-border" />}
+          {isFirst && <div className="flex-1" />}
+          <div className={cn(
+            "w-3 h-3 rounded-full shrink-0 my-0.5",
+            isStop
+              ? "bg-amber-500"
+              : isFirst
+                ? "bg-foreground"
+                : isLast
+                  ? "border-2 border-foreground"
+                  : "bg-foreground"
+          )} />
+          {!isLast && <div className="w-0.5 flex-1 bg-border" />}
+          {isLast && <div className="flex-1" />}
+        </div>
+        <div className="flex-1 min-w-0 py-2">
+          <span className={cn(
+            "text-[11px] font-medium uppercase tracking-wider",
+            isStop ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
+          )}>
+            {label}
+          </span>
+          <p className={cn("font-semibold text-[15px] truncate leading-tight", isCompleted && "line-through text-muted-foreground")}>
+            {primary}
+          </p>
+          {secondary && (
+            <p className={cn("text-xs text-muted-foreground truncate mt-0.5", isCompleted && "line-through")}>
+              {secondary}
+            </p>
+          )}
+        </div>
+        {showNavigate && (
+          <button
+            onClick={handleNavigate}
+            className="shrink-0 w-9 h-9 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center self-center"
+            data-testid={testId ? `${testId}-navigate` : undefined}
+          >
+            <Navigation className="h-4 w-4 text-primary" />
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       className="border border-border rounded-[12px] p-3 flex items-center gap-3"
       data-testid={testId}
     >
       <div className={cn(
-        "flex items-center justify-center w-9 h-9 rounded-full shrink-0",
-        isStop ? "bg-amber-500/10 dark:bg-amber-500/20" : "bg-primary/10 dark:bg-primary/20"
-      )}>
-        {isStop ? (
-          <Octagon className="h-5 w-5 text-amber-500 shrink-0" />
-        ) : (
-          getAddressIcon(iconId)
-        )}
-      </div>
+        "flex items-center justify-center w-3 h-3 rounded-full shrink-0",
+        isStop ? "bg-amber-500" : "bg-foreground"
+      )} />
       <div className="flex-1 min-w-0">
         <span className={cn(
-          "text-xs font-medium uppercase tracking-wide",
+          "text-[11px] font-medium uppercase tracking-wider",
           isStop ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"
         )}>
           {label}
         </span>
-        {addressName ? (
-          <>
-            <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
-              {addressName}
-            </p>
-            <p className={cn("text-xs text-muted-foreground truncate", isCompleted && "line-through")}>
-              {address}
-            </p>
-          </>
-        ) : (
-          <p className={cn("font-semibold text-base truncate", isCompleted && "line-through text-muted-foreground")}>
-            {address}
+        <p className={cn("font-semibold text-[15px] truncate leading-tight", isCompleted && "line-through text-muted-foreground")}>
+          {primary}
+        </p>
+        {secondary && (
+          <p className={cn("text-xs text-muted-foreground truncate mt-0.5", isCompleted && "line-through")}>
+            {secondary}
           </p>
         )}
       </div>

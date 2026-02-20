@@ -99,49 +99,59 @@ export function IncomingRouteSheet({
 
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Route</h3>
-            <div className="space-y-2">
-              <AddressCard
-                label="From"
-                addressName={route.fromAddressName}
-                address={route.fromAddress}
-                iconId={route.fromAddressIcon}
-                showNavigate
-                data-testid="address-from"
-              />
-
-              {route.stops && route.stops.length > 0 && (
-                route.stops.filter((s): s is string => !!s).map((stop, index) => (
+            {(() => {
+              const stops = route.stops?.filter((s): s is string => !!s) || [];
+              const hasReturn = route.isRoundTrip;
+              const totalItems = 2 + stops.length + (hasReturn ? 1 : 0);
+              const getPos = (idx: number): "first" | "middle" | "last" | "only" => {
+                if (totalItems === 1) return "only";
+                if (idx === 0) return "first";
+                if (idx === totalItems - 1) return "last";
+                return "middle";
+              };
+              let itemIdx = 0;
+              return (
+                <div className="border border-border rounded-[16px] px-3">
                   <AddressCard
-                    key={index}
-                    label={`Stop ${index + 1}`}
-                    address={stop}
+                    label="From"
+                    addressName={route.fromAddressName}
+                    address={route.fromAddress}
                     showNavigate
-                    variant="stop"
-                    data-testid={`address-stop-${index}`}
+                    position={getPos(itemIdx++)}
+                    data-testid="address-from"
                   />
-                ))
-              )}
-
-              <AddressCard
-                label="To"
-                addressName={route.toAddressName}
-                address={route.toAddress}
-                iconId={route.toAddressIcon}
-                showNavigate
-                data-testid="address-to"
-              />
-
-              {route.isRoundTrip && (
-                <AddressCard
-                  label="Return"
-                  addressName={route.fromAddressName}
-                  address={route.fromAddress}
-                  iconId={route.fromAddressIcon}
-                  showNavigate
-                  data-testid="address-return"
-                />
-              )}
-            </div>
+                  {stops.map((stop, index) => (
+                    <AddressCard
+                      key={index}
+                      label={`Stop ${index + 1}`}
+                      address={stop}
+                      showNavigate
+                      variant="stop"
+                      position={getPos(itemIdx++)}
+                      data-testid={`address-stop-${index}`}
+                    />
+                  ))}
+                  <AddressCard
+                    label="To"
+                    addressName={route.toAddressName}
+                    address={route.toAddress}
+                    showNavigate
+                    position={getPos(itemIdx++)}
+                    data-testid="address-to"
+                  />
+                  {hasReturn && (
+                    <AddressCard
+                      label="Return"
+                      addressName={route.fromAddressName}
+                      address={route.fromAddress}
+                      showNavigate
+                      position={getPos(itemIdx++)}
+                      data-testid="address-return"
+                    />
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
 
