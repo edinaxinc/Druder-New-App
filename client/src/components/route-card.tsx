@@ -110,53 +110,63 @@ export function RouteCard({ route, onToggleComplete, onOpenActions, clientColors
         </Button>
       </div>
 
-      <div className="space-y-2">
-        <AddressCard
-          label="From"
-          addressName={route.fromAddressName}
-          address={route.fromAddress}
-          iconId={route.fromAddressIcon}
-          isCompleted={isCompleted}
-          showNavigate={showDetails}
-          data-testid={`address-from-${route.id}`}
-        />
-
-        {route.stops && route.stops.length > 0 && (
-          route.stops.filter((s): s is string => !!s).map((stop, index) => (
+      {(() => {
+        const stops = route.stops?.filter((s): s is string => !!s) || [];
+        const hasReturn = route.isRoundTrip;
+        const totalItems = 2 + stops.length + (hasReturn ? 1 : 0);
+        const getPos = (idx: number): "first" | "middle" | "last" | "only" => {
+          if (totalItems === 1) return "only";
+          if (idx === 0) return "first";
+          if (idx === totalItems - 1) return "last";
+          return "middle";
+        };
+        let itemIdx = 0;
+        return (
+          <div className="border border-border rounded-[16px] px-3">
             <AddressCard
-              key={index}
-              label={`Stop ${index + 1}`}
-              address={stop}
+              label="From"
+              addressName={route.fromAddressName}
+              address={route.fromAddress}
               isCompleted={isCompleted}
               showNavigate={showDetails}
-              variant="stop"
-              data-testid={`address-stop-${index}-${route.id}`}
+              position={getPos(itemIdx++)}
+              data-testid={`address-from-${route.id}`}
             />
-          ))
-        )}
-
-        <AddressCard
-          label="To"
-          addressName={route.toAddressName}
-          address={route.toAddress}
-          iconId={route.toAddressIcon}
-          isCompleted={isCompleted}
-          showNavigate={showDetails}
-          data-testid={`address-to-${route.id}`}
-        />
-
-        {route.isRoundTrip && (
-          <AddressCard
-            label="Return"
-            addressName={route.fromAddressName}
-            address={route.fromAddress}
-            iconId={route.fromAddressIcon}
-            isCompleted={isCompleted}
-            showNavigate={showDetails}
-            data-testid={`address-return-${route.id}`}
-          />
-        )}
-      </div>
+            {stops.map((stop, index) => (
+              <AddressCard
+                key={index}
+                label={`Stop ${index + 1}`}
+                address={stop}
+                isCompleted={isCompleted}
+                showNavigate={showDetails}
+                variant="stop"
+                position={getPos(itemIdx++)}
+                data-testid={`address-stop-${index}-${route.id}`}
+              />
+            ))}
+            <AddressCard
+              label="To"
+              addressName={route.toAddressName}
+              address={route.toAddress}
+              isCompleted={isCompleted}
+              showNavigate={showDetails}
+              position={getPos(itemIdx++)}
+              data-testid={`address-to-${route.id}`}
+            />
+            {hasReturn && (
+              <AddressCard
+                label="Return"
+                addressName={route.fromAddressName}
+                address={route.fromAddress}
+                isCompleted={isCompleted}
+                showNavigate={showDetails}
+                position={getPos(itemIdx++)}
+                data-testid={`address-return-${route.id}`}
+              />
+            )}
+          </div>
+        );
+      })()}
 
       {showDetails && (contactInfo?.phone || secondaryContactInfo?.phone || route.note) && (
         <div className="mt-3 space-y-3">
