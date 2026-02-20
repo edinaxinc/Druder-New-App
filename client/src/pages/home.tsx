@@ -1122,7 +1122,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="px-4 pt-[76px]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      <div className="px-4 pt-[88px]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
 
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && (
         <div className="flex items-center justify-between gap-2 mb-4">
