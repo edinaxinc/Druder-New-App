@@ -74,7 +74,7 @@ export function AssignedRouteSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="bottom" className="h-auto max-h-[85vh] rounded-t-xl flex flex-col">
+      <SheetContent side="bottom" className="h-auto max-h-[85vh] rounded-t-xl flex flex-col" overlayClassName="bg-transparent">
         <SheetHeader>
           <SheetTitle className="text-left">Route Details</SheetTitle>
         </SheetHeader>

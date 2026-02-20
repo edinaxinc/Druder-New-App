@@ -543,6 +543,7 @@ export function RouteActionsSheet({
         side="bottom" 
         className="rounded-t-xl h-[90vh] flex flex-col"
         onOpenAutoFocus={(e) => e.preventDefault()}
+        overlayClassName="bg-transparent"
       >
         <SheetHeader className="text-left pb-2 shrink-0">
           <SheetTitle className="text-lg">{sheetTitle}</SheetTitle>
