@@ -47,30 +47,16 @@ interface CompactRouteCardProps {
   displayLabel?: string;
 }
 
-function MultiColorStripe({ colors }: { colors: string[] }) {
+function ColorStripe({ colors }: { colors: string[] }) {
   if (colors.length === 0) return null;
-  if (colors.length === 1) {
-    return (
-      <div 
-        className="w-1 shrink-0 self-stretch rounded-l-[10px]"
-        style={{ backgroundColor: colors[0] }}
-      />
-    );
-  }
-  
+  const bg = colors.length === 1
+    ? colors[0]
+    : `linear-gradient(to bottom, ${colors.map((c, i) => `${c} ${(i / colors.length) * 100}%, ${c} ${((i + 1) / colors.length) * 100}%`).join(', ')})`;
   return (
-    <div className="w-1 shrink-0 self-stretch flex flex-col rounded-l-[10px] overflow-hidden">
-      {colors.map((color, index) => (
-        <div 
-          key={index}
-          className="w-full"
-          style={{ 
-            backgroundColor: color, 
-            flex: 1,
-          }}
-        />
-      ))}
-    </div>
+    <div
+      className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]"
+      style={{ background: bg }}
+    />
   );
 }
 
@@ -98,17 +84,17 @@ export function CompactRouteCard({
   return (
     <div 
       className={cn(
-        "rounded-[10px] hover-elevate active-elevate-2 cursor-pointer flex",
+        "rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative overflow-hidden",
         "bg-muted/50 dark:bg-muted/30",
+        "shadow-sm",
         isDisabled && "opacity-50",
         isCompleted && "bg-green-500/5"
       )}
       onClick={onClick}
       data-testid={`compact-route-${route.id}`}
     >
-      <MultiColorStripe colors={clientColors} />
-      
-      <div className={cn("flex-1 flex gap-4 items-start p-4", hasColors && "pl-3")}>
+      <ColorStripe colors={clientColors} />
+      <div className={cn("flex gap-4 items-start p-4", hasColors && "pl-5")}>
       <div className="shrink-0 w-[72px] h-[72px] rounded-[10px] bg-muted dark:bg-muted/50 flex items-center justify-center overflow-hidden">
         <img 
           src={carImage} 
