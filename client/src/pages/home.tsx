@@ -733,7 +733,7 @@ export default function Home() {
   const renderAssignedDriverList = () => (
     <div className="space-y-3">
       {Object.keys(routesByDriver).length === 0 ? (
-        <Card className="p-6 text-center">
+        <Card className="p-6 text-center rounded-[20px]">
           <Users className="h-12 w-12 mx-auto text-muted-foreground/50 mb-3" />
           <p className="text-muted-foreground">No routes assigned to drivers</p>
           <p className="text-sm text-muted-foreground/70 mt-1">
@@ -843,7 +843,7 @@ export default function Home() {
     return (
       <div className="space-y-3">
         {Object.keys(routesBySender).length === 0 ? (
-          <Card className="p-6 text-center">
+          <Card className="p-6 text-center rounded-[20px]">
             <img
               src={incomingEmptyImage}
               alt="No incoming routes"
@@ -950,7 +950,7 @@ export default function Home() {
 
   const renderCalendarView = (isAssignedTab: boolean = false) => (
     <div className="space-y-4">
-      <Card className="p-4">
+      <Card className="p-4 rounded-[20px]">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold">Today's Route</h3>
           <div className="text-sm text-muted-foreground">
@@ -1023,7 +1023,7 @@ export default function Home() {
       {selectedDate && (
         <div className="space-y-2">
           {selectedDateRoutes.length === 0 ? (
-            <Card className="p-6 text-center">
+            <Card className="p-6 text-center rounded-[20px]">
               <p className="text-muted-foreground">No routes scheduled for this day</p>
             </Card>
           ) : (
