@@ -183,17 +183,17 @@ export async function registerRoutes(
         });
       }
       
-      const assignerPricing = await storage.getPricingSettings(route.ownerId);
-      if (assignerPricing && (assignerPricing.hourlyDrivingRate > 0 || assignerPricing.hourlyWaitingRate > 0 || assignerPricing.pricePerStop > 0)) {
+      const driverOwnPricing = await storage.getPricingSettings(userId);
+      if (driverOwnPricing && (driverOwnPricing.hourlyDrivingRate > 0 || driverOwnPricing.hourlyWaitingRate > 0 || driverOwnPricing.pricePerStop > 0)) {
         return res.json({
           driverId: myDriverRecord.id,
-          hourlyDrivingRate: assignerPricing.hourlyDrivingRate,
-          hourlyWaitingRate: assignerPricing.hourlyWaitingRate,
-          pricePerStop: assignerPricing.pricePerStop,
-          roundTripPercent: assignerPricing.roundTripPercent,
-          pricingUpdatedAt: assignerPricing.updatedAt || myDriverRecord.pricingUpdatedAt,
+          hourlyDrivingRate: driverOwnPricing.hourlyDrivingRate,
+          hourlyWaitingRate: driverOwnPricing.hourlyWaitingRate,
+          pricePerStop: driverOwnPricing.pricePerStop,
+          roundTripPercent: driverOwnPricing.roundTripPercent,
+          pricingUpdatedAt: driverOwnPricing.updatedAt || myDriverRecord.pricingUpdatedAt,
           pricingAgreedAt: myDriverRecord.pricingAgreedAt,
-          source: "global",
+          source: "driver-own",
         });
       }
       
