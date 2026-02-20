@@ -48,6 +48,10 @@ Preferred communication style: Simple, everyday language.
 - **Profile Photos**: Uploaded as base64, validated server-side (mime type whitelist + magic bytes), stored in `uploads/` directory served statically at `/uploads/`
 - **Body size limit**: 10MB for JSON payloads (to support photo uploads)
 
+### Route Map View
+- **RouteMapView Component** (`client/src/components/route-map-view.tsx`): Full-screen Google Maps view shown behind bottom sheets when any route card is tapped. Features custom-styled map (light/dark mode with matching color schemes), green "P" marker for pickup, black/white "D" marker for drop-off, lettered circle markers (A, B, C...) for stops, teal driving route line via Directions API, and auto-zoom to fit all points. Sheet overlays set to transparent (`overlayClassName="bg-transparent"`) so the map shows through. Uses the same Google Maps API key as address autocomplete (`VITE_GOOGLE_MAPS_API_KEY`).
+- **SheetContent overlayClassName**: SheetContent component (`client/src/components/ui/sheet.tsx`) accepts optional `overlayClassName` prop to customize the overlay appearance (e.g., transparent for map views).
+
 ### Icon Styling
 - **Global stroke width**: All Lucide icons use strokeWidth 2.25 via CSS rule `svg[class*="lucide"]` in index.css. Individual icons can override with explicit strokeWidth prop (e.g., settings page menu icons use strokeWidth={1.5} for lighter Airbnb-style look).
 

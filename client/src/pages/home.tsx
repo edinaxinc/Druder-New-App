@@ -34,6 +34,7 @@ const TAB_COLORS = {
 } as const;
 import { ExportSheet } from "@/components/export-sheet";
 import { SaveClientSheet } from "@/components/save-client-sheet";
+import { RouteMapView } from "@/components/route-map-view";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, addMonths, subMonths, getDay } from "date-fns";
 import emptyStateImage from "@assets/ChatGPT_Image_Feb_4,_2026,_11_31_55_PM_1770587183204.png";
 import incomingEmptyImage from "@assets/ChatGPT_Image_Feb_8,_2026,_09_31_31_PM_1770604307131.png";
@@ -1154,6 +1155,11 @@ export default function Home() {
         </>
       )}
       </div>
+
+      <RouteMapView
+        route={actionsSheetOpen ? selectedRoute : assignedRouteSheetOpen ? selectedAssignedRoute : incomingSheetOpen ? selectedIncomingRoute : null}
+        visible={actionsSheetOpen || assignedRouteSheetOpen || incomingSheetOpen}
+      />
 
       <CreateRouteSheet
         open={editSheetOpen}
