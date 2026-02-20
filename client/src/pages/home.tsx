@@ -379,8 +379,10 @@ export default function Home() {
     let pricing = null;
     let pricingDidChange = false;
     try {
-      const pricingRes = await fetch(`/api/routes/${routeId}/assigner-driver-pricing`);
-      pricing = await pricingRes.json();
+      const pricingRes = await fetch(`/api/routes/${routeId}/assigner-driver-pricing`, { credentials: "include" });
+      if (pricingRes.ok) {
+        pricing = await pricingRes.json();
+      }
       if (pricing && pricing.pricingUpdatedAt) {
         if (!pricing.pricingAgreedAt) {
           pricingDidChange = false;
