@@ -480,19 +480,9 @@ export async function registerRoutes(
         
         const existingClients = await storage.getAllClients(userId);
         
-        // Check for duplicate by normalized phone first, then by name
-        const normalizedSenderPhone = senderPhone.replace(/\D/g, "");
-        let existingClient = null;
-        if (normalizedSenderPhone) {
-          existingClient = existingClients.find(c => 
-            c.phone && c.phone.replace(/\D/g, "") === normalizedSenderPhone
-          );
-        }
-        if (!existingClient) {
-          existingClient = existingClients.find(c => 
-            c.name.toLowerCase().trim() === senderFullName.toLowerCase().trim()
-          );
-        }
+        const existingClient = existingClients.find(c => 
+          c.name.toLowerCase().trim() === senderFullName.toLowerCase().trim()
+        );
         
         let assignerClientId: string;
         if (existingClient) {

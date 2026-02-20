@@ -472,7 +472,9 @@ export class DatabaseStorage implements IStorage {
         shareClientInfo: insertRoute.shareClientInfo || false,
         sharedClientName: insertRoute.sharedClientName || null,
         sharedClientPhone: insertRoute.sharedClientPhone || null,
-        // Set assignment status to pending if driver is assigned and no explicit status provided
+        assignerName: insertRoute.assignerName || null,
+        assignerPhone: insertRoute.assignerPhone || null,
+        assignerClientId: insertRoute.assignerClientId || null,
         assignmentStatus: insertRoute.driverId && insertRoute.driverId !== "none" 
           ? (insertRoute.assignmentStatus || "pending") 
           : null,
@@ -541,6 +543,9 @@ export class DatabaseStorage implements IStorage {
         shareClientInfo: insertRoute.shareClientInfo || false,
         sharedClientName: insertRoute.sharedClientName !== undefined ? insertRoute.sharedClientName || null : existingRoute.sharedClientName,
         sharedClientPhone: insertRoute.sharedClientPhone !== undefined ? insertRoute.sharedClientPhone || null : existingRoute.sharedClientPhone,
+        assignerName: insertRoute.assignerName !== undefined ? insertRoute.assignerName || null : existingRoute.assignerName,
+        assignerPhone: insertRoute.assignerPhone !== undefined ? insertRoute.assignerPhone || null : existingRoute.assignerPhone,
+        assignerClientId: insertRoute.assignerClientId !== undefined ? insertRoute.assignerClientId || null : existingRoute.assignerClientId,
         assignmentStatus: newAssignmentStatus,
       })
       .where(whereClause)
