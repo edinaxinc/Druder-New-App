@@ -6,10 +6,12 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Route, Driver } from "@shared/schema";
-import { cn } from "@/lib/utils";
-import { UserMinus, Users, Pencil } from "lucide-react";
-import { RouteCard } from "./route-card";
+import { cn, formatTime } from "@/lib/utils";
+import { UserMinus, Users, Pencil, Clock, Repeat, Car, Check, Ban, StickyNote } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { AddressCard } from "@/components/address-card";
+import { ClientContactCard } from "@/components/client-contact-card";
 import {
   Select,
   SelectContent,
@@ -80,25 +82,148 @@ export function AssignedRouteSheet({
   if (!route) return null;
 
   const availableDrivers = drivers.filter(d => d.id !== route.driverId);
+  const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
+  const isRecurring = !route.isOneTime;
+  const sheetTitle = `${displayNames}'s Route`;
 
   return (
     <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
       <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
-        <DrawerHeader className="text-left">
-          <DrawerTitle>Route Details</DrawerTitle>
+        <DrawerHeader className="text-left pb-2 shrink-0">
+          <DrawerTitle className="text-lg">{sheetTitle}</DrawerTitle>
         </DrawerHeader>
         
-        <div className={cn("flex-1 scrollbar-hide pb-4 px-4", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
-          <RouteCard
-            route={route}
-            onToggleComplete={() => {}}
-            onOpenActions={() => {}}
-            clientColors={clientColors}
-            showDetails={true}
-          />
-          
-          <Separator className="my-4" />
-          
+        <div className={cn("flex-1 overflow-x-hidden scrollbar-hide pb-4 px-4 space-y-6", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
+          <section className="space-y-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
+                <Clock className="h-3.5 w-3.5" />
+                {formatTime(route.pickupTime)}
+              </Badge>
+              {isRecurring && (
+                <Badge variant="default" className="flex items-center gap-1 font-semibold px-3 py-1">
+                  <Repeat className="h-3.5 w-3.5" />
+                  Recurring
+                </Badge>
+              )}
+              {route.isRoundTrip && (
+                <Badge variant="secondary" className="flex items-center gap-1 font-semibold px-3 py-1">
+                  <Car className="h-3.5 w-3.5" />
+                  Round-trip
+                </Badge>
+              )}
+              {route.isCompleted && (
+                <Badge variant="outline" className="flex items-center gap-1 text-green-600 border-green-600 font-semibold px-3 py-1">
+                  <Check className="h-3.5 w-3.5" />
+                  Completed
+                </Badge>
+              )}
+              {route.isDisabled && (
+                <Badge variant="outline" className="flex items-center gap-1 text-amber-600 border-amber-600 font-semibold px-3 py-1">
+                  <Ban className="h-3.5 w-3.5" />
+                  Disabled
+                </Badge>
+              )}
+            </div>
+          </section>
+
+          <Separator />
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Route</h3>
+            {(() => {
+              const stops = route.stops?.filter((s): s is string => !!s) || [];
+              const hasReturn = route.isRoundTrip;
+              const totalItems = 2 + stops.length + (hasReturn ? 1 : 0);
+              const getPos = (idx: number): "first" | "middle" | "last" | "only" => {
+                if (totalItems === 1) return "only";
+                if (idx === 0) return "first";
+                if (idx === totalItems - 1) return "last";
+                return "middle";
+              };
+              let itemIdx = 0;
+              return (
+                <div className="border border-border rounded-[16px] px-3">
+                  <AddressCard
+                    label="From"
+                    addressName={route.fromAddressName}
+                    address={route.fromAddress}
+                    isCompleted={route.isCompleted}
+                    showNavigate
+                    position={getPos(itemIdx++)}
+                    data-testid="address-from"
+                  />
+                  {stops.map((stop, index) => (
+                    <AddressCard
+                      key={index}
+                      label={`Stop ${index + 1}`}
+                      address={stop}
+                      isCompleted={route.isCompleted}
+                      showNavigate
+                      variant="stop"
+                      position={getPos(itemIdx++)}
+                      data-testid={`address-stop-${index}`}
+                    />
+                  ))}
+                  <AddressCard
+                    label="To"
+                    addressName={route.toAddressName}
+                    address={route.toAddress}
+                    isCompleted={route.isCompleted}
+                    showNavigate
+                    position={getPos(itemIdx++)}
+                    data-testid="address-to"
+                  />
+                  {hasReturn && (
+                    <AddressCard
+                      label="Return"
+                      addressName={route.fromAddressName}
+                      address={route.fromAddress}
+                      isCompleted={route.isCompleted}
+                      showNavigate
+                      position={getPos(itemIdx++)}
+                      data-testid="address-return"
+                    />
+                  )}
+                </div>
+              );
+            })()}
+          </section>
+
+          {route.sharedClientName && route.sharedClientPhone && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                <ClientContactCard
+                  name={route.sharedClientName}
+                  phone={route.sharedClientPhone}
+                  label="Client"
+                  isCompleted={route.isCompleted}
+                  data-testid="contact-card-shared"
+                />
+              </section>
+            </>
+          )}
+
+          {route.note && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Note</h3>
+                <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
+                  <StickyNote className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
+                  <p className={cn("text-sm", route.isCompleted && "line-through text-muted-foreground")}>
+                    {route.note}
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+
+          <Separator />
+
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Actions</h3>
           {showReassign ? (
             <div className="space-y-4">
               <Label>Select New Driver</Label>
@@ -180,6 +305,7 @@ export function AssignedRouteSheet({
               </ActionButton>
             </div>
           )}
+          </section>
         </div>
       </DrawerContent>
     </Drawer>
