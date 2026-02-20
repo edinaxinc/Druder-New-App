@@ -104,6 +104,26 @@ export default function Home() {
   const TAB_ORDER: MainTab[] = ["my-routes", "assigned", "incoming"];
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeHandled = useRef(false);
+  const tabContainerRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
+
+  useEffect(() => {
+    const measure = () => {
+      const container = tabContainerRef.current;
+      const activeButton = tabRefs.current[mainTab];
+      if (!container || !activeButton) return;
+      const containerRect = container.getBoundingClientRect();
+      const buttonRect = activeButton.getBoundingClientRect();
+      setIndicatorStyle({
+        left: buttonRect.left - containerRect.left,
+        width: buttonRect.width,
+      });
+    };
+    measure();
+    const timer = setTimeout(measure, 350);
+    return () => clearTimeout(timer);
+  }, [mainTab]);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -1024,8 +1044,9 @@ export default function Home() {
   return (
     <div className="min-h-screen bg-background pb-24">
       <div className="sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 pt-4 relative">
-        <div className="flex flex-wrap gap-1 pb-4">
+        <div ref={tabContainerRef} className="flex flex-wrap gap-1 pb-4 relative">
           <button
+            ref={(el) => { tabRefs.current["my-routes"] = el; }}
             onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
@@ -1043,6 +1064,7 @@ export default function Home() {
             )}>My routes</span>
           </button>
           <button
+            ref={(el) => { tabRefs.current["assigned"] = el; }}
             onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
@@ -1060,6 +1082,7 @@ export default function Home() {
             )}>Assigned</span>
           </button>
           <button
+            ref={(el) => { tabRefs.current["incoming"] = el; }}
             onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
               "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
@@ -1076,15 +1099,15 @@ export default function Home() {
               mainTab === "incoming" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
             )}>Incoming</span>
           </button>
+          <div
+            className="absolute bottom-0 h-[3px] rounded-full transition-all duration-300 ease-in-out"
+            style={{
+              left: indicatorStyle.left,
+              width: indicatorStyle.width,
+              background: TAB_COLORS[mainTab],
+            }}
+          />
         </div>
-        <div
-          className="absolute bottom-0 left-0 h-[3px] rounded-full transition-all duration-300 ease-in-out"
-          style={{
-            width: "33.333%",
-            transform: `translateX(${mainTab === "my-routes" ? "0%" : mainTab === "assigned" ? "100%" : "200%"})`,
-            background: TAB_COLORS[mainTab],
-          }}
-        />
       </div>
 
       <div className="px-4 pt-4" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
