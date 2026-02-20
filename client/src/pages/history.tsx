@@ -1502,6 +1502,7 @@ export default function HistoryPage() {
                             data-testid="input-invoice-client-search"
                           />
                         </div>
+                        <div className="space-y-2">
                         {filteredEntries.map(([key, clientInvoices]) => {
                       const first = clientInvoices[0];
                       const totalUnpaid = clientInvoices
@@ -1509,28 +1510,33 @@ export default function HistoryPage() {
                         .reduce((sum, i) => sum + (i.totalAmount - i.amountPaid), 0);
 
                       return (
-                        <div
+                        <Card
                           key={key}
-                          className="flex items-center gap-3 py-3 cursor-pointer hover-elevate border-b border-border last:border-b-0"
+                          className="p-4 cursor-pointer hover-elevate rounded-[20px]"
                           onClick={() => setSelectedInvoiceClientKey(key)}
                           data-testid={`invoice-client-${key}`}
                         >
-                          <div 
-                            className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0"
-                            style={{ backgroundColor: first.clientColor }}
-                          >
-                            {first.clientName.charAt(0).toUpperCase()}
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div 
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
+                                style={{ backgroundColor: first.clientColor }}
+                              >
+                                {first.clientName.charAt(0).toUpperCase()}
+                              </div>
+                              <div>
+                                <p className="font-medium">{first.clientName}</p>
+                                <p className={`text-sm ${totalUnpaid > 0 ? "text-orange-500" : "text-green-600"}`}>
+                                  {clientInvoices.length} {clientInvoices.length === 1 ? "invoice" : "invoices"} · {totalUnpaid > 0 ? `$${totalUnpaid.toFixed(2)} outstanding` : "All paid"}
+                                </p>
+                              </div>
+                            </div>
+                            <ChevronRight className="h-5 w-5 text-muted-foreground" />
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="font-semibold text-sm">{first.clientName}</p>
-                            <p className={`text-xs ${totalUnpaid > 0 ? "text-orange-500" : "text-green-600"}`}>
-                              {clientInvoices.length} {clientInvoices.length === 1 ? "invoice" : "invoices"} · {totalUnpaid > 0 ? `$${totalUnpaid.toFixed(2)} outstanding` : "All paid"}
-                            </p>
-                          </div>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                        </div>
+                        </Card>
                       );
                     })}
+                        </div>
                       </>
                     );
                   })()}
