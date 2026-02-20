@@ -746,11 +746,6 @@ export class DatabaseStorage implements IStorage {
       }
     }
     
-    if (route.isOneTime && newCompleted) {
-      await db.delete(routes).where(whereClause);
-      return { ...route, isCompleted: true };
-    }
-    
     const [updatedRoute] = await db
       .update(routes)
       .set({ isCompleted: newCompleted, timerStarted: null, timerEnded: null })
@@ -1145,11 +1140,6 @@ export class DatabaseStorage implements IStorage {
       })
       .where(whereClause)
       .returning();
-    
-    // Delete one-time routes after completion (they're now in history)
-    if (route.isOneTime) {
-      await db.delete(routes).where(whereClause);
-    }
     
     return updatedRoute;
   }
