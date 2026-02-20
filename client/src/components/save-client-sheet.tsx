@@ -8,6 +8,7 @@ interface SaveClientSheetProps {
   senderName: string;
   senderPhone: string;
   onSaveAndAccept: () => void;
+  onAcceptWithoutSaving: () => void;
   loading?: boolean;
 }
 
@@ -43,6 +44,7 @@ export function SaveClientSheet({
   senderName,
   senderPhone,
   onSaveAndAccept,
+  onAcceptWithoutSaving,
   loading = false,
 }: SaveClientSheetProps) {
   const initials = getInitials(senderName);
@@ -110,10 +112,14 @@ export function SaveClientSheet({
             </ActionButton>
             <ActionButton
               variant="outline"
-              onClick={() => onOpenChange(false)}
-              data-testid="button-cancel-save-client"
+              onClick={() => {
+                onAcceptWithoutSaving();
+                onOpenChange(false);
+              }}
+              loading={loading}
+              data-testid="button-accept-without-saving"
             >
-              Cancel
+              Just Accept
             </ActionButton>
           </div>
         </AlertDialogPrimitive.Content>

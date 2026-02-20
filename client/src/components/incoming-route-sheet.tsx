@@ -11,12 +11,6 @@ import { ActionButton } from "@/components/action-button";
 import { Check, X, Clock, Repeat, Car, StickyNote } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { AddressCard } from "@/components/address-card";
-import { ClientContactCard } from "@/components/client-contact-card";
-
-interface ContactInfo {
-  name: string;
-  phone: string;
-}
 
 interface IncomingRouteSheetProps {
   route: Route | null;
@@ -26,7 +20,6 @@ interface IncomingRouteSheetProps {
   onReject: (id: string) => void;
   isPending?: boolean;
   clientColors?: string[];
-  contactInfo?: ContactInfo | null;
 }
 
 export function IncomingRouteSheet({
@@ -37,7 +30,6 @@ export function IncomingRouteSheet({
   onReject,
   isPending = false,
   clientColors = [],
-  contactInfo,
 }: IncomingRouteSheetProps) {
   if (!route) return null;
 
@@ -143,20 +135,6 @@ export function IncomingRouteSheet({
             </div>
           </section>
 
-
-          {contactInfo?.phone && (
-            <>
-              <Separator />
-              <section className="space-y-3">
-                <ClientContactCard
-                  name={contactInfo.name}
-                  phone={contactInfo.phone}
-                  label="Contact"
-                  data-testid="contact-card-primary"
-                />
-              </section>
-            </>
-          )}
 
           {route.note && (
             <>
