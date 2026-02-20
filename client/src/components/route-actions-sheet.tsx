@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -124,6 +124,7 @@ export function RouteActionsSheet({
   const [minutes, setMinutes] = useState("30");
   const [currentDuration, setCurrentDuration] = useState("");
   const [, setTick] = useState(0);
+  const [snap, setSnap] = useState<number | string | null>(0.55);
 
   useEffect(() => {
     const isTimerActive = 
@@ -212,6 +213,8 @@ export function RouteActionsSheet({
       setShowEarlyPrompt(false);
       setHours("0");
       setMinutes("30");
+    } else {
+      setSnap(0.55);
     }
     onOpenChange(isOpen);
   };
@@ -538,18 +541,15 @@ export function RouteActionsSheet({
     : `${displayNames}'s Route`;
 
   return (
-    <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent 
-        side="bottom" 
-        className="rounded-t-xl h-[90vh] flex flex-col"
-        onOpenAutoFocus={(e) => e.preventDefault()}
+    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
+      <DrawerContent
         overlayClassName="bg-transparent"
       >
-        <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">{sheetTitle}</SheetTitle>
-        </SheetHeader>
+        <DrawerHeader className="text-left pb-2 shrink-0">
+          <DrawerTitle className="text-lg">{sheetTitle}</DrawerTitle>
+        </DrawerHeader>
         
-        <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-hide pb-4 space-y-6">
+        <div className={cn("flex-1 overflow-x-hidden scrollbar-hide pb-4 px-4 space-y-6", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
           {/* Status Section */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
@@ -689,7 +689,7 @@ export function RouteActionsSheet({
             {renderContent()}
           </section>
         </div>
-      </SheetContent>
+      </DrawerContent>
 
       <ConfirmSheet
         open={showDeleteConfirm}
@@ -706,6 +706,6 @@ export function RouteActionsSheet({
         data-testid-confirm="button-confirm-delete-route"
         data-testid-cancel="button-cancel-delete-route"
       />
-    </Sheet>
+    </Drawer>
   );
 }

@@ -1,9 +1,10 @@
+import { useState } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Route } from "@shared/schema";
@@ -31,6 +32,8 @@ export function IncomingRouteSheet({
   isPending = false,
   clientColors = [],
 }: IncomingRouteSheetProps) {
+  const [snap, setSnap] = useState<number | string | null>(0.55);
+
   if (!route) return null;
 
   const senderName = route.assignerName || "Sender";
@@ -45,21 +48,21 @@ export function IncomingRouteSheet({
     onOpenChange(false);
   };
 
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="rounded-t-xl h-[90vh] flex flex-col"
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        overlayClassName="bg-transparent"
-      >
-        <SheetHeader className="text-left pb-2 shrink-0">
-          <SheetTitle className="text-lg">
-            {`${senderName}'s Route`}
-          </SheetTitle>
-        </SheetHeader>
+  const handleOpenChange = (isOpen: boolean) => {
+    if (isOpen) setSnap(0.55);
+    onOpenChange(isOpen);
+  };
 
-        <div className="flex-1 overflow-y-auto scrollbar-hide pb-4 space-y-6">
+  return (
+    <Drawer open={open} onOpenChange={handleOpenChange} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
+      <DrawerContent overlayClassName="bg-transparent">
+        <DrawerHeader className="text-left pb-2 shrink-0">
+          <DrawerTitle className="text-lg">
+            {`${senderName}'s Route`}
+          </DrawerTitle>
+        </DrawerHeader>
+
+        <div className={cn("flex-1 scrollbar-hide pb-4 px-4 space-y-6", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
           <section className="space-y-3">
             <div className="flex items-center gap-2 flex-wrap">
               <Badge className="flex items-center gap-1 bg-black text-white dark:bg-white dark:text-black font-semibold px-3 py-1">
@@ -173,7 +176,7 @@ export function IncomingRouteSheet({
             </ActionButton>
           </section>
         </div>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
