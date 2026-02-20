@@ -339,10 +339,13 @@ export default function Home() {
       return false;
     });
 
+    setIncomingSheetOpen(false);
+    setSelectedIncomingRoute(null);
+
     if (!isAlreadyClient && senderName) {
       setPendingAcceptRouteId(routeId);
       setPendingAcceptSender({ name: senderName, phone: senderPhone });
-      setSaveClientSheetOpen(true);
+      setTimeout(() => setSaveClientSheetOpen(true), 350);
     } else {
       updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
     }
@@ -383,11 +386,14 @@ export default function Home() {
   };
 
   const getRouteColors = (route: Route): string[] => {
-    if (route.assignerClientId && route.assignmentStatus === "accepted") {
-      const assignerClient = clients.find(c => c.id === route.assignerClientId);
-      if (assignerClient?.color) {
-        return [assignerClient.color];
+    if (!route.isMyRoute) {
+      if (route.assignerClientId) {
+        const assignerClient = clients.find(c => c.id === route.assignerClientId);
+        if (assignerClient?.color) {
+          return [assignerClient.color];
+        }
       }
+      return [];
     }
     return getClientColors(route.clientIds);
   };

@@ -38,7 +38,6 @@ export function IncomingRouteSheet({
 
   const handleAccept = () => {
     onAccept(route.id);
-    onOpenChange(false);
   };
 
   const handleReject = () => {

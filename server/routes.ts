@@ -515,7 +515,11 @@ export async function registerRoutes(
         }
         
         // Update route with assigner client ID
-        await storage.updateRouteAssignerClientId(req.params.id, assignerClientId, userId);
+        const updatedRoute = await storage.updateRouteAssignerClientId(req.params.id, assignerClientId);
+        if (updatedRoute) {
+          res.json(updatedRoute);
+          return;
+        }
       }
       
       res.json(route);
