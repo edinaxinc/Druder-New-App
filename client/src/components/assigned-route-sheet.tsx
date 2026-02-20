@@ -1,12 +1,12 @@
 import { useState } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Route, Driver } from "@shared/schema";
-
+import { cn } from "@/lib/utils";
 import { UserMinus, Users, Pencil } from "lucide-react";
 import { RouteCard } from "./route-card";
 import { Separator } from "@/components/ui/separator";
@@ -43,6 +43,7 @@ export function AssignedRouteSheet({
 }: AssignedRouteSheetProps) {
   const [showReassign, setShowReassign] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
+  const [snap, setSnap] = useState<number | string | null>(0.55);
 
   const handleUnassign = () => {
     if (!route) return;
@@ -64,6 +65,8 @@ export function AssignedRouteSheet({
     if (!isOpen) {
       setShowReassign(false);
       setSelectedDriverId("");
+    } else {
+      setSnap(0.55);
     }
     onOpenChange(isOpen);
   };
@@ -73,13 +76,13 @@ export function AssignedRouteSheet({
   const availableDrivers = drivers.filter(d => d.id !== route.driverId);
 
   return (
-    <Sheet open={open} onOpenChange={handleClose}>
-      <SheetContent side="bottom" className="h-auto max-h-[85vh] rounded-t-xl flex flex-col" overlayClassName="bg-transparent">
-        <SheetHeader>
-          <SheetTitle className="text-left">Route Details</SheetTitle>
-        </SheetHeader>
+    <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false}>
+      <DrawerContent overlayClassName="bg-transparent">
+        <DrawerHeader className="text-left">
+          <DrawerTitle>Route Details</DrawerTitle>
+        </DrawerHeader>
         
-        <div className="flex-1 overflow-y-auto scrollbar-hide pb-4">
+        <div className={cn("flex-1 scrollbar-hide pb-4 px-4", snap === 1 ? "overflow-y-auto" : "overflow-hidden")}>
           <RouteCard
             route={route}
             onToggleComplete={() => {}}
@@ -172,7 +175,7 @@ export function AssignedRouteSheet({
             </div>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+      </DrawerContent>
+    </Drawer>
   );
 }
