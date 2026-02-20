@@ -867,8 +867,8 @@ export default function HistoryPage() {
 
   const renderRideItem = (ride: RideHistory) => {
     const clientColors = getClientColors(ride.clientIds);
-    const fromCity = shortenAddress(ride.fromAddress, ride.fromAddressName);
-    const toCity = shortenAddress(ride.toAddress, ride.toAddressName);
+    const fromCity = shortenAddress(ride.fromAddress);
+    const toCity = shortenAddress(ride.toAddress);
     const stopsCount = ride.stopsCount ?? 0;
     const invoiceLabel = getInvoiceLabel(ride.id);
     const invoiceStatus = rideInvoiceStatus[ride.id]?.status;

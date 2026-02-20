@@ -91,10 +91,7 @@ function toStateAbbr(s: string): string | null {
   return STATE_ABBR_MAP[s.toLowerCase()] || null;
 }
 
-export function shortenAddress(address: string | null | undefined, addressName?: string | null): string {
-  if (addressName && addressName.trim()) {
-    return addressName;
-  }
+export function shortenAddress(address: string | null | undefined): string {
   if (!address) return "Unknown";
 
   const parts = address.split(",").map(p => p.trim()).filter(Boolean);

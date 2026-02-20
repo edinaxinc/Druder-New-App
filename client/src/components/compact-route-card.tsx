@@ -38,8 +38,8 @@ export function CompactRouteCard({
   const isDisabled = route.isDisabled;
   const isRecurring = !route.isOneTime;
   
-  const fromCity = shortenAddress(route.fromAddress, route.fromAddressName);
-  const toCity = shortenAddress(route.toAddress, route.toAddressName);
+  const fromCity = shortenAddress(route.fromAddress);
+  const toCity = shortenAddress(route.toAddress);
   
   const stopsCount = route.stops?.length || 0;
   
