@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Driver, InsertDriver, generatePastelColor } from "@shared/schema";
@@ -48,6 +48,40 @@ export function CreateDriverSheet({
   const [hourlyWaitingRate, setHourlyWaitingRate] = useState("");
   const [pricePerStop, setPricePerStop] = useState("");
   const [roundTripPercent, setRoundTripPercent] = useState("");
+  const [showingDriverOwnPricing, setShowingDriverOwnPricing] = useState(false);
+
+  const hasPerDriverPricing = editingDriver ? (editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null) : false;
+
+  const linkedUserId = editingDriver?.userId || matchedUser?.id || prefillUser?.id || null;
+  const shouldFetchOwnPricing = open && !!linkedUserId && !hasPerDriverPricing;
+
+  const { data: linkedUserPricing } = useQuery<{
+    hourlyDrivingRate: number;
+    hourlyWaitingRate: number;
+    pricePerStop: number;
+    roundTripPercent: number;
+  } | null>({
+    queryKey: ["/api/users", linkedUserId, "pricing"],
+    queryFn: async () => {
+      if (!linkedUserId) return null;
+      const res = await fetch(`/api/users/${linkedUserId}/pricing`, { credentials: "include" });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: shouldFetchOwnPricing,
+  });
+
+  useEffect(() => {
+    if (open && linkedUserPricing && !hasPerDriverPricing) {
+      setHourlyDrivingRate(linkedUserPricing.hourlyDrivingRate > 0 ? String(linkedUserPricing.hourlyDrivingRate) : "");
+      setHourlyWaitingRate(linkedUserPricing.hourlyWaitingRate > 0 ? String(linkedUserPricing.hourlyWaitingRate) : "");
+      setPricePerStop(linkedUserPricing.pricePerStop > 0 ? String(linkedUserPricing.pricePerStop) : "");
+      setRoundTripPercent(linkedUserPricing.roundTripPercent > 0 ? String(linkedUserPricing.roundTripPercent) : "");
+      const hasAny = linkedUserPricing.hourlyDrivingRate > 0 || linkedUserPricing.hourlyWaitingRate > 0 || linkedUserPricing.pricePerStop > 0;
+      setPricingExpanded(hasAny);
+      setShowingDriverOwnPricing(hasAny);
+    }
+  }, [open, linkedUserPricing, hasPerDriverPricing]);
 
   useEffect(() => {
     if (open) {
@@ -60,6 +94,7 @@ export function CreateDriverSheet({
         setRoundTripPercent(editingDriver.roundTripPercent != null ? String(editingDriver.roundTripPercent) : "");
         const hasPricing = editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null;
         setPricingExpanded(hasPricing);
+        setShowingDriverOwnPricing(false);
       } else if (prefillUser) {
         setDriverName(prefillUser.fullName);
         setDriverPhone(prefillUser.phone);
@@ -69,6 +104,7 @@ export function CreateDriverSheet({
         setPricePerStop("");
         setRoundTripPercent("");
         setPricingExpanded(false);
+        setShowingDriverOwnPricing(false);
       } else {
         setDriverName("");
         setDriverPhone("");
@@ -77,6 +113,7 @@ export function CreateDriverSheet({
         setPricePerStop("");
         setRoundTripPercent("");
         setPricingExpanded(false);
+        setShowingDriverOwnPricing(false);
       }
       setMatchedUser(editingDriver ? null : (prefillUser || null));
       setPendingMatch(null);
@@ -252,6 +289,11 @@ export function CreateDriverSheet({
 
                 {pricingExpanded && (
                   <div className="px-4 pb-4 space-y-4 border-t border-border pt-4">
+                    {showingDriverOwnPricing && (
+                      <p className="text-xs text-muted-foreground bg-blue-500/10 border border-blue-500/20 rounded-[12px] px-3 py-2">
+                        Showing {editingDriver?.name || matchedUser?.fullName || driverName || "driver"}'s default rates. Adjust them to set your own rates for this driver.
+                      </p>
+                    )}
                     <div className="space-y-2">
                       <Label htmlFor="driverDrivingRate" className="text-xs text-muted-foreground">Hourly Driving Rate ($)</Label>
                       <ActionInput

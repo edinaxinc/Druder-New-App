@@ -168,23 +168,88 @@ export async function registerRoutes(
         return res.json(null);
       }
       
-      const hasPricing = myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null;
+      const hasPerDriverPricing = myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null;
       
-      if (!hasPricing) {
-        return res.json(null);
+      if (hasPerDriverPricing) {
+        return res.json({
+          driverId: myDriverRecord.id,
+          hourlyDrivingRate: myDriverRecord.hourlyDrivingRate,
+          hourlyWaitingRate: myDriverRecord.hourlyWaitingRate,
+          pricePerStop: myDriverRecord.pricePerStop,
+          roundTripPercent: myDriverRecord.roundTripPercent,
+          pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
+          pricingAgreedAt: myDriverRecord.pricingAgreedAt,
+          source: "per-driver",
+        });
       }
       
-      res.json({
-        driverId: myDriverRecord.id,
-        hourlyDrivingRate: myDriverRecord.hourlyDrivingRate,
-        hourlyWaitingRate: myDriverRecord.hourlyWaitingRate,
-        pricePerStop: myDriverRecord.pricePerStop,
-        roundTripPercent: myDriverRecord.roundTripPercent,
-        pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
-        pricingAgreedAt: myDriverRecord.pricingAgreedAt,
-      });
+      const assignerPricing = await storage.getPricingSettings(route.ownerId);
+      if (assignerPricing && (assignerPricing.hourlyDrivingRate > 0 || assignerPricing.hourlyWaitingRate > 0 || assignerPricing.pricePerStop > 0)) {
+        return res.json({
+          driverId: myDriverRecord.id,
+          hourlyDrivingRate: assignerPricing.hourlyDrivingRate,
+          hourlyWaitingRate: assignerPricing.hourlyWaitingRate,
+          pricePerStop: assignerPricing.pricePerStop,
+          roundTripPercent: assignerPricing.roundTripPercent,
+          pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
+          pricingAgreedAt: myDriverRecord.pricingAgreedAt,
+          source: "global",
+        });
+      }
+      
+      return res.json(null);
     } catch (error) {
       res.status(500).json({ error: "Failed to get assigner driver pricing" });
+    }
+  });
+
+  app.get("/api/drivers/:id/own-pricing", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const driver = await storage.getDriver(req.params.id, userId);
+      if (!driver) {
+        return res.status(404).json({ error: "Driver not found" });
+      }
+      if (!driver.userId) {
+        return res.json(null);
+      }
+      const driverOwnPricing = await storage.getPricingSettings(driver.userId);
+      if (!driverOwnPricing) {
+        return res.json(null);
+      }
+      res.json({
+        hourlyDrivingRate: driverOwnPricing.hourlyDrivingRate,
+        hourlyWaitingRate: driverOwnPricing.hourlyWaitingRate,
+        pricePerStop: driverOwnPricing.pricePerStop,
+        roundTripPercent: driverOwnPricing.roundTripPercent,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch driver's own pricing" });
+    }
+  });
+
+  app.get("/api/users/:userId/pricing", async (req, res) => {
+    try {
+      const currentUserId = getUserId(req);
+      if (!currentUserId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      const targetUserId = req.params.userId;
+      const pricing = await storage.getPricingSettings(targetUserId);
+      if (!pricing) {
+        return res.json(null);
+      }
+      res.json({
+        hourlyDrivingRate: pricing.hourlyDrivingRate,
+        hourlyWaitingRate: pricing.hourlyWaitingRate,
+        pricePerStop: pricing.pricePerStop,
+        roundTripPercent: pricing.roundTripPercent,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch user pricing" });
     }
   });
 
