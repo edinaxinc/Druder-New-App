@@ -95,7 +95,7 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
               ref={containerRef}
               className="relative flex items-center justify-between h-[68px] pl-[1px]"
             >
-              <div className="relative flex items-center h-full flex-1">
+              <div className="relative flex items-center h-full flex-1 min-w-0">
                 <div 
                   className="absolute pointer-events-none"
                   style={{
@@ -115,14 +115,14 @@ export function BottomNavbar({ onAddRoute }: BottomNavbarProps) {
                 {navItems.map(({ path, label, icon: Icon }, index) => {
                   const isActive = location === path;
                   return (
-                    <Link key={path} href={path}>
+                    <Link key={path} href={path} className="flex-1 min-w-0">
                       <button
                         ref={el => tabRefs.current[index] = el}
                         onPointerDown={() => setPressedIndex(index)}
                         onPointerUp={() => setPressedIndex(null)}
                         onPointerLeave={() => setPressedIndex(null)}
                         className={cn(
-                          "relative flex flex-col items-center justify-center gap-1 flex-1 h-[64px] transition-all duration-300 ease-out z-10",
+                          "relative flex flex-col items-center justify-center gap-1 w-full h-[64px] transition-all duration-300 ease-out z-10",
                           isActive
                             ? "text-primary"
                             : "text-muted-foreground hover:text-foreground"
