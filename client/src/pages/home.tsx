@@ -311,8 +311,8 @@ export default function Home() {
   });
 
   const updateAssignmentStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "accepted" | "rejected" }) => {
-      const res = await apiRequest("PATCH", `/api/routes/${id}/assignment-status`, { status });
+    mutationFn: async ({ id, status, skipClientSave }: { id: string; status: "accepted" | "rejected"; skipClientSave?: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/assignment-status`, { status, skipClientSave });
       return res.json();
     },
     onSuccess: (_, { status }) => {
@@ -351,6 +351,14 @@ export default function Home() {
   const handleSaveAndAccept = useCallback(() => {
     if (pendingAcceptRouteId) {
       updateAssignmentStatusMutation.mutate({ id: pendingAcceptRouteId, status: "accepted" });
+      setPendingAcceptRouteId(null);
+      setPendingAcceptSender(null);
+    }
+  }, [pendingAcceptRouteId, updateAssignmentStatusMutation]);
+
+  const handleAcceptWithoutSaving = useCallback(() => {
+    if (pendingAcceptRouteId) {
+      updateAssignmentStatusMutation.mutate({ id: pendingAcceptRouteId, status: "accepted", skipClientSave: true });
       setPendingAcceptRouteId(null);
       setPendingAcceptSender(null);
     }
@@ -1180,7 +1188,6 @@ export default function Home() {
           updateAssignmentStatusMutation.mutate({ id, status: "rejected" });
         }}
         isPending={updateAssignmentStatusMutation.isPending}
-        contactInfo={selectedIncomingRoute ? getRouteContactInfo(selectedIncomingRoute) : null}
         clientColors={selectedIncomingRoute ? getClientColors(selectedIncomingRoute.clientIds) : []}
       />
 
@@ -1203,6 +1210,7 @@ export default function Home() {
         senderName={pendingAcceptSender?.name || ""}
         senderPhone={pendingAcceptSender?.phone || ""}
         onSaveAndAccept={handleSaveAndAccept}
+        onAcceptWithoutSaving={handleAcceptWithoutSaving}
         loading={updateAssignmentStatusMutation.isPending}
       />
     </div>

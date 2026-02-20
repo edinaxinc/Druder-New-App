@@ -64,9 +64,9 @@ Preferred communication style: Simple, everyday language.
 - **OTP**: Hardcoded "1234" for demo purposes.
 
 ### Route Assignment & Client Auto-Save
-- **Accept flow**: When accepting a route from a new sender (not already a client), a SaveClientSheet prompt appears showing the sender's contact card and asking to save them as a client. Backend auto-creates the client on accept via `PATCH /api/routes/:id/assignment-status`.
-- **SaveClientSheet Component** (`client/src/components/save-client-sheet.tsx`): ConfirmSheet-style bottom card prompt for first-time sender acceptance. Shows sender avatar, name, phone. "Save & Accept" triggers acceptance. Cancel leaves route pending.
-- **Incoming tab behavior**: IncomingRouteSheet shows "John's Route" title (using assignerName). Shared client info (passengers, client contact) is hidden before accepting — only visible after accepting in My Routes detail view.
+- **Accept flow**: When accepting a route from a new sender (not already a client), a SaveClientSheet prompt appears showing the sender's contact card and asking to save them as a client. Two options: "Save & Accept" (backend auto-creates client) or "Just Accept" (accepts route without saving as client, passes `skipClientSave: true`). X close button leaves route pending. Backend endpoint: `PATCH /api/routes/:id/assignment-status`.
+- **SaveClientSheet Component** (`client/src/components/save-client-sheet.tsx`): ConfirmSheet-style bottom card prompt for first-time sender acceptance. Shows sender avatar, name, phone. "Save & Accept" triggers acceptance with client creation. "Just Accept" accepts without saving. X close dismisses without action.
+- **Incoming tab behavior**: IncomingRouteSheet shows "{sender}'s Route" title (using assignerName). No contact card or client info shown before accepting — all client/contact info only visible after accepting in My Routes detail view via RouteActionsSheet.
 - **Route card labels**: For incoming/accepted-incoming routes (`!isMyRoute`), compact route cards show the sender's name (`assignerName`) instead of client/passenger names (`clientNames`). Uses `displayLabel` prop on CompactRouteCard, propagated through TodaySection, DayAccordion, and SwipeableRouteCard via `getRouteDisplayLabel` helper.
 - **Client matching**: Checks existing clients by exact name match only to determine if sender is already a client (phone-only matching removed to avoid false positives).
 

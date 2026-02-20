@@ -452,21 +452,17 @@ export async function registerRoutes(
   app.patch("/api/routes/:id/assignment-status", async (req, res) => {
     try {
       const userId = getUserId(req);
-      const { status } = req.body;
+      const { status, skipClientSave } = req.body;
       if (!status || !["accepted", "rejected"].includes(status)) {
         return res.status(400).json({ error: "Invalid status. Must be 'accepted' or 'rejected'" });
       }
       
-      // First, verify access via updateRouteAssignmentStatus - this checks owner OR driver
       const route = await storage.updateRouteAssignmentStatus(req.params.id, status, userId);
       if (!route) {
         return res.status(404).json({ error: "Route not found or access denied" });
       }
       
-      // Now that access is verified and status is updated, 
-      // if accepting, auto-create the sender as a client (first time only)
-      // Only proceed if the route is from someone else (ownerId != current user)
-      if (status === "accepted" && route.ownerId && route.ownerId !== userId && !route.assignerClientId) {
+      if (status === "accepted" && !skipClientSave && route.ownerId && route.ownerId !== userId && !route.assignerClientId) {
         // Get the sender's info from multiple sources for reliability
         const senderProfile = await storage.getUserProfile(route.ownerId);
         const senderAppUser = await storage.getAppUser(route.ownerId);
