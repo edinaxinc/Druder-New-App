@@ -790,7 +790,7 @@ export default function HistoryPage() {
                     {summary.clientName.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <p className="font-medium">{summary.clientName}</p>
+                    <p className="font-bold">{summary.clientName}</p>
                     <p className="text-sm text-muted-foreground">{summary.tripCount} trips</p>
                   </div>
                 </div>
