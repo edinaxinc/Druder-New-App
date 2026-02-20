@@ -1257,7 +1257,7 @@ export function CreateRouteSheet({
                     </div>
 
                     {/* Driver Selection */}
-                    {drivers.length > 0 && !needsPricingStep && (
+                    {!needsPricingStep && (
                       <div className="space-y-3">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                           Driver <span className="normal-case font-normal">(optional)</span>
