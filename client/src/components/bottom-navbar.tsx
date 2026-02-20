@@ -1,12 +1,12 @@
 import { useLocation, Link } from "wouter";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Plus } from "lucide-react";
-import { FaRoute, FaHistory, FaCog, FaCommentDots } from "react-icons/fa";
+import { Plus, MessageCircle } from "lucide-react";
+import { FaRoute, FaHistory, FaCog } from "react-icons/fa";
 import { cn, isIOS } from "@/lib/utils";
 
 const navItems = [
   { path: "/", label: "Routes", icon: FaRoute },
-  { path: "/chat", label: "Chat", icon: FaCommentDots },
+  { path: "/chat", label: "Chat", icon: MessageCircle },
   { path: "/history", label: "History", icon: FaHistory },
   { path: "/settings", label: "Settings", icon: FaCog },
 ];
