@@ -1526,7 +1526,7 @@ export default function HistoryPage() {
                               </div>
                               <div>
                                 <p className="font-medium">{first.clientName}</p>
-                                <p className={`text-sm ${totalUnpaid > 0 ? "text-orange-500" : "text-green-600"}`}>
+                                <p className={`text-sm ${totalUnpaid > 0 ? "text-[#4285f4]" : "text-green-600"}`}>
                                   {clientInvoices.length} {clientInvoices.length === 1 ? "invoice" : "invoices"} · {totalUnpaid > 0 ? `$${totalUnpaid.toFixed(2)} outstanding` : "All paid"}
                                 </p>
                               </div>
