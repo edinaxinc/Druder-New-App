@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Route } from "@shared/schema";
-import { Check, Ban, Trash2, X, Clock, AlertTriangle, StickyNote, Repeat, Car, CircleCheckBig } from "lucide-react";
+import { Check, Ban, Trash2, X, Clock, AlertTriangle, StickyNote, Repeat, RotateCcw, CircleCheckBig } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -583,7 +583,7 @@ export function RouteActionsSheet({
               )}
               {route.isRoundTrip && (
                 <Badge variant="secondary" className="flex items-center gap-1 font-semibold px-3 py-1">
-                  <Car className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   Round-trip
                 </Badge>
               )}

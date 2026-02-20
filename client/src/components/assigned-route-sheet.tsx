@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/drawer";
 import { Route, Driver } from "@shared/schema";
 import { cn, formatTime } from "@/lib/utils";
-import { UserMinus, Users, Pencil, Clock, Repeat, Car, Check, Ban, StickyNote } from "lucide-react";
+import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
@@ -108,7 +108,7 @@ export function AssignedRouteSheet({
               )}
               {route.isRoundTrip && (
                 <Badge variant="secondary" className="flex items-center gap-1 font-semibold px-3 py-1">
-                  <Car className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3.5 w-3.5" />
                   Round-trip
                 </Badge>
               )}
