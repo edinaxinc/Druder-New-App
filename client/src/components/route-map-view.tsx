@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useTheme } from "./theme-provider";
+import { X, MapPin, Flag } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Route } from "@shared/schema";
 
 const LIGHT_MAP_STYLES = [
@@ -47,8 +49,6 @@ const DARK_MAP_STYLES = [
   { featureType: "water", elementType: "labels.text.fill", stylers: [{ color: "#3d3d3d" }] },
 ];
 
-const ROUTE_LINE_COLOR = "#1ac09c";
-
 function createMarkerSvg(label: string, color: string, textColor: string = "#fff"): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40" viewBox="0 0 32 40">
     <path d="M16 0C7.163 0 0 7.163 0 16c0 12 16 24 16 24s16-12 16-24C32 7.163 24.837 0 16 0z" fill="${color}"/>
@@ -68,12 +68,19 @@ function createStopMarkerSvg(letter: string, isDark: boolean): string {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
+function extractShortAddress(address: string, addressName?: string | null): string {
+  if (addressName) return addressName;
+  const parts = address.split(",");
+  return parts[0]?.trim() || address;
+}
+
 interface RouteMapViewProps {
   route: Route | null;
   visible: boolean;
+  onClose?: () => void;
 }
 
-export function RouteMapView({ route, visible }: RouteMapViewProps) {
+export function RouteMapView({ route, visible, onClose }: RouteMapViewProps) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
@@ -81,6 +88,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
   const { resolvedTheme } = useTheme();
   const [mapReady, setMapReady] = useState(false);
   const prevRouteIdRef = useRef<string | null>(null);
+  const isDark = resolvedTheme === "dark";
 
   const clearMap = useCallback(() => {
     markersRef.current.forEach((m) => m.setMap(null));
@@ -96,7 +104,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
 
     const initMap = () => {
       if (!mapRef.current || mapInstanceRef.current) return;
-      const styles = resolvedTheme === "dark" ? DARK_MAP_STYLES : LIGHT_MAP_STYLES;
+      const styles = isDark ? DARK_MAP_STYLES : LIGHT_MAP_STYLES;
       const map = new (window as any).google.maps.Map(mapRef.current, {
         center: { lat: 40.7128, lng: -74.006 },
         zoom: 12,
@@ -123,13 +131,13 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
       }, 200);
       return () => clearInterval(checkInterval);
     }
-  }, [visible, resolvedTheme]);
+  }, [visible, isDark]);
 
   useEffect(() => {
     if (!mapInstanceRef.current) return;
-    const styles = resolvedTheme === "dark" ? DARK_MAP_STYLES : LIGHT_MAP_STYLES;
+    const styles = isDark ? DARK_MAP_STYLES : LIGHT_MAP_STYLES;
     mapInstanceRef.current.setOptions({ styles });
-  }, [resolvedTheme]);
+  }, [isDark]);
 
   useEffect(() => {
     if (!mapReady || !mapInstanceRef.current || !route || !visible) return;
@@ -141,9 +149,9 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
 
     let cancelled = false;
     const map = mapInstanceRef.current;
-    const isDark = resolvedTheme === "dark";
     const gmaps = (window as any).google.maps;
     const directionsService = new gmaps.DirectionsService();
+    const routeLineColor = isDark ? "#ffffff" : "#000000";
 
     const stops = route.stops?.filter((s: string | null) => s && s.trim()) || [];
     const waypoints = stops.map((stop: string) => ({
@@ -167,7 +175,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
             directions: result,
             suppressMarkers: true,
             polylineOptions: {
-              strokeColor: ROUTE_LINE_COLOR,
+              strokeColor: routeLineColor,
               strokeWeight: 4,
               strokeOpacity: 0.9,
             },
@@ -177,7 +185,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
           const legs = result.routes[0]?.legs;
           if (!legs) return;
 
-          const pickupIcon = createMarkerSvg("P", "#1ac09c");
+          const pickupIcon = createMarkerSvg("P", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
           const pickupMarker = new gmaps.Marker({
             position: legs[0].start_location,
             map,
@@ -222,7 +230,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
 
           const bounds = result.routes[0].bounds;
           if (bounds) {
-            map.fitBounds(bounds, { top: 60, bottom: 300, left: 40, right: 40 });
+            map.fitBounds(bounds, { top: 80, bottom: 380, left: 50, right: 50 });
           }
         } else {
           const geocoder = new gmaps.Geocoder();
@@ -243,7 +251,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
                 let anchor: any;
 
                 if (index === 0) {
-                  icon = createMarkerSvg("P", "#1ac09c");
+                  icon = createMarkerSvg("P", isDark ? "#ffffff" : "#000000", isDark ? "#000000" : "#ffffff");
                   size = new gmaps.Size(32, 40);
                   anchor = new gmaps.Point(16, 40);
                 } else if (index === addresses.length - 1) {
@@ -266,7 +274,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
               }
 
               if (resolved === addresses.length) {
-                map.fitBounds(bounds, { top: 60, bottom: 300, left: 40, right: 40 });
+                map.fitBounds(bounds, { top: 80, bottom: 380, left: 50, right: 50 });
               }
             });
           });
@@ -275,7 +283,7 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
     );
 
     return () => { cancelled = true; };
-  }, [mapReady, route, visible, resolvedTheme, clearMap]);
+  }, [mapReady, route, visible, isDark, clearMap]);
 
   useEffect(() => {
     if (!visible) {
@@ -288,9 +296,42 @@ export function RouteMapView({ route, visible }: RouteMapViewProps) {
 
   if (!visible) return null;
 
+  const pickupLabel = route ? extractShortAddress(route.fromAddress, route.fromAddressName) : "";
+  const dropoffLabel = route ? extractShortAddress(route.toAddress, route.toAddressName) : "";
+
   return (
     <div className="fixed inset-0 z-30 bg-background">
       <div ref={mapRef} className="w-full h-full" />
+
+      <button
+        onClick={onClose}
+        className={cn(
+          "absolute top-4 right-4 z-40 w-10 h-10 rounded-full flex items-center justify-center",
+          "bg-white dark:bg-neutral-800 shadow-lg border border-border/50",
+          "active:scale-95 transition-transform"
+        )}
+        data-testid="button-close-map"
+      >
+        <X className="h-5 w-5 text-foreground" />
+      </button>
+
+      {route && (
+        <div className="absolute top-4 left-4 z-40 flex flex-col gap-2 pointer-events-none max-w-[75%]">
+          <div className="inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-neutral-800 rounded-full shadow-md border border-border/40">
+            <div className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
+              <MapPin className="h-3.5 w-3.5 text-primary" />
+            </div>
+            <span className="text-sm font-medium text-foreground truncate">{pickupLabel}</span>
+          </div>
+
+          <div className="inline-flex items-center gap-2 px-3 py-2 bg-white dark:bg-neutral-800 rounded-full shadow-md border border-border/40">
+            <div className="w-6 h-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center shrink-0">
+              <Flag className="h-3.5 w-3.5 text-primary" />
+            </div>
+            <span className="text-sm font-medium text-foreground truncate">{dropoffLabel}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

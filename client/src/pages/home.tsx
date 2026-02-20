@@ -1162,6 +1162,11 @@ export default function Home() {
       <RouteMapView
         route={actionsSheetOpen ? selectedRoute : assignedRouteSheetOpen ? selectedAssignedRoute : incomingSheetOpen ? selectedIncomingRoute : null}
         visible={actionsSheetOpen || assignedRouteSheetOpen || incomingSheetOpen}
+        onClose={() => {
+          if (actionsSheetOpen) setActionsSheetOpen(false);
+          if (assignedRouteSheetOpen) setAssignedRouteSheetOpen(false);
+          if (incomingSheetOpen) setIncomingSheetOpen(false);
+        }}
       />
 
       <CreateRouteSheet
