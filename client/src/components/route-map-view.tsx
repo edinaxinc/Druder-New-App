@@ -77,9 +77,62 @@ function extractAddressParts(address: string, addressName?: string | null): { st
   return { street: parts[0] || address, area: parts.slice(1, 3).join(", ") || "" };
 }
 
-function getDrawerBottomPx(snapPercent: number): number {
+function getVisibleMapDimensions(snapPercent: number) {
+  const viewportW = typeof window !== "undefined" ? window.innerWidth : 400;
   const viewportH = typeof window !== "undefined" ? window.innerHeight : 800;
-  return Math.round(viewportH * snapPercent) + 40;
+  const topPadding = 70;
+  const bottomPadding = 20;
+  const sidePadding = 40;
+  const drawerH = Math.round(viewportH * snapPercent);
+  const visibleH = viewportH - drawerH - topPadding - bottomPadding;
+  const visibleW = viewportW - sidePadding * 2;
+  const visibleCenterY = topPadding + visibleH / 2;
+  const mapCenterY = viewportH / 2;
+  const offsetY = mapCenterY - visibleCenterY;
+  return { visibleW: Math.max(visibleW, 80), visibleH: Math.max(visibleH, 80), offsetY, drawerH };
+}
+
+function latRad(lat: number): number {
+  const sin = Math.sin((lat * Math.PI) / 180);
+  const radX2 = Math.log((1 + sin) / (1 - sin)) / 2;
+  return Math.max(Math.min(radX2, Math.PI), -Math.PI) / 2;
+}
+
+function computeZoomLevel(mapPx: number, worldPx: number, fraction: number): number {
+  return Math.log(mapPx / worldPx / fraction) / Math.LN2;
+}
+
+function getBoundsZoomLevel(bounds: any, mapDim: { width: number; height: number }): number {
+  const ne = bounds.getNorthEast();
+  const sw = bounds.getSouthWest();
+  const latFraction = (latRad(ne.lat()) - latRad(sw.lat())) / Math.PI;
+  const lngDiff = ne.lng() - sw.lng();
+  const lngFraction = (lngDiff < 0 ? lngDiff + 360 : lngDiff) / 360;
+  const latZoom = computeZoomLevel(mapDim.height, 256, latFraction);
+  const lngZoom = computeZoomLevel(mapDim.width, 256, lngFraction);
+  return Math.min(latZoom, lngZoom, 20);
+}
+
+function latToWorldY(lat: number): number {
+  const sinLat = Math.sin((lat * Math.PI) / 180);
+  return 256 * (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI));
+}
+
+function worldYToLat(worldY: number): number {
+  const n = Math.PI - (2 * Math.PI * worldY) / 256;
+  return (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+
+function getOffsetCenter(bounds: any, offsetYPx: number, zoom: number): { lat: number; lng: number } {
+  const ne = bounds.getNorthEast();
+  const sw = bounds.getSouthWest();
+  const centerLat = (ne.lat() + sw.lat()) / 2;
+  const centerLng = (ne.lng() + sw.lng()) / 2;
+  const scale = Math.pow(2, zoom);
+  const centerWorldY = latToWorldY(centerLat) * scale;
+  const adjustedWorldY = centerWorldY + offsetYPx;
+  const adjustedLat = worldYToLat(adjustedWorldY / scale);
+  return { lat: adjustedLat, lng: centerLng };
 }
 
 function createAddressLabelOverlay(
@@ -190,6 +243,8 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
   const isDark = resolvedTheme === "dark";
 
   const snapPercent = typeof drawerSnap === "number" ? drawerSnap : 0.55;
+  const snapPercentRef = useRef(snapPercent);
+  snapPercentRef.current = snapPercent;
 
   const clearMap = useCallback(() => {
     markersRef.current.forEach((m) => m.setMap(null));
@@ -243,12 +298,29 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
     mapInstanceRef.current.setOptions({ styles });
   }, [isDark]);
 
+  const smoothFitBounds = useCallback((bounds: any, snap: number, animate: boolean = true) => {
+    const map = mapInstanceRef.current;
+    if (!map || !bounds) return;
+    const { visibleW, visibleH, offsetY } = getVisibleMapDimensions(snap);
+    const zoom = Math.floor(getBoundsZoomLevel(bounds, { width: visibleW, height: visibleH }));
+    const clampedZoom = Math.max(3, Math.min(zoom, 18));
+    const center = getOffsetCenter(bounds, offsetY, clampedZoom);
+    if (animate) {
+      map.panTo(center);
+      if (map.getZoom() !== clampedZoom) {
+        map.setZoom(clampedZoom);
+      }
+    } else {
+      map.setCenter(center);
+      map.setZoom(clampedZoom);
+    }
+  }, []);
+
   useEffect(() => {
     if (mapInstanceRef.current && boundsRef.current) {
-      const bottomPx = getDrawerBottomPx(snapPercent);
-      mapInstanceRef.current.fitBounds(boundsRef.current, { top: 80, bottom: bottomPx, left: 40, right: 40 });
+      smoothFitBounds(boundsRef.current, snapPercent, true);
     }
-  }, [snapPercent]);
+  }, [snapPercent, smoothFitBounds]);
 
   useEffect(() => {
     if (!mapReady || !mapInstanceRef.current || !route || !visible) return;
@@ -263,7 +335,6 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
     const gmaps = (window as any).google.maps;
     const directionsService = new gmaps.DirectionsService();
     const routeLineColor = isDark ? "#ffffff" : "#000000";
-    const bottomPx = getDrawerBottomPx(snapPercent);
 
     const stops = route.stops?.filter((s: string | null) => s && s.trim()) || [];
     const waypoints = stops.map((stop: string) => ({
@@ -328,7 +399,7 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
           const bounds = result.routes[0].bounds;
           if (bounds) {
             boundsRef.current = bounds;
-            map.fitBounds(bounds, { top: 80, bottom: bottomPx, left: 40, right: 40 });
+            smoothFitBounds(bounds, snapPercentRef.current, false);
           }
         } else {
           const geocoder = new gmaps.Geocoder();
@@ -357,7 +428,7 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
 
               if (resolved === addresses.length) {
                 boundsRef.current = bounds;
-                map.fitBounds(bounds, { top: 80, bottom: bottomPx, left: 40, right: 40 });
+                smoothFitBounds(bounds, snapPercentRef.current, false);
               }
             });
           });
@@ -366,7 +437,8 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
     );
 
     return () => { cancelled = true; };
-  }, [mapReady, route, visible, isDark, clearMap, snapPercent]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapReady, route, visible, isDark, clearMap, smoothFitBounds]);
 
   useEffect(() => {
     if (!visible) {
