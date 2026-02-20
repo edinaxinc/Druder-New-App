@@ -18,6 +18,7 @@ import { AddressCard } from "@/components/address-card";
 import { ClientContactCard } from "@/components/client-contact-card";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { SlideToStart } from "@/components/slide-to-start";
+import { ActionButton } from "@/components/action-button";
 
 interface ContactInfo {
   name: string;
@@ -287,78 +288,90 @@ export function RouteActionsSheet({
 
           {isWaitingAtPickup && onResumeDriving && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5"
                 onClick={() => onResumeDriving(route.id)}
                 data-testid="button-start-driving"
               >
                 Start Driving
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Waiting" />
             </div>
           )}
 
           {isDrivingToStop && onArrived && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5"
                 onClick={() => onArrived(route.id)}
                 data-testid="button-arrive-stop"
               >
                 {`Arrive at Stop ${currentStop + 1}`}
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Driving" />
             </div>
           )}
 
           {isWaitingAtStop && onResumeDriving && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5"
                 onClick={() => onResumeDriving(route.id)}
                 data-testid="button-continue"
               >
                 Continue
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Waiting" />
             </div>
           )}
 
           {isDrivingToDestination && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-[#469542] text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5 !bg-[#469542] !border-[#469542]"
                 onClick={() => onCompleteRoute(route.id)}
                 data-testid="button-arrived"
               >
                 Arrived
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Driving" />
             </div>
           )}
 
           {isWaitingAtDestination && onResumeDriving && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-black dark:bg-white dark:text-black text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5"
                 onClick={() => onResumeDriving(route.id)}
                 data-testid="button-head-back"
               >
                 Head Back
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Waiting" />
             </div>
           )}
 
           {isDrivingReturn && (
             <div className="flex gap-2 items-stretch w-full">
-              <button
-                className="bg-[#469542] text-white font-bold text-base py-4 px-5 rounded-lg cursor-pointer border-0 shrink-0 whitespace-nowrap"
+              <ActionButton
+                variant="dark"
+                fullWidth={false}
+                className="shrink-0 whitespace-nowrap px-5 !bg-[#469542] !border-[#469542]"
                 onClick={() => onCompleteRoute(route.id)}
                 data-testid="button-arrived-return"
               >
                 Arrived
-              </button>
+              </ActionButton>
               <StatusTimerPill statusLabel="Driving" />
             </div>
           )}
@@ -389,34 +402,32 @@ export function RouteActionsSheet({
         </>
       )}
 
-      <button
-        className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-foreground"
+      <ActionButton
+        variant="outline"
         onClick={() => handleAction(() => onEdit(route))}
         data-testid="button-edit"
       >
         Edit Route
-      </button>
+      </ActionButton>
 
       {!route.isOneTime && (
-        <button
-          className={cn(
-            "w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background",
-            route.isDisabled ? "text-foreground" : "text-foreground"
-          )}
+        <ActionButton
+          variant="outline"
           onClick={() => handleAction(() => onDisable(route.id))}
           data-testid="button-disable"
         >
           {route.isDisabled ? "Enable Route" : "Disable Route"}
-        </button>
+        </ActionButton>
       )}
 
-      <button
-        className="w-full flex items-center justify-center py-4 rounded-lg font-medium text-base cursor-pointer border border-border bg-background text-red-600"
+      <ActionButton
+        variant="outline"
+        className="text-red-600"
         onClick={() => setShowDeleteConfirm(true)}
         data-testid="button-delete"
       >
         Delete Route
-      </button>
+      </ActionButton>
     </div>
   );
 
