@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { DollarSign, ChevronDown, ChevronUp } from "lucide-react";
 
 interface MatchedUser {
   id: string;
@@ -42,18 +43,40 @@ export function CreateDriverSheet({
   const [showMatchConfirm, setShowMatchConfirm] = useState(false);
   const [pendingMatch, setPendingMatch] = useState<MatchedUser | null>(null);
 
+  const [pricingExpanded, setPricingExpanded] = useState(false);
+  const [hourlyDrivingRate, setHourlyDrivingRate] = useState("");
+  const [hourlyWaitingRate, setHourlyWaitingRate] = useState("");
+  const [pricePerStop, setPricePerStop] = useState("");
+  const [roundTripPercent, setRoundTripPercent] = useState("");
+
   useEffect(() => {
     if (open) {
       if (editingDriver) {
         setDriverName(editingDriver.name);
         setDriverPhone(editingDriver.phone);
+        setHourlyDrivingRate(editingDriver.hourlyDrivingRate != null ? String(editingDriver.hourlyDrivingRate) : "");
+        setHourlyWaitingRate(editingDriver.hourlyWaitingRate != null ? String(editingDriver.hourlyWaitingRate) : "");
+        setPricePerStop(editingDriver.pricePerStop != null ? String(editingDriver.pricePerStop) : "");
+        setRoundTripPercent(editingDriver.roundTripPercent != null ? String(editingDriver.roundTripPercent) : "");
+        const hasPricing = editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null;
+        setPricingExpanded(hasPricing);
       } else if (prefillUser) {
         setDriverName(prefillUser.fullName);
         setDriverPhone(prefillUser.phone);
         setMatchedUser(prefillUser);
+        setHourlyDrivingRate("");
+        setHourlyWaitingRate("");
+        setPricePerStop("");
+        setRoundTripPercent("");
+        setPricingExpanded(false);
       } else {
         setDriverName("");
         setDriverPhone("");
+        setHourlyDrivingRate("");
+        setHourlyWaitingRate("");
+        setPricePerStop("");
+        setRoundTripPercent("");
+        setPricingExpanded(false);
       }
       setMatchedUser(editingDriver ? null : (prefillUser || null));
       setPendingMatch(null);
@@ -121,6 +144,10 @@ export function CreateDriverSheet({
       name: driverName.trim(),
       phone: driverPhone.trim(),
       userId: matchedUser?.id || null,
+      hourlyDrivingRate: hourlyDrivingRate ? parseFloat(hourlyDrivingRate) : null,
+      hourlyWaitingRate: hourlyWaitingRate ? parseFloat(hourlyWaitingRate) : null,
+      pricePerStop: pricePerStop ? parseFloat(pricePerStop) : null,
+      roundTripPercent: roundTripPercent ? parseFloat(roundTripPercent) : null,
     };
     if (editingDriver) {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
@@ -199,6 +226,84 @@ export function CreateDriverSheet({
                   <p className="text-sm text-muted-foreground">Checking...</p>
                 )}
               </div>
+
+              <div className="border border-border rounded-[20px] overflow-hidden">
+                <button
+                  type="button"
+                  className="w-full flex items-center justify-between p-4"
+                  onClick={() => setPricingExpanded(!pricingExpanded)}
+                  data-testid="button-toggle-driver-pricing"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-green-500/10 flex items-center justify-center">
+                      <DollarSign className="h-4 w-4 text-green-600" />
+                    </div>
+                    <div className="text-left">
+                      <p className="font-medium text-sm">Pricing</p>
+                      <p className="text-xs text-muted-foreground">Set how much you pay this driver</p>
+                    </div>
+                  </div>
+                  {pricingExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </button>
+
+                {pricingExpanded && (
+                  <div className="px-4 pb-4 space-y-4 border-t border-border pt-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="driverDrivingRate" className="text-xs text-muted-foreground">Hourly Driving Rate ($)</Label>
+                      <ActionInput
+                        id="driverDrivingRate"
+                        type="number"
+                        inputMode="decimal"
+                        value={hourlyDrivingRate}
+                        onChange={(e) => setHourlyDrivingRate(e.target.value)}
+                        placeholder="0.00"
+                        data-testid="input-driver-driving-rate"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="driverWaitingRate" className="text-xs text-muted-foreground">Hourly Waiting Rate ($)</Label>
+                      <ActionInput
+                        id="driverWaitingRate"
+                        type="number"
+                        inputMode="decimal"
+                        value={hourlyWaitingRate}
+                        onChange={(e) => setHourlyWaitingRate(e.target.value)}
+                        placeholder="0.00"
+                        data-testid="input-driver-waiting-rate"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="driverStopPrice" className="text-xs text-muted-foreground">Price Per Stop ($)</Label>
+                      <ActionInput
+                        id="driverStopPrice"
+                        type="number"
+                        inputMode="decimal"
+                        value={pricePerStop}
+                        onChange={(e) => setPricePerStop(e.target.value)}
+                        placeholder="0.00"
+                        data-testid="input-driver-stop-price"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="driverRoundTrip" className="text-xs text-muted-foreground">Round Trip Percent (%)</Label>
+                      <ActionInput
+                        id="driverRoundTrip"
+                        type="number"
+                        inputMode="decimal"
+                        value={roundTripPercent}
+                        onChange={(e) => setRoundTripPercent(e.target.value)}
+                        placeholder="50"
+                        data-testid="input-driver-round-trip"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex gap-3 pt-4">
                 <ActionButton variant="outline" fullWidth={false} className="flex-1" onClick={() => onOpenChange(false)} data-testid="button-cancel-driver">
                   Cancel

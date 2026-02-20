@@ -183,6 +183,9 @@ export default function Home() {
   const [saveClientSheetOpen, setSaveClientSheetOpen] = useState(false);
   const [pendingAcceptRouteId, setPendingAcceptRouteId] = useState<string | null>(null);
   const [pendingAcceptSender, setPendingAcceptSender] = useState<{ name: string; phone: string } | null>(null);
+  const [pendingDriverPricing, setPendingDriverPricing] = useState<any>(null);
+  const [pendingPricingChanged, setPendingPricingChanged] = useState(false);
+  const [pendingIsExistingClient, setPendingIsExistingClient] = useState(false);
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, route }: { id: string; route: InsertRoute }) => {
@@ -349,7 +352,7 @@ export default function Home() {
     },
   });
 
-  const handleAcceptRoute = useCallback((routeId: string) => {
+  const handleAcceptRoute = useCallback(async (routeId: string) => {
     const route = routes.find(r => r.id === routeId);
     if (!route) return;
 
@@ -364,22 +367,54 @@ export default function Home() {
     setIncomingSheetOpen(false);
     setSelectedIncomingRoute(null);
 
-    if (!isAlreadyClient && senderName) {
+    let pricing = null;
+    let pricingDidChange = false;
+    try {
+      const pricingRes = await fetch(`/api/routes/${routeId}/assigner-driver-pricing`);
+      pricing = await pricingRes.json();
+      if (pricing && pricing.pricingUpdatedAt) {
+        if (!pricing.pricingAgreedAt) {
+          pricingDidChange = false;
+        } else {
+          pricingDidChange = new Date(pricing.pricingUpdatedAt) > new Date(pricing.pricingAgreedAt);
+        }
+      }
+    } catch {}
+
+    const needsPrompt = (!isAlreadyClient && senderName) || (pricing && (pricingDidChange || !pricing.pricingAgreedAt));
+
+    if (needsPrompt) {
       setPendingAcceptRouteId(routeId);
       setPendingAcceptSender({ name: senderName, phone: senderPhone });
+      setPendingDriverPricing(pricing);
+      setPendingPricingChanged(pricingDidChange);
+      setPendingIsExistingClient(isAlreadyClient);
       setTimeout(() => setSaveClientSheetOpen(true), 350);
     } else {
       updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
     }
   }, [routes, clients, updateAssignmentStatusMutation]);
 
-  const handleSaveAndAccept = useCallback(() => {
+  const handleSaveAndAccept = useCallback(async () => {
     if (pendingAcceptRouteId) {
-      updateAssignmentStatusMutation.mutate({ id: pendingAcceptRouteId, status: "accepted" });
+      if (pendingDriverPricing?.driverId) {
+        try {
+          await apiRequest("PATCH", `/api/drivers/${pendingDriverPricing.driverId}/agree-pricing`);
+        } catch {}
+      }
+      const skipClientSave = pendingIsExistingClient;
+      updateAssignmentStatusMutation.mutate({ 
+        id: pendingAcceptRouteId, 
+        status: "accepted",
+        ...(skipClientSave ? { skipClientSave: true } : {})
+      });
       setPendingAcceptRouteId(null);
       setPendingAcceptSender(null);
+      setPendingDriverPricing(null);
+      setPendingPricingChanged(false);
+      setPendingIsExistingClient(false);
     }
-  }, [pendingAcceptRouteId, updateAssignmentStatusMutation]);
+  }, [pendingAcceptRouteId, updateAssignmentStatusMutation, pendingDriverPricing, pendingIsExistingClient]);
 
 
   const getClientColors = (clientIds: string[] | null | undefined): string[] => {
@@ -1252,6 +1287,9 @@ export default function Home() {
           if (!open) {
             setPendingAcceptRouteId(null);
             setPendingAcceptSender(null);
+            setPendingDriverPricing(null);
+            setPendingPricingChanged(false);
+            setPendingIsExistingClient(false);
           }
         }}
         senderName={pendingAcceptSender?.name || ""}
@@ -1259,6 +1297,9 @@ export default function Home() {
         onSaveAndAccept={handleSaveAndAccept}
         existingClientColors={clients.map(c => c.color).filter(Boolean)}
         loading={updateAssignmentStatusMutation.isPending}
+        driverPricing={pendingDriverPricing}
+        pricingChanged={pendingPricingChanged}
+        isExistingClient={pendingIsExistingClient}
       />
     </div>
   );
