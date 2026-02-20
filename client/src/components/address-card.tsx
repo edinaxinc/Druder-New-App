@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, shortenAddress } from "@/lib/utils";
 import { Navigation } from "lucide-react";
 
 export function openGoogleMaps(address: string) {
@@ -36,6 +36,7 @@ interface AddressCardProps {
   stepStatus?: "reached" | "final" | null;
   prevStepStatus?: "reached" | "final" | null;
   arrivalTime?: string;
+  showCityOnly?: boolean;
   "data-testid"?: string;
 }
 
@@ -51,11 +52,14 @@ export function AddressCard({
   stepStatus,
   prevStepStatus,
   arrivalTime,
+  showCityOnly = false,
   "data-testid": testId,
 }: AddressCardProps) {
   const [showTimestamp, setShowTimestamp] = useState(false);
   const isStop = variant === "stop";
-  const { primary, secondary } = extractStreetName(address, addressName);
+  const { primary, secondary } = showCityOnly
+    ? { primary: shortenAddress(address, addressName), secondary: null }
+    : extractStreetName(address, addressName);
 
   const handleNavigate = (e: React.MouseEvent) => {
     e.stopPropagation();
