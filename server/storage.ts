@@ -258,9 +258,16 @@ export class DatabaseStorage implements IStorage {
     const id = randomUUID();
     const driverColors = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899", "#14B8A6", "#F97316", "#6366F1", "#06B6D4"];
     const color = insertDriver.color || driverColors[Math.floor(Math.random() * driverColors.length)];
+    const hasPricing = insertDriver.hourlyDrivingRate != null || insertDriver.hourlyWaitingRate != null || insertDriver.pricePerStop != null || insertDriver.roundTripPercent != null;
     const [driver] = await db
       .insert(drivers)
-      .values({ ...insertDriver, color, id, ownerId: ownerId || null })
+      .values({
+        ...insertDriver,
+        color,
+        id,
+        ownerId: ownerId || null,
+        pricingUpdatedAt: hasPricing ? new Date() : null,
+      })
       .returning();
     return driver;
   }
@@ -272,9 +279,20 @@ export class DatabaseStorage implements IStorage {
     const [existingDriver] = await db.select().from(drivers).where(whereClause);
     if (!existingDriver) return undefined;
     
+    const pricingChanged = 
+      insertDriver.hourlyDrivingRate !== existingDriver.hourlyDrivingRate ||
+      insertDriver.hourlyWaitingRate !== existingDriver.hourlyWaitingRate ||
+      insertDriver.pricePerStop !== existingDriver.pricePerStop ||
+      insertDriver.roundTripPercent !== existingDriver.roundTripPercent;
+    
+    const updateData: any = { ...insertDriver };
+    if (pricingChanged) {
+      updateData.pricingUpdatedAt = new Date();
+    }
+    
     const [updatedDriver] = await db
       .update(drivers)
-      .set(insertDriver)
+      .set(updateData)
       .where(whereClause)
       .returning();
     return updatedDriver;
@@ -604,21 +622,34 @@ export class DatabaseStorage implements IStorage {
     let price = route.price;
     let duration: number | null = null;
     
+    const isDriverCompletingAssigned = ownerId && route.ownerId && route.ownerId !== ownerId;
+    
     if (route.timerStarted && route.timerEnded) {
       const timerStartedDate = new Date(route.timerStarted);
       const timerEndedDate = new Date(route.timerEnded);
       duration = Math.floor((timerEndedDate.getTime() - timerStartedDate.getTime()) / 1000 / 60);
     } else if (durationMinutes !== undefined && route.isOneTime) {
       duration = durationMinutes;
-      const pricing = await this.getPricingSettings(ownerId);
-      const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
-      price = Math.round((durationMinutes / 60) * hourlyDrivingRate * 100) / 100;
+      let driverRate = 0;
+      if (isDriverCompletingAssigned && route.ownerId && ownerId) {
+        const assignerDrivers = await this.getAllDrivers(route.ownerId);
+        const myDriverRecord = assignerDrivers.find(d => d.userId === ownerId);
+        if (myDriverRecord && myDriverRecord.hourlyDrivingRate != null) {
+          driverRate = myDriverRecord.hourlyDrivingRate;
+        } else {
+          const pricing = await this.getPricingSettings(ownerId);
+          driverRate = pricing?.hourlyDrivingRate || 0;
+        }
+      } else {
+        const pricing = await this.getPricingSettings(ownerId);
+        driverRate = pricing?.hourlyDrivingRate || 0;
+      }
+      price = Math.round((durationMinutes / 60) * driverRate * 100) / 100;
     }
     
     if (newCompleted) {
       let historyClientIds = route.clientIds;
       let historyClientNames = route.clientNames;
-      const isDriverCompletingAssigned = ownerId && route.ownerId && route.ownerId !== ownerId;
 
       if (isDriverCompletingAssigned && route.assignerClientId) {
         const assignerClient = await this.getClient(route.assignerClientId, ownerId);
@@ -905,11 +936,35 @@ export class DatabaseStorage implements IStorage {
       return updatedRoute;
     }
 
-    const pricing = await this.getPricingSettings(ownerId);
-    const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
-    const hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
-    const pricePerStop = pricing?.pricePerStop || 0;
-    const roundTripPercent = pricing?.roundTripPercent || 50;
+    const isDriverCompletingAssignedRoute = ownerId && route.ownerId && route.ownerId !== ownerId;
+    
+    let hourlyDrivingRate = 0;
+    let hourlyWaitingRate = 0;
+    let pricePerStop = 0;
+    let roundTripPercent = 50;
+
+    if (isDriverCompletingAssignedRoute && route.ownerId && ownerId) {
+      const assignerDrivers = await this.getAllDrivers(route.ownerId);
+      const myDriverRecord = assignerDrivers.find(d => d.userId === ownerId);
+      if (myDriverRecord && (myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null)) {
+        hourlyDrivingRate = myDriverRecord.hourlyDrivingRate ?? 0;
+        hourlyWaitingRate = myDriverRecord.hourlyWaitingRate ?? 0;
+        pricePerStop = myDriverRecord.pricePerStop ?? 0;
+        roundTripPercent = myDriverRecord.roundTripPercent ?? 50;
+      } else {
+        const pricing = await this.getPricingSettings(ownerId);
+        hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
+        hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
+        pricePerStop = pricing?.pricePerStop || 0;
+        roundTripPercent = pricing?.roundTripPercent || 50;
+      }
+    } else {
+      const pricing = await this.getPricingSettings(ownerId);
+      hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
+      hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
+      pricePerStop = pricing?.pricePerStop || 0;
+      roundTripPercent = pricing?.roundTripPercent || 50;
+    }
     
     let finalDrivingSeconds = route.totalDrivingSeconds || 0;
     let finalWaitingSeconds = route.totalWaitingSeconds || 0;
@@ -950,7 +1005,6 @@ export class DatabaseStorage implements IStorage {
     
     let historyClientIds = route.clientIds;
     let historyClientNames = route.clientNames;
-    const isDriverCompletingAssignedRoute = ownerId && route.ownerId && route.ownerId !== ownerId;
 
     if (isDriverCompletingAssignedRoute && route.assignerClientId) {
       const assignerClient = await this.getClient(route.assignerClientId, ownerId);

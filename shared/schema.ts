@@ -65,6 +65,12 @@ export const drivers = pgTable("drivers", {
   color: text("color").notNull().default("#6B7280"),
   userId: varchar("user_id", { length: 36 }),
   ownerId: varchar("owner_id", { length: 36 }),
+  hourlyDrivingRate: real("hourly_driving_rate"),
+  hourlyWaitingRate: real("hourly_waiting_rate"),
+  pricePerStop: real("price_per_stop"),
+  roundTripPercent: real("round_trip_percent"),
+  pricingUpdatedAt: timestamp("pricing_updated_at"),
+  pricingAgreedAt: timestamp("pricing_agreed_at"),
 });
 
 export type Driver = typeof drivers.$inferSelect;
@@ -74,6 +80,10 @@ export const insertDriverSchema = z.object({
   phone: z.string().optional().default(""),
   color: z.string().optional(),
   userId: z.string().optional().nullable(),
+  hourlyDrivingRate: z.number().min(0).optional().nullable(),
+  hourlyWaitingRate: z.number().min(0).optional().nullable(),
+  pricePerStop: z.number().min(0).optional().nullable(),
+  roundTripPercent: z.number().min(0).max(100).optional().nullable(),
 });
 
 export type InsertDriver = z.infer<typeof insertDriverSchema>;

@@ -153,6 +153,59 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/routes/:routeId/assigner-driver-pricing", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const route = await storage.getRoute(req.params.routeId);
+      if (!route || !route.ownerId || route.ownerId === userId) {
+        return res.json(null);
+      }
+      
+      const assignerDrivers = await storage.getAllDrivers(route.ownerId);
+      const myDriverRecord = assignerDrivers.find(d => d.userId === userId);
+      
+      if (!myDriverRecord) {
+        return res.json(null);
+      }
+      
+      const hasPricing = myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null;
+      
+      if (!hasPricing) {
+        return res.json(null);
+      }
+      
+      res.json({
+        driverId: myDriverRecord.id,
+        hourlyDrivingRate: myDriverRecord.hourlyDrivingRate,
+        hourlyWaitingRate: myDriverRecord.hourlyWaitingRate,
+        pricePerStop: myDriverRecord.pricePerStop,
+        roundTripPercent: myDriverRecord.roundTripPercent,
+        pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
+        pricingAgreedAt: myDriverRecord.pricingAgreedAt,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get assigner driver pricing" });
+    }
+  });
+
+  app.patch("/api/drivers/:id/agree-pricing", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const driver = await storage.getDriver(req.params.id);
+      if (!driver || driver.userId !== userId) {
+        return res.status(403).json({ error: "Not authorized" });
+      }
+      const [updatedDriver] = await db
+        .update(drivers)
+        .set({ pricingAgreedAt: new Date() })
+        .where(eq(drivers.id, req.params.id))
+        .returning();
+      res.json(updatedDriver || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to agree to pricing" });
+    }
+  });
+
   // Pricing settings endpoints
   app.get("/api/pricing", async (req, res) => {
     try {
