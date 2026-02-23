@@ -279,11 +279,12 @@ export class DatabaseStorage implements IStorage {
     const [existingDriver] = await db.select().from(drivers).where(whereClause);
     if (!existingDriver) return undefined;
     
+    const toNum = (v: any) => v == null ? null : Number(v);
     const pricingChanged = 
-      insertDriver.hourlyDrivingRate !== existingDriver.hourlyDrivingRate ||
-      insertDriver.hourlyWaitingRate !== existingDriver.hourlyWaitingRate ||
-      insertDriver.pricePerStop !== existingDriver.pricePerStop ||
-      insertDriver.roundTripPercent !== existingDriver.roundTripPercent;
+      toNum(insertDriver.hourlyDrivingRate) !== toNum(existingDriver.hourlyDrivingRate) ||
+      toNum(insertDriver.hourlyWaitingRate) !== toNum(existingDriver.hourlyWaitingRate) ||
+      toNum(insertDriver.pricePerStop) !== toNum(existingDriver.pricePerStop) ||
+      toNum(insertDriver.roundTripPercent) !== toNum(existingDriver.roundTripPercent);
     
     const updateData: any = { ...insertDriver };
     if (pricingChanged) {

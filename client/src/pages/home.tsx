@@ -384,9 +384,9 @@ export default function Home() {
       if (pricingRes.ok) {
         pricing = await pricingRes.json();
       }
-      if (pricing) {
+      if (pricing && pricing.ratesDiffer) {
         if (!pricing.pricingAgreedAt) {
-          pricingNeedsConfirmation = pricing.ratesDiffer;
+          pricingNeedsConfirmation = true;
         } else if (pricing.pricingUpdatedAt && new Date(pricing.pricingUpdatedAt) > new Date(pricing.pricingAgreedAt)) {
           pricingNeedsConfirmation = true;
         }
