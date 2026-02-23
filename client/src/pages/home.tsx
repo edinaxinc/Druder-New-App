@@ -385,11 +385,7 @@ export default function Home() {
         pricing = await pricingRes.json();
       }
       if (pricing && pricing.ratesDiffer) {
-        if (!pricing.pricingAgreedAt) {
-          pricingNeedsConfirmation = true;
-        } else if (pricing.pricingUpdatedAt && new Date(pricing.pricingUpdatedAt) > new Date(pricing.pricingAgreedAt)) {
-          pricingNeedsConfirmation = true;
-        }
+        pricingNeedsConfirmation = true;
       }
     } catch {}
 
@@ -403,9 +399,9 @@ export default function Home() {
       setPendingIsExistingClient(isAlreadyClient);
       setTimeout(() => setSaveClientSheetOpen(true), 350);
     } else {
-      if (pricing?.driverId) {
+      if (pricing?.driverId && pricing?.offeredRate) {
         try {
-          await apiRequest("PATCH", `/api/drivers/${pricing.driverId}/agree-pricing`);
+          await apiRequest("PATCH", `/api/drivers/${pricing.driverId}/agree-pricing`, { offeredRate: pricing.offeredRate });
         } catch {}
       }
       updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
@@ -414,9 +410,9 @@ export default function Home() {
 
   const handleSaveAndAccept = useCallback(async () => {
     if (pendingAcceptRouteId) {
-      if (pendingDriverPricing?.driverId) {
+      if (pendingDriverPricing?.driverId && pendingDriverPricing?.offeredRate) {
         try {
-          await apiRequest("PATCH", `/api/drivers/${pendingDriverPricing.driverId}/agree-pricing`);
+          await apiRequest("PATCH", `/api/drivers/${pendingDriverPricing.driverId}/agree-pricing`, { offeredRate: pendingDriverPricing.offeredRate });
         } catch {}
       }
       const skipClientSave = pendingIsExistingClient;
