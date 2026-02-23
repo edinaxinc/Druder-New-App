@@ -1,0 +1,179 @@
+Got you. I’m going to rewrite this in a **clean, structured, developer-friendly way** so your AI / developer clearly understands the pricing logic and the missing behavior.
+
+I’ll break it into:
+
+1. Base Logic
+2. Commission Model
+3. Override Logic
+4. Missing Behavior (Bug)
+5. Expected System Behavior
+
+---
+
+# 🔹 Driver Pricing & Commission Logic – Clean Specification
+
+## 1️⃣ User Roles
+
+* **User A** = Driver
+* **User B** = Contractor / Dispatcher (who sends routes to drivers)
+* **Client** = End customer paying for the route
+
+---
+
+## 2️⃣ Base Pricing Setup
+
+### Step 1 – Driver Global Pricing
+
+When a driver (User A) signs up, they must set their **default hourly rate** inside their driver profile.
+
+Example:
+
+* User A default rate = **$65/hour**
+
+This is the minimum they expect to be paid per hour.
+
+---
+
+### Step 2 – Contractor Global Pricing
+
+User B (contractor) also has global pricing for billing clients.
+
+Example:
+
+* User B global client rate = **$95/hour**
+
+This is what User B charges clients.
+
+---
+
+## 3️⃣ Normal Commission Scenario (No Override)
+
+User B adds User A to his “Saved Drivers”.
+
+Inside Saved Drivers → User B can define a **driver-specific rate** for User A.
+
+Example:
+
+* User B sets User A's rate = **$65/hour**
+
+Now the logic works like this:
+
+1. User B sends a route to User A
+2. User A completes the route
+3. User A sends invoice to User B → calculated at **$65/hour**
+4. User B bills client → calculated at **$95/hour**
+5. Commission = $95 - $65 = $30/hour
+
+✅ This is correct behavior.
+
+---
+
+# 🔴 Problem: Override Pricing Is Not Working Properly
+
+## 4️⃣ Override Scenario (Missing Confirmation Logic)
+
+If User B wants to pay User A **less than the driver’s default rate**, there must be confirmation.
+
+Example:
+
+* User A default rate = $65/hour
+* User B sets driver-specific rate = $55/hour
+
+This is lower than User A’s default.
+
+---
+
+## ❌ Current Issue
+
+When User B overrides the price and sends a route:
+
+* User A does NOT receive a notification
+* There is NO pop-up explaining the rate is lower
+* User A may unknowingly accept a lower rate
+
+This is incorrect behavior.
+
+---
+
+# ✅ Expected Correct Behavior
+
+When User B sets a rate lower than User A’s default rate:
+
+### At the moment User A clicks “Accept Route”:
+
+System must trigger a modal popup:
+
+> ⚠️ This route is set at $55/hour
+> Your default rate is $65/hour
+> Do you accept this override rate?
+
+Buttons:
+
+* Accept Override
+* Reject Route
+
+---
+
+# 🔒 Logical Rule
+
+When sending a route:
+
+IF
+`Contractor_Set_Rate < Driver_Default_Rate`
+THEN
+Require Driver Confirmation Before Acceptance
+
+Otherwise:
+Route cannot be confirmed.
+
+---
+
+# 🧠 System Rules Summary
+
+### Case 1 – Equal or Higher Rate
+
+If contractor rate ≥ driver default rate:
+→ No popup needed
+→ Accept normally
+
+### Case 2 – Lower Rate
+
+If contractor rate < driver default rate:
+→ Show override warning popup
+→ Driver must manually confirm
+
+---
+
+# 🚨 Additional Missing Feature (Important)
+
+There should also be:
+
+* A visual indicator inside the route preview screen
+* Something like:
+
+"Override Rate Applied"
+
+So the driver clearly sees pricing before accepting.
+
+---
+
+# 📌 Final Clean Logic Formula
+
+Client Billing = Contractor Global Rate
+Driver Payment = Contractor Driver-Specific Rate
+Commission = Client Billing - Driver Payment
+
+BUT
+
+Driver Payment must never be below Driver Default Rate
+Unless driver manually approves override.
+
+---
+
+If you want, I can now:
+
+* Turn this into a technical pseudocode logic
+* Or rewrite it as a Cursor/Claude instruction prompt
+* Or turn it into database logic rules for your app
+
+Tell me which direction you want.
