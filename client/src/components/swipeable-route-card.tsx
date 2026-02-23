@@ -15,6 +15,7 @@ interface SwipeableRouteCardProps {
   onReject: (id: string) => void;
   disabled?: boolean;
   displayLabel?: string;
+  hasRateOverride?: boolean;
 }
 
 export function SwipeableRouteCard({
@@ -25,6 +26,7 @@ export function SwipeableRouteCard({
   onReject,
   disabled = false,
   displayLabel,
+  hasRateOverride = false,
 }: SwipeableRouteCardProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -175,6 +177,7 @@ export function SwipeableRouteCard({
             clientColors={clientColors}
             showAssignmentStatus={true}
             displayLabel={displayLabel}
+            hasRateOverride={hasRateOverride}
           />
         </div>
       </div>
