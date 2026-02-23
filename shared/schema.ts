@@ -71,6 +71,10 @@ export const drivers = pgTable("drivers", {
   roundTripPercent: real("round_trip_percent"),
   pricingUpdatedAt: timestamp("pricing_updated_at"),
   pricingAgreedAt: timestamp("pricing_agreed_at"),
+  agreedHourlyDrivingRate: real("agreed_hourly_driving_rate"),
+  agreedHourlyWaitingRate: real("agreed_hourly_waiting_rate"),
+  agreedPricePerStop: real("agreed_price_per_stop"),
+  agreedRoundTripPercent: real("agreed_round_trip_percent"),
 });
 
 export type Driver = typeof drivers.$inferSelect;
