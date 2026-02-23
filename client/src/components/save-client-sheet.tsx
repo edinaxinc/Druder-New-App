@@ -1,15 +1,22 @@
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { ActionButton } from "@/components/action-button";
-import { X, DollarSign, AlertTriangle } from "lucide-react";
+import { X, DollarSign, AlertTriangle, ArrowDown, ArrowUp } from "lucide-react";
 import { CLIENT_COLORS } from "@shared/schema";
 import { useMemo } from "react";
 
-interface DriverPricing {
-  driverId: string;
+interface RateSet {
   hourlyDrivingRate: number | null;
   hourlyWaitingRate: number | null;
   pricePerStop: number | null;
   roundTripPercent: number | null;
+}
+
+interface DriverPricing {
+  driverId: string;
+  offeredRate: RateSet;
+  driverDefaults: RateSet;
+  ratesDiffer: boolean;
+  hasPerDriverPricing: boolean;
   pricingUpdatedAt: string | null;
   pricingAgreedAt: string | null;
 }
@@ -46,6 +53,39 @@ function formatPhoneDisplay(phone: string): string {
   return phone;
 }
 
+function RateComparisonRow({ label, offered, defaultRate }: { label: string; offered: number | null; defaultRate: number | null; }) {
+  const o = offered || 0;
+  const d = defaultRate || 0;
+  if (o === 0 && d === 0) return null;
+  const isLower = o < d;
+  const isHigher = o > d;
+  const isSame = o === d;
+  return (
+    <div className="bg-background rounded-[12px] p-3">
+      <p className="text-xs text-muted-foreground mb-1">{label}</p>
+      <div className="flex items-center gap-1.5">
+        <p className={`text-base font-bold ${isLower ? "text-red-500" : isHigher ? "text-green-600" : ""}`}>
+          ${o}{label.includes("Rate") ? "/hr" : label.includes("Stop") ? "" : "%"}
+        </p>
+        {!isSame && (
+          <>
+            {isLower ? (
+              <ArrowDown className="h-3.5 w-3.5 text-red-500" />
+            ) : (
+              <ArrowUp className="h-3.5 w-3.5 text-green-600" />
+            )}
+          </>
+        )}
+      </div>
+      {!isSame && d > 0 && (
+        <p className="text-[11px] text-muted-foreground mt-0.5">
+          Your rate: ${d}{label.includes("Rate") ? "/hr" : label.includes("Stop") ? "" : "%"}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SaveClientSheet({
   open,
   onOpenChange,
@@ -64,12 +104,7 @@ export function SaveClientSheet({
     return CLIENT_COLORS.find(c => !usedColors.has(c)) || CLIENT_COLORS[0];
   }, [existingClientColors]);
 
-  const hasPricingInfo = driverPricing && (
-    driverPricing.hourlyDrivingRate != null ||
-    driverPricing.hourlyWaitingRate != null ||
-    driverPricing.pricePerStop != null ||
-    driverPricing.roundTripPercent != null
-  );
+  const showPricingSection = pricingChanged && driverPricing;
 
   return (
     <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -95,13 +130,20 @@ export function SaveClientSheet({
 
           <div className="px-6 pt-4 pb-2">
             <AlertDialogPrimitive.Title className="text-xl font-bold text-foreground text-center">
-              {pricingChanged ? "Pricing Updated" : isExistingClient ? "Accept Route" : "New Contact"}
+              {showPricingSection
+                ? (driverPricing.pricingAgreedAt ? "Rate Changed" : "Rate Difference")
+                : isExistingClient
+                  ? "Accept Route"
+                  : "New Contact"
+              }
             </AlertDialogPrimitive.Title>
             <AlertDialogPrimitive.Description className="text-sm text-muted-foreground text-center mt-2 leading-relaxed">
-              {pricingChanged
-                ? `${senderName} has updated the pricing for your services. Review and accept to continue.`
+              {showPricingSection
+                ? (driverPricing.pricingAgreedAt
+                    ? `${senderName} has changed the rate for your services. Review the updated pricing below.`
+                    : `${senderName} is offering a different rate than your default. Review and accept to continue.`)
                 : isExistingClient
-                  ? `${senderName} has set pricing for your services. Review and accept.`
+                  ? `Accept this route from ${senderName}?`
                   : "This is your first time accepting a route from this person. Would you like to save them as a client?"
               }
             </AlertDialogPrimitive.Description>
@@ -124,44 +166,40 @@ export function SaveClientSheet({
             </div>
           </div>
 
-          {hasPricingInfo && (
+          {showPricingSection && (
             <div className="px-6 pb-4">
-              {pricingChanged && (
+              {driverPricing.pricingAgreedAt && (
                 <div className="flex items-center gap-2 mb-3 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-[12px]">
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-                  <p className="text-xs text-amber-700 dark:text-amber-400">Pricing has been updated since you last accepted</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-400">Rate has changed since your last acceptance</p>
                 </div>
               )}
               <div className="bg-muted/30 rounded-[16px] p-4 space-y-3">
                 <div className="flex items-center gap-2 mb-1">
                   <DollarSign className="h-4 w-4 text-green-600" />
-                  <p className="text-sm font-semibold">{pricingChanged ? "New Pricing" : "Your Pricing"}</p>
+                  <p className="text-sm font-semibold">Offered Rate</p>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {driverPricing!.hourlyDrivingRate != null && (
-                    <div className="bg-background rounded-[12px] p-3">
-                      <p className="text-xs text-muted-foreground">Driving Rate</p>
-                      <p className="text-base font-bold">${driverPricing!.hourlyDrivingRate}/hr</p>
-                    </div>
-                  )}
-                  {driverPricing!.hourlyWaitingRate != null && (
-                    <div className="bg-background rounded-[12px] p-3">
-                      <p className="text-xs text-muted-foreground">Waiting Rate</p>
-                      <p className="text-base font-bold">${driverPricing!.hourlyWaitingRate}/hr</p>
-                    </div>
-                  )}
-                  {driverPricing!.pricePerStop != null && (
-                    <div className="bg-background rounded-[12px] p-3">
-                      <p className="text-xs text-muted-foreground">Per Stop</p>
-                      <p className="text-base font-bold">${driverPricing!.pricePerStop}</p>
-                    </div>
-                  )}
-                  {driverPricing!.roundTripPercent != null && (
-                    <div className="bg-background rounded-[12px] p-3">
-                      <p className="text-xs text-muted-foreground">Round Trip</p>
-                      <p className="text-base font-bold">{driverPricing!.roundTripPercent}%</p>
-                    </div>
-                  )}
+                  <RateComparisonRow
+                    label="Driving Rate"
+                    offered={driverPricing.offeredRate.hourlyDrivingRate}
+                    defaultRate={driverPricing.driverDefaults.hourlyDrivingRate}
+                  />
+                  <RateComparisonRow
+                    label="Waiting Rate"
+                    offered={driverPricing.offeredRate.hourlyWaitingRate}
+                    defaultRate={driverPricing.driverDefaults.hourlyWaitingRate}
+                  />
+                  <RateComparisonRow
+                    label="Per Stop"
+                    offered={driverPricing.offeredRate.pricePerStop}
+                    defaultRate={driverPricing.driverDefaults.pricePerStop}
+                  />
+                  <RateComparisonRow
+                    label="Round Trip"
+                    offered={driverPricing.offeredRate.roundTripPercent}
+                    defaultRate={driverPricing.driverDefaults.roundTripPercent}
+                  />
                 </div>
               </div>
             </div>
@@ -177,7 +215,12 @@ export function SaveClientSheet({
               loading={loading}
               data-testid="button-save-and-accept"
             >
-              {isExistingClient || pricingChanged ? "Accept" : "Save & Accept"}
+              {showPricingSection
+                ? "Accept"
+                : isExistingClient
+                  ? "Accept"
+                  : "Save & Accept"
+              }
             </ActionButton>
           </div>
         </AlertDialogPrimitive.Content>

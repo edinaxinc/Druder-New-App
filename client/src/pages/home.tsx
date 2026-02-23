@@ -5,6 +5,7 @@ import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, DAYS_OF_WEEK, C
 type Route = BaseRoute & {
   isAssignedToMe?: boolean;
   isMyRoute?: boolean;
+  hasRateOverride?: boolean;
 };
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -377,31 +378,36 @@ export default function Home() {
     setSelectedIncomingRoute(null);
 
     let pricing = null;
-    let pricingDidChange = false;
+    let pricingNeedsConfirmation = false;
     try {
       const pricingRes = await fetch(`/api/routes/${routeId}/assigner-driver-pricing`, { credentials: "include" });
       if (pricingRes.ok) {
         pricing = await pricingRes.json();
       }
-      if (pricing && pricing.pricingUpdatedAt) {
+      if (pricing) {
         if (!pricing.pricingAgreedAt) {
-          pricingDidChange = false;
-        } else {
-          pricingDidChange = new Date(pricing.pricingUpdatedAt) > new Date(pricing.pricingAgreedAt);
+          pricingNeedsConfirmation = pricing.ratesDiffer;
+        } else if (pricing.pricingUpdatedAt && new Date(pricing.pricingUpdatedAt) > new Date(pricing.pricingAgreedAt)) {
+          pricingNeedsConfirmation = true;
         }
       }
     } catch {}
 
-    const needsPrompt = (!isAlreadyClient && senderName) || (pricing && (pricingDidChange || !pricing.pricingAgreedAt));
+    const needsPrompt = (!isAlreadyClient && senderName) || pricingNeedsConfirmation;
 
     if (needsPrompt) {
       setPendingAcceptRouteId(routeId);
       setPendingAcceptSender({ name: senderName, phone: senderPhone });
       setPendingDriverPricing(pricing);
-      setPendingPricingChanged(pricingDidChange);
+      setPendingPricingChanged(pricingNeedsConfirmation);
       setPendingIsExistingClient(isAlreadyClient);
       setTimeout(() => setSaveClientSheetOpen(true), 350);
     } else {
+      if (pricing?.driverId) {
+        try {
+          await apiRequest("PATCH", `/api/drivers/${pricing.driverId}/agree-pricing`);
+        } catch {}
+      }
       updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
     }
   }, [routes, clients, updateAssignmentStatusMutation]);
@@ -858,6 +864,7 @@ export default function Home() {
                 onReject={(id) => updateAssignmentStatusMutation.mutate({ id, status: "rejected" })}
                 disabled={updateAssignmentStatusMutation.isPending}
                 displayLabel={route.assignerName || undefined}
+                hasRateOverride={route.hasRateOverride}
               />
             ))}
           </div>

@@ -168,36 +168,39 @@ export async function registerRoutes(
         return res.json(null);
       }
       
+      const driverOwnPricing = await storage.getPricingSettings(userId);
+      
+      const driverDefaults = {
+        hourlyDrivingRate: driverOwnPricing?.hourlyDrivingRate ?? 0,
+        hourlyWaitingRate: driverOwnPricing?.hourlyWaitingRate ?? 0,
+        pricePerStop: driverOwnPricing?.pricePerStop ?? 0,
+        roundTripPercent: driverOwnPricing?.roundTripPercent ?? 50,
+      };
+      
       const hasPerDriverPricing = myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null;
       
-      if (hasPerDriverPricing) {
-        return res.json({
-          driverId: myDriverRecord.id,
-          hourlyDrivingRate: myDriverRecord.hourlyDrivingRate,
-          hourlyWaitingRate: myDriverRecord.hourlyWaitingRate,
-          pricePerStop: myDriverRecord.pricePerStop,
-          roundTripPercent: myDriverRecord.roundTripPercent,
-          pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
-          pricingAgreedAt: myDriverRecord.pricingAgreedAt,
-          source: "per-driver",
-        });
-      }
+      const offeredRate = {
+        hourlyDrivingRate: hasPerDriverPricing ? (myDriverRecord.hourlyDrivingRate ?? 0) : driverDefaults.hourlyDrivingRate,
+        hourlyWaitingRate: hasPerDriverPricing ? (myDriverRecord.hourlyWaitingRate ?? 0) : driverDefaults.hourlyWaitingRate,
+        pricePerStop: hasPerDriverPricing ? (myDriverRecord.pricePerStop ?? 0) : driverDefaults.pricePerStop,
+        roundTripPercent: hasPerDriverPricing ? (myDriverRecord.roundTripPercent ?? 50) : driverDefaults.roundTripPercent,
+      };
       
-      const driverOwnPricing = await storage.getPricingSettings(userId);
-      if (driverOwnPricing && (driverOwnPricing.hourlyDrivingRate > 0 || driverOwnPricing.hourlyWaitingRate > 0 || driverOwnPricing.pricePerStop > 0)) {
-        return res.json({
-          driverId: myDriverRecord.id,
-          hourlyDrivingRate: driverOwnPricing.hourlyDrivingRate,
-          hourlyWaitingRate: driverOwnPricing.hourlyWaitingRate,
-          pricePerStop: driverOwnPricing.pricePerStop,
-          roundTripPercent: driverOwnPricing.roundTripPercent,
-          pricingUpdatedAt: driverOwnPricing.updatedAt || myDriverRecord.pricingUpdatedAt,
-          pricingAgreedAt: myDriverRecord.pricingAgreedAt,
-          source: "driver-own",
-        });
-      }
+      const ratesDiffer = 
+        offeredRate.hourlyDrivingRate !== driverDefaults.hourlyDrivingRate ||
+        offeredRate.hourlyWaitingRate !== driverDefaults.hourlyWaitingRate ||
+        offeredRate.pricePerStop !== driverDefaults.pricePerStop ||
+        offeredRate.roundTripPercent !== driverDefaults.roundTripPercent;
       
-      return res.json(null);
+      return res.json({
+        driverId: myDriverRecord.id,
+        offeredRate,
+        driverDefaults,
+        ratesDiffer,
+        hasPerDriverPricing,
+        pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
+        pricingAgreedAt: myDriverRecord.pricingAgreedAt,
+      });
     } catch (error) {
       res.status(500).json({ error: "Failed to get assigner driver pricing" });
     }
@@ -304,12 +307,51 @@ export async function registerRoutes(
         return res.status(401).json({ error: "Not authenticated" });
       }
       const { routes, myDriverIds } = await storage.getRoutesForUser(userId);
-      // Add isAssignedToMe flag to each route
-      const routesWithFlags = routes.map(route => ({
-        ...route,
-        isAssignedToMe: route.driverId ? myDriverIds.includes(route.driverId) : false,
-        isMyRoute: route.ownerId === userId
+      
+      const driverOwnPricing = await storage.getPricingSettings(userId);
+      const driverDefaults = {
+        hourlyDrivingRate: driverOwnPricing?.hourlyDrivingRate ?? 0,
+        hourlyWaitingRate: driverOwnPricing?.hourlyWaitingRate ?? 0,
+        pricePerStop: driverOwnPricing?.pricePerStop ?? 0,
+        roundTripPercent: driverOwnPricing?.roundTripPercent ?? 50,
+      };
+      
+      const ownerDriverCache: Record<string, any[]> = {};
+      
+      const routesWithFlags = await Promise.all(routes.map(async (route) => {
+        const isAssignedToMe = route.driverId ? myDriverIds.includes(route.driverId) : false;
+        const isMyRoute = route.ownerId === userId;
+        const isIncoming = !isMyRoute && isAssignedToMe;
+        
+        let hasRateOverride = false;
+        if (isIncoming && route.ownerId) {
+          try {
+            if (!ownerDriverCache[route.ownerId]) {
+              ownerDriverCache[route.ownerId] = await storage.getAllDrivers(route.ownerId);
+            }
+            const assignerDrivers = ownerDriverCache[route.ownerId];
+            const myRecord = assignerDrivers.find((d: any) => d.userId === userId);
+            if (myRecord) {
+              const hasPDPricing = myRecord.hourlyDrivingRate != null || myRecord.hourlyWaitingRate != null || myRecord.pricePerStop != null || myRecord.roundTripPercent != null;
+              if (hasPDPricing) {
+                hasRateOverride = 
+                  (myRecord.hourlyDrivingRate ?? 0) !== driverDefaults.hourlyDrivingRate ||
+                  (myRecord.hourlyWaitingRate ?? 0) !== driverDefaults.hourlyWaitingRate ||
+                  (myRecord.pricePerStop ?? 0) !== driverDefaults.pricePerStop ||
+                  (myRecord.roundTripPercent ?? 50) !== driverDefaults.roundTripPercent;
+              }
+            }
+          } catch {}
+        }
+        
+        return {
+          ...route,
+          isAssignedToMe,
+          isMyRoute,
+          hasRateOverride,
+        };
       }));
+      
       res.json(routesWithFlags);
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch routes" });
