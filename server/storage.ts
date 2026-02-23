@@ -941,18 +941,25 @@ export class DatabaseStorage implements IStorage {
 
     if (isDriverCompletingAssignedRoute && route.ownerId && ownerId) {
       const assignerDrivers = await this.getAllDrivers(route.ownerId);
-      const myDriverRecord = assignerDrivers.find(d => d.userId === ownerId);
-      if (myDriverRecord && (myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null)) {
-        hourlyDrivingRate = myDriverRecord.hourlyDrivingRate ?? 0;
-        hourlyWaitingRate = myDriverRecord.hourlyWaitingRate ?? 0;
-        pricePerStop = myDriverRecord.pricePerStop ?? 0;
-        roundTripPercent = myDriverRecord.roundTripPercent ?? 50;
+      const routeDriverRecord = route.driverId
+        ? assignerDrivers.find(d => d.id === route.driverId)
+        : null;
+      const userLinkedRecord = assignerDrivers.find(d => d.userId === ownerId);
+      const pricingRecord = routeDriverRecord || userLinkedRecord;
+      
+      const hasPerDriverPricing = pricingRecord && (pricingRecord.hourlyDrivingRate != null || pricingRecord.hourlyWaitingRate != null || pricingRecord.pricePerStop != null || pricingRecord.roundTripPercent != null);
+      
+      if (hasPerDriverPricing && pricingRecord) {
+        hourlyDrivingRate = pricingRecord.hourlyDrivingRate ?? 0;
+        hourlyWaitingRate = pricingRecord.hourlyWaitingRate ?? 0;
+        pricePerStop = pricingRecord.pricePerStop ?? 0;
+        roundTripPercent = pricingRecord.roundTripPercent ?? 50;
       } else {
-        const pricing = await this.getPricingSettings(ownerId);
-        hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
-        hourlyWaitingRate = pricing?.hourlyWaitingRate || 0;
-        pricePerStop = pricing?.pricePerStop || 0;
-        roundTripPercent = pricing?.roundTripPercent || 50;
+        const assignerPricing = await this.getPricingSettings(route.ownerId);
+        hourlyDrivingRate = assignerPricing?.hourlyDrivingRate || 0;
+        hourlyWaitingRate = assignerPricing?.hourlyWaitingRate || 0;
+        pricePerStop = assignerPricing?.pricePerStop || 0;
+        roundTripPercent = assignerPricing?.roundTripPercent || 50;
       }
     } else {
       const pricing = await this.getPricingSettings(ownerId);
