@@ -17,8 +17,7 @@ interface DriverPricing {
   driverDefaults: RateSet;
   ratesDiffer: boolean;
   hasPerDriverPricing: boolean;
-  pricingUpdatedAt: string | null;
-  pricingAgreedAt: string | null;
+  hasAgreedRates: boolean;
 }
 
 interface SaveClientSheetProps {
@@ -131,7 +130,7 @@ export function SaveClientSheet({
           <div className="px-6 pt-4 pb-2">
             <AlertDialogPrimitive.Title className="text-xl font-bold text-foreground text-center">
               {showPricingSection
-                ? (driverPricing.pricingAgreedAt ? "Rate Changed" : "Rate Difference")
+                ? (driverPricing.hasAgreedRates ? "Rate Changed" : "Rate Difference")
                 : isExistingClient
                   ? "Accept Route"
                   : "New Contact"
@@ -139,7 +138,7 @@ export function SaveClientSheet({
             </AlertDialogPrimitive.Title>
             <AlertDialogPrimitive.Description className="text-sm text-muted-foreground text-center mt-2 leading-relaxed">
               {showPricingSection
-                ? (driverPricing.pricingAgreedAt
+                ? (driverPricing.hasAgreedRates
                     ? `${senderName} has changed the rate for your services. Review the updated pricing below.`
                     : `${senderName} is offering a different rate than your default. Review and accept to continue.`)
                 : isExistingClient
@@ -168,7 +167,7 @@ export function SaveClientSheet({
 
           {showPricingSection && (
             <div className="px-6 pb-4">
-              {driverPricing.pricingAgreedAt && (
+              {driverPricing.hasAgreedRates && (
                 <div className="flex items-center gap-2 mb-3 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-[12px]">
                   <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
                   <p className="text-xs text-amber-700 dark:text-amber-400">Rate has changed since your last acceptance</p>

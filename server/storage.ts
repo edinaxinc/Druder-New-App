@@ -280,11 +280,11 @@ export class DatabaseStorage implements IStorage {
     if (!existingDriver) return undefined;
     
     const toNum = (v: any) => v == null ? null : Number(v);
-    const pricingChanged = 
-      toNum(insertDriver.hourlyDrivingRate) !== toNum(existingDriver.hourlyDrivingRate) ||
-      toNum(insertDriver.hourlyWaitingRate) !== toNum(existingDriver.hourlyWaitingRate) ||
-      toNum(insertDriver.pricePerStop) !== toNum(existingDriver.pricePerStop) ||
-      toNum(insertDriver.roundTripPercent) !== toNum(existingDriver.roundTripPercent);
+    const pricingFields: Array<keyof typeof insertDriver> = ['hourlyDrivingRate', 'hourlyWaitingRate', 'pricePerStop', 'roundTripPercent'];
+    const pricingChanged = pricingFields.some(field => {
+      if (!(field in insertDriver)) return false;
+      return toNum(insertDriver[field]) !== toNum(existingDriver[field as keyof typeof existingDriver]);
+    });
     
     const updateData: any = { ...insertDriver };
     if (pricingChanged) {

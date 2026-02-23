@@ -171,26 +171,37 @@ export async function registerRoutes(
       const driverOwnPricing = await storage.getPricingSettings(userId);
       
       const driverDefaults = {
-        hourlyDrivingRate: driverOwnPricing?.hourlyDrivingRate ?? 0,
-        hourlyWaitingRate: driverOwnPricing?.hourlyWaitingRate ?? 0,
-        pricePerStop: driverOwnPricing?.pricePerStop ?? 0,
-        roundTripPercent: driverOwnPricing?.roundTripPercent ?? 50,
+        hourlyDrivingRate: Number(driverOwnPricing?.hourlyDrivingRate ?? 0),
+        hourlyWaitingRate: Number(driverOwnPricing?.hourlyWaitingRate ?? 0),
+        pricePerStop: Number(driverOwnPricing?.pricePerStop ?? 0),
+        roundTripPercent: Number(driverOwnPricing?.roundTripPercent ?? 50),
       };
       
       const hasPerDriverPricing = myDriverRecord.hourlyDrivingRate != null || myDriverRecord.hourlyWaitingRate != null || myDriverRecord.pricePerStop != null || myDriverRecord.roundTripPercent != null;
       
       const offeredRate = {
-        hourlyDrivingRate: hasPerDriverPricing ? (myDriverRecord.hourlyDrivingRate ?? 0) : driverDefaults.hourlyDrivingRate,
-        hourlyWaitingRate: hasPerDriverPricing ? (myDriverRecord.hourlyWaitingRate ?? 0) : driverDefaults.hourlyWaitingRate,
-        pricePerStop: hasPerDriverPricing ? (myDriverRecord.pricePerStop ?? 0) : driverDefaults.pricePerStop,
-        roundTripPercent: hasPerDriverPricing ? (myDriverRecord.roundTripPercent ?? 50) : driverDefaults.roundTripPercent,
+        hourlyDrivingRate: hasPerDriverPricing ? Number(myDriverRecord.hourlyDrivingRate ?? 0) : driverDefaults.hourlyDrivingRate,
+        hourlyWaitingRate: hasPerDriverPricing ? Number(myDriverRecord.hourlyWaitingRate ?? 0) : driverDefaults.hourlyWaitingRate,
+        pricePerStop: hasPerDriverPricing ? Number(myDriverRecord.pricePerStop ?? 0) : driverDefaults.pricePerStop,
+        roundTripPercent: hasPerDriverPricing ? Number(myDriverRecord.roundTripPercent ?? 50) : driverDefaults.roundTripPercent,
       };
       
-      const ratesDiffer = 
-        offeredRate.hourlyDrivingRate !== driverDefaults.hourlyDrivingRate ||
-        offeredRate.hourlyWaitingRate !== driverDefaults.hourlyWaitingRate ||
-        offeredRate.pricePerStop !== driverDefaults.pricePerStop ||
-        offeredRate.roundTripPercent !== driverDefaults.roundTripPercent;
+      const hasAgreedRates = myDriverRecord.agreedHourlyDrivingRate != null;
+      
+      let ratesDiffer: boolean;
+      if (hasAgreedRates) {
+        ratesDiffer = 
+          offeredRate.hourlyDrivingRate !== Number(myDriverRecord.agreedHourlyDrivingRate ?? 0) ||
+          offeredRate.hourlyWaitingRate !== Number(myDriverRecord.agreedHourlyWaitingRate ?? 0) ||
+          offeredRate.pricePerStop !== Number(myDriverRecord.agreedPricePerStop ?? 0) ||
+          offeredRate.roundTripPercent !== Number(myDriverRecord.agreedRoundTripPercent ?? 50);
+      } else {
+        ratesDiffer = 
+          offeredRate.hourlyDrivingRate !== driverDefaults.hourlyDrivingRate ||
+          offeredRate.hourlyWaitingRate !== driverDefaults.hourlyWaitingRate ||
+          offeredRate.pricePerStop !== driverDefaults.pricePerStop ||
+          offeredRate.roundTripPercent !== driverDefaults.roundTripPercent;
+      }
       
       return res.json({
         driverId: myDriverRecord.id,
@@ -198,8 +209,7 @@ export async function registerRoutes(
         driverDefaults,
         ratesDiffer,
         hasPerDriverPricing,
-        pricingUpdatedAt: myDriverRecord.pricingUpdatedAt,
-        pricingAgreedAt: myDriverRecord.pricingAgreedAt,
+        hasAgreedRates,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to get assigner driver pricing" });
@@ -263,9 +273,17 @@ export async function registerRoutes(
       if (!driver || driver.userId !== userId) {
         return res.status(403).json({ error: "Not authorized" });
       }
+      const { offeredRate } = req.body || {};
+      const updateData: any = { pricingAgreedAt: new Date() };
+      if (offeredRate) {
+        updateData.agreedHourlyDrivingRate = offeredRate.hourlyDrivingRate ?? null;
+        updateData.agreedHourlyWaitingRate = offeredRate.hourlyWaitingRate ?? null;
+        updateData.agreedPricePerStop = offeredRate.pricePerStop ?? null;
+        updateData.agreedRoundTripPercent = offeredRate.roundTripPercent ?? null;
+      }
       const [updatedDriver] = await db
         .update(drivers)
-        .set({ pricingAgreedAt: new Date() })
+        .set(updateData)
         .where(eq(drivers.id, req.params.id))
         .returning();
       res.json(updatedDriver || null);
@@ -310,10 +328,10 @@ export async function registerRoutes(
       
       const driverOwnPricing = await storage.getPricingSettings(userId);
       const driverDefaults = {
-        hourlyDrivingRate: driverOwnPricing?.hourlyDrivingRate ?? 0,
-        hourlyWaitingRate: driverOwnPricing?.hourlyWaitingRate ?? 0,
-        pricePerStop: driverOwnPricing?.pricePerStop ?? 0,
-        roundTripPercent: driverOwnPricing?.roundTripPercent ?? 50,
+        hourlyDrivingRate: Number(driverOwnPricing?.hourlyDrivingRate ?? 0),
+        hourlyWaitingRate: Number(driverOwnPricing?.hourlyWaitingRate ?? 0),
+        pricePerStop: Number(driverOwnPricing?.pricePerStop ?? 0),
+        roundTripPercent: Number(driverOwnPricing?.roundTripPercent ?? 50),
       };
       
       const ownerDriverCache: Record<string, any[]> = {};
@@ -334,11 +352,25 @@ export async function registerRoutes(
             if (myRecord) {
               const hasPDPricing = myRecord.hourlyDrivingRate != null || myRecord.hourlyWaitingRate != null || myRecord.pricePerStop != null || myRecord.roundTripPercent != null;
               if (hasPDPricing) {
-                hasRateOverride = 
-                  (myRecord.hourlyDrivingRate ?? 0) !== driverDefaults.hourlyDrivingRate ||
-                  (myRecord.hourlyWaitingRate ?? 0) !== driverDefaults.hourlyWaitingRate ||
-                  (myRecord.pricePerStop ?? 0) !== driverDefaults.pricePerStop ||
-                  (myRecord.roundTripPercent ?? 50) !== driverDefaults.roundTripPercent;
+                const offeredDriving = Number(myRecord.hourlyDrivingRate ?? 0);
+                const offeredWaiting = Number(myRecord.hourlyWaitingRate ?? 0);
+                const offeredStop = Number(myRecord.pricePerStop ?? 0);
+                const offeredRound = Number(myRecord.roundTripPercent ?? 50);
+                
+                const hasAgreed = myRecord.agreedHourlyDrivingRate != null;
+                if (hasAgreed) {
+                  hasRateOverride = 
+                    offeredDriving !== Number(myRecord.agreedHourlyDrivingRate ?? 0) ||
+                    offeredWaiting !== Number(myRecord.agreedHourlyWaitingRate ?? 0) ||
+                    offeredStop !== Number(myRecord.agreedPricePerStop ?? 0) ||
+                    offeredRound !== Number(myRecord.agreedRoundTripPercent ?? 50);
+                } else {
+                  hasRateOverride = 
+                    offeredDriving !== driverDefaults.hourlyDrivingRate ||
+                    offeredWaiting !== driverDefaults.hourlyWaitingRate ||
+                    offeredStop !== driverDefaults.pricePerStop ||
+                    offeredRound !== driverDefaults.roundTripPercent;
+                }
               }
             }
           } catch {}
