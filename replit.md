@@ -40,7 +40,7 @@ Preferred communication style: Simple, everyday language.
 - **Storage Abstraction**: IStorage interface allowing swappable implementations (currently in-memory MemStorage, designed for PostgreSQL migration)
 
 ### Key Data Models
-- **Routes**: Contains day of week, pickup time, kid name, pickup/drop-off addresses, notes, and status flags (isOneTime, isCompleted, isDisabled)
+- **Routes**: Contains day of week, pickup time, kid name, pickup/drop-off addresses, notes, status flags (isOneTime, isCompleted, isDisabled), and `assignmentType` ("specific" | "open" | "bid"). "specific" = pick a named driver; "open" = first driver to accept gets it; "bid" = drivers submit price bids, sender picks one.
 - **Users**: Basic authentication structure with username/password
 - **UserProfile**: Includes profilePhotoUrl field for optional profile photos, uploaded via POST /api/profile/photo endpoint
 

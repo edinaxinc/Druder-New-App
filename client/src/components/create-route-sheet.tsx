@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Users, Gavel } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { CreateClientSheet } from "@/components/create-client-sheet";
@@ -92,6 +92,7 @@ export function CreateRouteSheet({
   const [selectedDriverIds, setSelectedDriverIds] = useState<string[]>([]);
 
   // Driver state
+  const [assignmentType, setAssignmentType] = useState<"specific" | "open" | "bid">("specific");
   const [driverId, setDriverId] = useState<string>("");
   const [shareClientInfo, setShareClientInfo] = useState(false);
   
@@ -274,6 +275,7 @@ export function CreateRouteSheet({
         setSelectedClientIds([]);
       }
       setManualClientName("");
+      setAssignmentType((editingRoute.assignmentType as "specific" | "open" | "bid") || "specific");
       setDriverId(editingRoute.driverId || "");
       if (editingRoute.driverId === "none") {
         setSelectedDriverIds(["__self__"]);
@@ -394,6 +396,7 @@ export function CreateRouteSheet({
     setPickupTime("");
     setSelectedClientIds([]);
     setManualClientName("");
+    setAssignmentType("specific");
     setDriverId("");
     setShareClientInfo(false);
     setFromAddressId("");
@@ -561,8 +564,8 @@ export function CreateRouteSheet({
       pickupTime: effectivePickupTime,
       clientIds: clientIds,
       clientNames: clientNames,
-      driverId: actualDriverId || undefined,
-      driverName: selectedDriver?.name || undefined,
+      driverId: assignmentType === "specific" ? (actualDriverId || undefined) : undefined,
+      driverName: assignmentType === "specific" ? (selectedDriver?.name || undefined) : undefined,
       fromAddress,
       fromAddressName,
       fromAddressIcon,
@@ -573,9 +576,10 @@ export function CreateRouteSheet({
       note,
       isOneTime: routeType === "one-time",
       isRoundTrip,
-      shareClientInfo: actualDriverId ? shareClientInfo : false,
-      assignerName: actualDriverId ? assignerName : undefined,
-      assignerPhone: actualDriverId ? assignerPhone : undefined,
+      assignmentType,
+      shareClientInfo: (assignmentType === "specific" && actualDriverId) ? shareClientInfo : false,
+      assignerName: (assignmentType === "specific" && actualDriverId) ? assignerName : undefined,
+      assignerPhone: (assignmentType === "specific" && actualDriverId) ? assignerPhone : undefined,
       addToHistoryDirectly: false,
     };
     
@@ -1266,84 +1270,146 @@ export function CreateRouteSheet({
                       )}
                     </div>
 
-                    {/* Driver Selection */}
+                    {/* Driver Assignment */}
                     {!needsPricingStep && (
                       <div className="space-y-2.5">
-                        <p className="text-xs font-medium text-muted-foreground/70 pl-1">
-                          Driver <span className="font-normal">(optional)</span>
-                        </p>
-                        {selectedDriverIds.length > 0 ? (
-                          <div className="space-y-2">
-                            {selectedDriverIds.includes("__self__") ? (
-                              <div className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
-                                <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
-                                  <User className="h-5 w-5 text-white dark:text-black" />
-                                </div>
-                                <div className="flex-1 min-w-0">
-                                  <p className="font-semibold text-base truncate">Assigned to me</p>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedDriverIds([])}
-                                  className="shrink-0 p-1"
-                                  data-testid="button-remove-driver-self"
-                                >
-                                  <X className="h-4 w-4 text-muted-foreground" />
-                                </button>
-                              </div>
-                            ) : (
-                              drivers.filter(d => selectedDriverIds.includes(d.id)).map((driver) => {
-                                const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
-                                return (
-                                  <div key={driver.id} className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
-                                    <div
-                                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
-                                      style={{ backgroundColor: driver.color || "#6B7280" }}
-                                    >
-                                      <span className="text-white text-sm font-bold">{initials}</span>
+                        <p className="text-xs font-medium text-muted-foreground/70 pl-1">Assign To</p>
+                        <div className="space-y-2">
+                          {/* Specific Driver */}
+                          <button
+                            type="button"
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "specific" ? "border-foreground/30" : "border-border/50"}`}
+                            onClick={() => setAssignmentType("specific")}
+                            data-testid="select-assignment-specific"
+                          >
+                            <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                              <User className="h-4.5 w-4.5 text-white dark:text-black" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-base">Specific Driver</p>
+                              <p className="text-xs text-muted-foreground">Pick a driver from your list</p>
+                            </div>
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${assignmentType === "specific" ? "border-foreground" : "border-muted-foreground/40"}`}>
+                              {assignmentType === "specific" && <div className="w-2.5 h-2.5 rounded-full bg-foreground" />}
+                            </div>
+                          </button>
+
+                          {/* Open to All */}
+                          <button
+                            type="button"
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "open" ? "border-foreground/30" : "border-border/50"}`}
+                            onClick={() => { setAssignmentType("open"); setSelectedDriverIds([]); }}
+                            data-testid="select-assignment-open"
+                          >
+                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center shrink-0">
+                              <Users className="h-4.5 w-4.5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-base">Open to All</p>
+                              <p className="text-xs text-muted-foreground">First driver to accept gets the route</p>
+                            </div>
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${assignmentType === "open" ? "border-foreground" : "border-muted-foreground/40"}`}>
+                              {assignmentType === "open" && <div className="w-2.5 h-2.5 rounded-full bg-foreground" />}
+                            </div>
+                          </button>
+
+                          {/* Accept Bids */}
+                          <button
+                            type="button"
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "bid" ? "border-foreground/30" : "border-border/50"}`}
+                            onClick={() => { setAssignmentType("bid"); setSelectedDriverIds([]); }}
+                            data-testid="select-assignment-bid"
+                          >
+                            <div className="w-10 h-10 rounded-full bg-violet-500 flex items-center justify-center shrink-0">
+                              <Gavel className="h-4.5 w-4.5 text-white" />
+                            </div>
+                            <div className="flex-1 text-left">
+                              <p className="font-semibold text-base">Accept Bids</p>
+                              <p className="text-xs text-muted-foreground">Drivers bid on the route price</p>
+                            </div>
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${assignmentType === "bid" ? "border-foreground" : "border-muted-foreground/40"}`}>
+                              {assignmentType === "bid" && <div className="w-2.5 h-2.5 rounded-full bg-foreground" />}
+                            </div>
+                          </button>
+                        </div>
+
+                        {/* Driver picker — only shown for Specific Driver */}
+                        {assignmentType === "specific" && (
+                          <div className="space-y-2 pt-1">
+                            {selectedDriverIds.length > 0 ? (
+                              <div className="space-y-2">
+                                {selectedDriverIds.includes("__self__") ? (
+                                  <div className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
+                                    <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
+                                      <User className="h-5 w-5 text-white dark:text-black" />
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                      <p className="font-semibold text-base truncate">{driver.name}</p>
-                                      <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
+                                      <p className="font-semibold text-base truncate">Assigned to me</p>
                                     </div>
                                     <button
                                       type="button"
                                       onClick={() => setSelectedDriverIds([])}
                                       className="shrink-0 p-1"
-                                      data-testid={`button-remove-driver-${driver.id}`}
+                                      data-testid="button-remove-driver-self"
                                     >
                                       <X className="h-4 w-4 text-muted-foreground" />
                                     </button>
                                   </div>
-                                );
-                              })
-                            )}
-                            {driverId && driverId !== "none" && !selectedDriverIds.includes("__self__") && (
-                              <div className="flex items-center gap-3 pt-1">
-                                <Checkbox
-                                  id="share-client-info"
-                                  checked={shareClientInfo}
-                                  onCheckedChange={(checked) => setShareClientInfo(checked === true)}
-                                  data-testid="checkbox-share-client-info"
-                                />
-                                <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
-                                  Share client contact info with driver
-                                </Label>
+                                ) : (
+                                  drivers.filter(d => selectedDriverIds.includes(d.id)).map((driver) => {
+                                    const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
+                                    return (
+                                      <div key={driver.id} className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
+                                        <div
+                                          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                                          style={{ backgroundColor: driver.color || "#6B7280" }}
+                                        >
+                                          <span className="text-white text-sm font-bold">{initials}</span>
+                                        </div>
+                                        <div className="flex-1 min-w-0">
+                                          <p className="font-semibold text-base truncate">{driver.name}</p>
+                                          <p className="text-sm text-muted-foreground">{driver.phone ? driver.phone.replace(/\D/g, "").replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3") : ""}</p>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => setSelectedDriverIds([])}
+                                          className="shrink-0 p-1"
+                                          data-testid={`button-remove-driver-${driver.id}`}
+                                        >
+                                          <X className="h-4 w-4 text-muted-foreground" />
+                                        </button>
+                                      </div>
+                                    );
+                                  })
+                                )}
+                                {driverId && driverId !== "none" && !selectedDriverIds.includes("__self__") && (
+                                  <div className="flex items-center gap-3 pt-1">
+                                    <Checkbox
+                                      id="share-client-info"
+                                      checked={shareClientInfo}
+                                      onCheckedChange={(checked) => setShareClientInfo(checked === true)}
+                                      data-testid="checkbox-share-client-info"
+                                    />
+                                    <Label htmlFor="share-client-info" className="text-sm font-normal cursor-pointer">
+                                      Share client contact info with driver
+                                    </Label>
+                                  </div>
+                                )}
                               </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
+                                onClick={() => setDriverSubView(true)}
+                                data-testid="select-driver"
+                              >
+                                <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                                  <User className="h-4.5 w-4.5 text-white dark:text-black" />
+                                </div>
+                                <span className="font-medium text-base text-muted-foreground">Select Driver</span>
+                              </button>
                             )}
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
-                            onClick={() => setDriverSubView(true)}
-                            data-testid="select-driver"
-                          >
-                            <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
-                              <User className="h-4.5 w-4.5 text-white dark:text-black" />
-                            </div>
-                            <span className="font-medium text-base text-muted-foreground">Select Driver</span>
-                          </button>
                         )}
                       </div>
                     )}

@@ -350,18 +350,30 @@ export class DatabaseStorage implements IStorage {
     // Find all driver records linked to this user (by userId field OR by matching phone number)
     const myDriverIds = await findMyDriverIds(userId);
     
-    // Get routes where user is owner OR user is the assigned driver
-    let allRoutes: Route[];
+    // Find the ownerIds of senders who have this user as a driver (for broadcast routes)
+    let broadcastOwnerIds: string[] = [];
     if (myDriverIds.length > 0) {
-      allRoutes = await db.select().from(routes).where(
-        or(
-          eq(routes.ownerId, userId),
-          inArray(routes.driverId, myDriverIds)
-        )
-      ).orderBy(asc(routes.pickupTime));
-    } else {
-      allRoutes = await db.select().from(routes).where(eq(routes.ownerId, userId)).orderBy(asc(routes.pickupTime));
+      const myDriverRecords = await db.select().from(drivers).where(inArray(drivers.id, myDriverIds));
+      broadcastOwnerIds = myDriverRecords
+        .map(d => d.ownerId)
+        .filter((id): id is string => !!id && id !== userId);
     }
+    
+    // Get routes where user is owner, OR user is the assigned driver, OR route is broadcast (open/bid) from an owner who has this user as a driver
+    let allRoutes: Route[];
+    const ownerCondition = eq(routes.ownerId, userId);
+    const driverCondition = myDriverIds.length > 0 ? inArray(routes.driverId, myDriverIds) : undefined;
+    const broadcastCondition = broadcastOwnerIds.length > 0
+      ? and(
+          inArray(routes.assignmentType as any, ["open", "bid"]),
+          inArray(routes.ownerId, broadcastOwnerIds)
+        )
+      : undefined;
+    
+    const conditions = [ownerCondition, driverCondition, broadcastCondition].filter(Boolean);
+    allRoutes = await db.select().from(routes).where(
+      or(...conditions as any[])
+    ).orderBy(asc(routes.pickupTime));
     
     return { routes: allRoutes, myDriverIds };
   }
@@ -375,9 +387,13 @@ export class DatabaseStorage implements IStorage {
       // Check if user is owner
       if (route.ownerId === ownerId) return route;
       // Check if user is the assigned driver (by userId or phone match)
-      if (route.driverId) {
-        const myDriverIdList = await findMyDriverIds(ownerId);
-        if (myDriverIdList.includes(route.driverId)) return route;
+      const myDriverIdList = await findMyDriverIds(ownerId);
+      if (route.driverId && myDriverIdList.includes(route.driverId)) return route;
+      // Check if this is a broadcast route from a sender who has this user as a driver
+      if ((route.assignmentType === "open" || route.assignmentType === "bid") && route.ownerId) {
+        const myDriverRecords = await db.select().from(drivers).where(inArray(drivers.id, myDriverIdList));
+        const isBroadcastDriver = myDriverRecords.some(d => d.ownerId === route.ownerId);
+        if (isBroadcastDriver) return route;
       }
       return undefined;
     }
@@ -499,6 +515,7 @@ export class DatabaseStorage implements IStorage {
           ? (insertRoute.assignmentStatus || "pending") 
           : null,
         ownerId: ownerId || null,
+        assignmentType: (insertRoute.assignmentType as any) || "specific",
       })
       .returning();
     return route;
@@ -567,6 +584,7 @@ export class DatabaseStorage implements IStorage {
         assignerPhone: insertRoute.assignerPhone !== undefined ? insertRoute.assignerPhone || null : existingRoute.assignerPhone,
         assignerClientId: insertRoute.assignerClientId !== undefined ? insertRoute.assignerClientId || null : existingRoute.assignerClientId,
         assignmentStatus: newAssignmentStatus,
+        assignmentType: (insertRoute.assignmentType as any) || existingRoute.assignmentType || "specific",
       })
       .where(whereClause)
       .returning();
