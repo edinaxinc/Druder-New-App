@@ -477,6 +477,7 @@ export class DatabaseStorage implements IStorage {
         assignerPhone: null,
         assignerClientId: null,
         ownerId: ownerId || null,
+        assignmentType: (insertRoute.assignmentType as any) || "specific",
       };
     }
     
