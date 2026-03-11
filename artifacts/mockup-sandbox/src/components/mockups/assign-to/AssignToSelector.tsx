@@ -56,18 +56,6 @@ export function AssignToSelector() {
                     : "ring-1 ring-black/8 shadow-sm",
                 ].join(" ")}
               >
-                {/* Radio dot */}
-                <div
-                  className={[
-                    "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all",
-                    isSelected ? "border-black" : "border-black/20",
-                  ].join(" ")}
-                >
-                  {isSelected && (
-                    <div className="w-2.5 h-2.5 rounded-full bg-black" />
-                  )}
-                </div>
-
                 {/* Icon circle */}
                 <div className="w-11 h-11 rounded-full bg-black flex items-center justify-center shrink-0">
                   {option.icon}
@@ -79,6 +67,18 @@ export function AssignToSelector() {
                     {option.title}
                   </p>
                   <p className="text-sm text-black/40 mt-0.5">{option.subtitle}</p>
+                </div>
+
+                {/* Radio dot — right side */}
+                <div
+                  className={[
+                    "w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all",
+                    isSelected ? "border-black" : "border-black/20",
+                  ].join(" ")}
+                >
+                  {isSelected && (
+                    <div className="w-2.5 h-2.5 rounded-full bg-black" />
+                  )}
                 </div>
               </button>
             );
