@@ -1278,7 +1278,7 @@ export function CreateRouteSheet({
                           {/* Specific Driver */}
                           <button
                             type="button"
-                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "specific" ? "border-foreground/30" : "border-border/50"}`}
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "specific" ? "ring-2 ring-foreground" : "border border-border/50"}`}
                             onClick={() => setAssignmentType("specific")}
                             data-testid="select-assignment-specific"
                           >
@@ -1297,12 +1297,12 @@ export function CreateRouteSheet({
                           {/* Open to All */}
                           <button
                             type="button"
-                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "open" ? "border-foreground/30" : "border-border/50"}`}
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "open" ? "ring-2 ring-foreground" : "border border-border/50"}`}
                             onClick={() => { setAssignmentType("open"); setSelectedDriverIds([]); }}
                             data-testid="select-assignment-open"
                           >
-                            <div className="w-10 h-10 rounded-full bg-blue-500 flex items-center justify-center shrink-0">
-                              <Users className="h-4.5 w-4.5 text-white" />
+                            <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                              <Users className="h-4.5 w-4.5 text-white dark:text-black" />
                             </div>
                             <div className="flex-1 text-left">
                               <p className="font-semibold text-base">Open to All</p>
@@ -1316,12 +1316,12 @@ export function CreateRouteSheet({
                           {/* Accept Bids */}
                           <button
                             type="button"
-                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "bid" ? "border-foreground/30" : "border-border/50"}`}
+                            className={`w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 rounded-[20px] bg-card hover-elevate transition-colors ${assignmentType === "bid" ? "ring-2 ring-foreground" : "border border-border/50"}`}
                             onClick={() => { setAssignmentType("bid"); setSelectedDriverIds([]); }}
                             data-testid="select-assignment-bid"
                           >
-                            <div className="w-10 h-10 rounded-full bg-violet-500 flex items-center justify-center shrink-0">
-                              <Gavel className="h-4.5 w-4.5 text-white" />
+                            <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                              <Gavel className="h-4.5 w-4.5 text-white dark:text-black" />
                             </div>
                             <div className="flex-1 text-left">
                               <p className="font-semibold text-base">Accept Bids</p>
