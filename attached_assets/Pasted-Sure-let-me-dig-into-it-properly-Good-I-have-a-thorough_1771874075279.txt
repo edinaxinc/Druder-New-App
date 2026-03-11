@@ -1,0 +1,38 @@
+Sure, let me dig into it properly.Good, I have a thorough understanding of the whole file now. Let me give you the exact instructions.Now I have a complete picture. Here's exactly what I'd tell Replit AI to do:
+
+---
+
+**The plan is to split it into 4 files. Here are the exact instructions to give Replit AI:**
+
+---
+
+**Prompt 1 — Create the hooks file:**
+
+> Create a new file at `client/src/hooks/use-route-form.ts`. This hook should extract all the state and logic from `create-route-sheet.tsx`. It should contain:
+> - All `useState` declarations (step, scheduleExpanded, routeType, day, scheduledDate, pickupTime, selectedClientIds, manualClientName, clientSubView, driverSubView, clientSearch, driverSearch, selectedDriverIds, driverId, shareClientInfo, fromAddressId, fromAddress, fromAddressName, fromAddressIcon, toAddressId, toAddress, toAddressName, toAddressIcon, stops, isRoundTrip, stopsSheetOpen, tempStops, focusedStopIndex, focusedAddressField, note, showPastDateConfirm, pendingRouteData, showDiscardConfirm, createClientSheetOpen, createDriverSheetOpen, duration, price, showDeleteConfirm, historyDrivingSeconds, historyWaitingSeconds, historyStopsCount, priceOverride, addressSearchValue, stopSearchValue)
+> - All 4 `useQuery` calls (clients, drivers, savedAddresses, pricing)
+> - All handler functions (handleAddressInputChange, handleSelectGooglePlace, handleSelectSavedAddress, handleStopChange, handleSelectStopAddress, handleSelectStopGooglePlace, handleRemoveStop, handleAddStop, handleSaveStops, handleOpenStopsSheet, handleConfirmStop, handleSubmit, handleConfirmPastDate, handleCancelPastDate, resetForm, handleOpenChange, confirmDiscard, handleDelete, confirmDelete, handleDurationChange, handleClientCreated, handleDriverCreated)
+> - All `useEffect` calls
+> - All `useMemo` values (filteredSavedAddresses, filteredStopAddresses, hasUnsavedChanges, calculatedHistoryPrice)
+> - Helper functions (getEffectivePickupTime, getEffectiveScheduledDate, isPastDate, formatTime, adjustTime, getCurrentTimeDisplay, getCurrentDateDisplay, getButtonText, sheetTitle)
+> - The hook should accept the same props as `CreateRouteSheet` (open, editingRoute, editingRide, onSubmit, onUpdateRoute, onUpdateRide, onDeleteRide, isPending, userProfile) and return everything the UI components need
+
+**Prompt 2 — Create the client/driver selector subview:**
+
+> Create `client/src/components/route-people-subview.tsx`. This component handles the client search subview and driver search subview that appear inside the sheet when `clientSubView` or `driverSubView` is true. Extract all the JSX from `create-route-sheet.tsx` that renders when `step === 1 && clientSubView` and `step === 1 && driverSubView`. It should receive the relevant state and callbacks as props from the parent.
+
+**Prompt 3 — Create the address/stops step component:**
+
+> Create `client/src/components/route-address-step.tsx`. This handles Step 2 of the wizard — the from/to address fields, the stops sheet, and all the address autocomplete logic display. Extract the JSX that renders when `step === 2` plus the entire stops Sheet (the second Sheet component starting around line 1800). It receives address state and handlers as props.
+
+**Prompt 4 — Slim down the main file:**
+
+> Now refactor `create-route-sheet.tsx` to use the new hook and components. Replace all the state/logic with `const form = useRouteForm(props)`, replace the client/driver subviews with `<RoutePeopleSubview ...form />`, replace the address step with `<RouteAddressStep ...form />`. The main file should only contain the outer Sheet structure, the step progress bar header, the Step 1 main view, Step 3 (notes/round trip), Step 4 (pricing), and the ConfirmSheet dialogs at the bottom.
+
+---
+
+**One important thing to tell Replit AI before starting:**
+
+> "Do this one file at a time. After each new file is created, verify that `create-route-sheet.tsx` still compiles with no TypeScript errors before moving to the next step. Do not change any behavior — this is a pure structural refactor."
+
+That last instruction is critical. The biggest risk with AI refactors is it quietly changes behavior while moving things around. Doing it in small verified steps prevents that.
