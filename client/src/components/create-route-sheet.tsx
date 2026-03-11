@@ -28,12 +28,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Truck } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
-import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
+
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -1051,34 +1051,20 @@ export function CreateRouteSheet({
                           <CollapsibleTrigger asChild>
                             <button
                               type="button"
-                              className="w-full relative bg-[#1a1a1a] rounded-[20px] overflow-hidden"
+                              className="w-full flex items-center justify-between px-4 py-3.5 bg-card hover-elevate"
                               data-testid="button-schedule-toggle"
                             >
-                              <img 
-                                src={carImage} 
-                                alt="" 
-                                className="absolute right-0 top-1/2 -translate-y-1/2 h-[120%] w-auto object-contain opacity-40 pointer-events-none select-none"
-                              />
-                              <div className="relative z-10 flex items-center justify-between px-5 py-4">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
-                                    <Clock className="h-4.5 w-4.5 text-white/80" />
-                                  </div>
-                                  <div className="text-left">
-                                    <span className="font-semibold text-base text-white">
-                                      {scheduleExpanded ? "Schedule" : "Departs now"}
-                                    </span>
-                                    {!scheduleExpanded && (
-                                      <p className="text-xs text-white/50">Tap to set time</p>
-                                    )}
-                                  </div>
-                                </div>
-                                {scheduleExpanded ? (
-                                  <ChevronDown className="h-5 w-5 text-white/60" />
-                                ) : (
-                                  <ChevronRight className="h-5 w-5 text-white/60" />
-                                )}
+                              <div className="flex items-center gap-3">
+                                <Clock className="h-5 w-5 text-muted-foreground" />
+                                <span className="font-medium text-base">
+                                  {scheduleExpanded ? "Schedule" : "Departs now"}
+                                </span>
                               </div>
+                              {scheduleExpanded ? (
+                                <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                              ) : (
+                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                              )}
                             </button>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
@@ -1265,10 +1251,10 @@ export function CreateRouteSheet({
                           onClick={() => setClientSubView(true)}
                           data-testid="select-clients"
                         >
-                          <div className="w-10 h-10 rounded-full bg-muted/60 dark:bg-muted/30 flex items-center justify-center shrink-0">
-                            <UserPlus className="h-4.5 w-4.5 text-muted-foreground/60" />
+                          <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                            <UserPlus className="h-4.5 w-4.5 text-white dark:text-black" />
                           </div>
-                          <span className="font-medium text-base text-muted-foreground">Add Client</span>
+                          <span className="font-medium text-base text-muted-foreground">Select Client</span>
                         </button>
                       )}
                     </div>
@@ -1342,14 +1328,12 @@ export function CreateRouteSheet({
                         ) : (
                           <button
                             type="button"
-                            className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
+                            className="w-full flex items-center justify-center px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
                             onClick={() => setDriverSubView(true)}
                             data-testid="select-driver"
                           >
-                            <div className="w-10 h-10 rounded-full bg-muted/60 dark:bg-muted/30 flex items-center justify-center shrink-0">
-                              <Truck className="h-4.5 w-4.5 text-muted-foreground/60" />
-                            </div>
-                            <span className="font-medium text-base text-muted-foreground">Add Driver</span>
+                            <Plus className="h-4 w-4 mr-2 text-muted-foreground" />
+                            <span className="font-medium text-base text-muted-foreground">Select Driver</span>
                           </button>
                         )}
                       </div>
