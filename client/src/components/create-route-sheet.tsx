@@ -1051,19 +1051,26 @@ export function CreateRouteSheet({
                           <CollapsibleTrigger asChild>
                             <button
                               type="button"
-                              className="w-full flex items-center justify-between px-4 py-3.5 bg-card hover-elevate"
+                              className="w-full flex items-center justify-between px-5 py-4 bg-black dark:bg-white hover-elevate"
                               data-testid="button-schedule-toggle"
                             >
                               <div className="flex items-center gap-3">
-                                <Clock className="h-5 w-5 text-muted-foreground" />
-                                <span className="font-medium text-base">
-                                  {scheduleExpanded ? "Schedule" : "Departs now"}
-                                </span>
+                                <div className="w-9 h-9 rounded-full border border-white/30 dark:border-black/20 flex items-center justify-center shrink-0">
+                                  <Clock className="h-4 w-4 text-white dark:text-black" />
+                                </div>
+                                <div className="text-left">
+                                  <p className="font-semibold text-base text-white dark:text-black leading-tight">
+                                    {scheduleExpanded ? "Schedule" : "Departs now"}
+                                  </p>
+                                  {!scheduleExpanded && (
+                                    <p className="text-xs text-white/50 dark:text-black/40 mt-0.5">Tap to set a time</p>
+                                  )}
+                                </div>
                               </div>
                               {scheduleExpanded ? (
-                                <ChevronDown className="h-5 w-5 text-muted-foreground" />
+                                <ChevronDown className="h-5 w-5 text-white/60 dark:text-black/40" />
                               ) : (
-                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
+                                <ChevronRight className="h-5 w-5 text-white/60 dark:text-black/40" />
                               )}
                             </button>
                           </CollapsibleTrigger>
@@ -1328,11 +1335,13 @@ export function CreateRouteSheet({
                         ) : (
                           <button
                             type="button"
-                            className="w-full flex items-center justify-center px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
+                            className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
                             onClick={() => setDriverSubView(true)}
                             data-testid="select-driver"
                           >
-                            <Plus className="h-4 w-4 mr-2 text-muted-foreground" />
+                            <div className="w-10 h-10 rounded-full bg-black dark:bg-white flex items-center justify-center shrink-0">
+                              <User className="h-4.5 w-4.5 text-white dark:text-black" />
+                            </div>
                             <span className="font-medium text-base text-muted-foreground">Select Driver</span>
                           </button>
                         )}
