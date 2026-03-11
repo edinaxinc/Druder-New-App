@@ -28,11 +28,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Truck } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
+import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface CreateRouteSheetProps {
   open: boolean;
@@ -1046,28 +1047,42 @@ export function CreateRouteSheet({
                     {/* Schedule Section */}
                     {!needsPricingStep && !isEditingRoute ? (
                       <Collapsible open={scheduleExpanded} onOpenChange={setScheduleExpanded}>
-                        <div className="border border-border rounded-[20px] overflow-hidden">
+                        <div className="rounded-[20px] overflow-hidden shadow-md dark:shadow-lg dark:shadow-black/30">
                           <CollapsibleTrigger asChild>
                             <button
                               type="button"
-                              className="w-full flex items-center justify-between px-4 py-3.5 hover-elevate"
+                              className="w-full relative bg-[#1a1a1a] rounded-[20px] overflow-hidden"
                               data-testid="button-schedule-toggle"
                             >
-                              <div className="flex items-center gap-3">
-                                <Clock className="h-5 w-5 text-muted-foreground" />
-                                <span className="font-medium text-base">
-                                  {scheduleExpanded ? "Schedule" : "Departs now"}
-                                </span>
+                              <img 
+                                src={carImage} 
+                                alt="" 
+                                className="absolute right-0 top-1/2 -translate-y-1/2 h-[120%] w-auto object-contain opacity-40 pointer-events-none select-none"
+                              />
+                              <div className="relative z-10 flex items-center justify-between px-5 py-4">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-full bg-white/15 flex items-center justify-center">
+                                    <Clock className="h-4.5 w-4.5 text-white/80" />
+                                  </div>
+                                  <div className="text-left">
+                                    <span className="font-semibold text-base text-white">
+                                      {scheduleExpanded ? "Schedule" : "Departs now"}
+                                    </span>
+                                    {!scheduleExpanded && (
+                                      <p className="text-xs text-white/50">Tap to set time</p>
+                                    )}
+                                  </div>
+                                </div>
+                                {scheduleExpanded ? (
+                                  <ChevronDown className="h-5 w-5 text-white/60" />
+                                ) : (
+                                  <ChevronRight className="h-5 w-5 text-white/60" />
+                                )}
                               </div>
-                              {scheduleExpanded ? (
-                                <ChevronDown className="h-5 w-5 text-muted-foreground" />
-                              ) : (
-                                <ChevronRight className="h-5 w-5 text-muted-foreground" />
-                              )}
                             </button>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
-                            <div className="px-4 pb-4 space-y-4 border-t border-border pt-4">
+                            <div className="px-4 pb-4 space-y-4 bg-card border border-border border-t-0 rounded-b-[20px] pt-4">
                               <p className="text-sm text-muted-foreground">
                                 Leave blank for immediate departure
                               </p>
@@ -1138,7 +1153,7 @@ export function CreateRouteSheet({
                         </div>
                       </Collapsible>
                     ) : (
-                      <div className="border border-border rounded-[20px] p-4 space-y-4">
+                      <div className="shadow-md dark:shadow-lg dark:shadow-black/30 rounded-[20px] p-4 space-y-4 bg-card border border-border/50">
                         {isEditingRoute && !isEditingCompletedRoute && (
                           <div className="flex items-center justify-between">
                             <Label htmlFor="recurring-toggle-edit" className="flex items-center gap-2 cursor-pointer">
@@ -1213,14 +1228,14 @@ export function CreateRouteSheet({
                     )}
 
                     {/* Client Selection */}
-                    <div className="space-y-3">
-                      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Client</p>
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-medium text-muted-foreground/70 pl-1">Client</p>
                       {selectedClientIds.length > 0 ? (
                         <div className="space-y-2">
                           {clients.filter(c => selectedClientIds.includes(c.id)).map((client) => {
                             const initials = client.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
                             return (
-                              <div key={client.id} className="flex items-center gap-3 p-3 border border-border rounded-[20px]">
+                              <div key={client.id} className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
                                 <div
                                   className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                                   style={{ backgroundColor: client.color || "#3B82F6" }}
@@ -1246,26 +1261,28 @@ export function CreateRouteSheet({
                       ) : (
                         <button
                           type="button"
-                          className="w-full flex items-center justify-center px-4 py-3.5 border border-dashed border-border rounded-[20px] hover-elevate"
+                          className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
                           onClick={() => setClientSubView(true)}
                           data-testid="select-clients"
                         >
-                          <Plus className="h-4 w-4 mr-2 text-muted-foreground" />
-                          <span className="font-medium text-base text-muted-foreground">Select Client</span>
+                          <div className="w-10 h-10 rounded-full bg-muted/60 dark:bg-muted/30 flex items-center justify-center shrink-0">
+                            <UserPlus className="h-4.5 w-4.5 text-muted-foreground/60" />
+                          </div>
+                          <span className="font-medium text-base text-muted-foreground">Add Client</span>
                         </button>
                       )}
                     </div>
 
                     {/* Driver Selection */}
                     {!needsPricingStep && (
-                      <div className="space-y-3">
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                          Driver <span className="normal-case font-normal">(optional)</span>
+                      <div className="space-y-2.5">
+                        <p className="text-xs font-medium text-muted-foreground/70 pl-1">
+                          Driver <span className="font-normal">(optional)</span>
                         </p>
                         {selectedDriverIds.length > 0 ? (
                           <div className="space-y-2">
                             {selectedDriverIds.includes("__self__") ? (
-                              <div className="flex items-center gap-3 p-3 border border-border rounded-[20px]">
+                              <div className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
                                 <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-black dark:bg-white">
                                   <User className="h-5 w-5 text-white dark:text-black" />
                                 </div>
@@ -1285,7 +1302,7 @@ export function CreateRouteSheet({
                               drivers.filter(d => selectedDriverIds.includes(d.id)).map((driver) => {
                                 const initials = driver.name.trim().split(/\s+/).map(p => p[0]).join("").slice(0, 2).toUpperCase();
                                 return (
-                                  <div key={driver.id} className="flex items-center gap-3 p-3 border border-border rounded-[20px]">
+                                  <div key={driver.id} className="flex items-center gap-3 p-3 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card">
                                     <div
                                       className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
                                       style={{ backgroundColor: driver.color || "#6B7280" }}
@@ -1325,12 +1342,14 @@ export function CreateRouteSheet({
                         ) : (
                           <button
                             type="button"
-                            className="w-full flex items-center justify-center px-4 py-3.5 border border-dashed border-border rounded-[20px] hover-elevate"
+                            className="w-full flex items-center gap-3 px-4 py-3.5 shadow-sm dark:shadow-md dark:shadow-black/20 border border-border/50 rounded-[20px] bg-card hover-elevate"
                             onClick={() => setDriverSubView(true)}
                             data-testid="select-driver"
                           >
-                            <Plus className="h-4 w-4 mr-2 text-muted-foreground" />
-                            <span className="font-medium text-base text-muted-foreground">Select Driver</span>
+                            <div className="w-10 h-10 rounded-full bg-muted/60 dark:bg-muted/30 flex items-center justify-center shrink-0">
+                              <Truck className="h-4.5 w-4.5 text-muted-foreground/60" />
+                            </div>
+                            <span className="font-medium text-base text-muted-foreground">Add Driver</span>
                           </button>
                         )}
                       </div>
