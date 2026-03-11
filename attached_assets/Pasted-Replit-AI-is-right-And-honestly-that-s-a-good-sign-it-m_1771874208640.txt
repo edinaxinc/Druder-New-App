@@ -1,0 +1,36 @@
+Replit AI is right. And honestly that's a good sign — it means whoever built this actually understands the codebase.
+
+Let me respond to each point directly:
+
+**Where Replit is correct:**
+
+The prop-drilling concern is legitimate. If `RouteAddressStep` needs 20 props, you haven't simplified anything — you've just moved the mess. Passing the whole hook return as a single `form` object (`<ScheduleStep form={form} />`) is the cleaner pattern and I should have specified that from the start.
+
+The "hook becomes a monster" point is also fair. A 700-line hook is better than a 2,076-line component, but it's not a win if it just relocates the complexity.
+
+**Where I'd push back on Replit:**
+
+The edit-ride separation is actually the highest-value thing it mentioned and then immediately said "do it later." That's backwards. The reason this file is so hard to read is exactly because three different modes — create route, edit route, edit ride — are fighting each other through the same state variables. You can see it in the code: `isEditingHistory`, `isEditingRoute`, `isEditingCompletedRoute`, `needsPricingStep` all branching constantly. That's the real complexity driver.
+
+**What I'd actually do:**
+
+Accept Replit's revised plan but add one thing to it:
+
+1. Extract `useRouteForm` hook first — agreed
+2. Step components with `form` object prop — agreed  
+3. Leave the stops sheet alone — agreed
+4. **Don't defer the edit-ride split** — do it as step 5. Create a separate `EditRideSheet` component that handles history editing only. It's probably 400-500 lines on its own and once it's pulled out, `CreateRouteSheet` loses a huge chunk of its branching logic and becomes genuinely simple.
+
+The edit-ride path is self-contained enough that pulling it out won't cause prop-drilling issues — it has its own data flow and its own submission path (`onUpdateRide` vs `onSubmit`).
+
+So the final structure would be:
+
+```
+useRouteForm.ts          — all shared state/logic
+CreateRouteSheet.tsx     — create + edit route only (~600 lines)
+EditRideSheet.tsx        — edit history rides only (~400 lines)
+ScheduleStep.tsx         — step component, receives form object
+AddressStep.tsx          — step component, receives form object
+```
+
+Tell Replit you agree with its revised approach but you want to add the `EditRideSheet` separation as the final step. That's the version that actually solves the problem rather than just reorganizing it.
