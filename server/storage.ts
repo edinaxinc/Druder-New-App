@@ -365,7 +365,7 @@ export class DatabaseStorage implements IStorage {
     const driverCondition = myDriverIds.length > 0 ? inArray(routes.driverId, myDriverIds) : undefined;
     const broadcastCondition = broadcastOwnerIds.length > 0
       ? and(
-          inArray(routes.assignmentType as any, ["open", "bid"]),
+          inArray(routes.assignmentType, ["open", "bid"] as const),
           inArray(routes.ownerId, broadcastOwnerIds)
         )
       : undefined;
@@ -477,7 +477,7 @@ export class DatabaseStorage implements IStorage {
         assignerPhone: null,
         assignerClientId: null,
         ownerId: ownerId || null,
-        assignmentType: (insertRoute.assignmentType as any) || "specific",
+        assignmentType: insertRoute.assignmentType || "specific",
       };
     }
     
@@ -516,7 +516,7 @@ export class DatabaseStorage implements IStorage {
           ? (insertRoute.assignmentStatus || "pending") 
           : null,
         ownerId: ownerId || null,
-        assignmentType: (insertRoute.assignmentType as any) || "specific",
+        assignmentType: insertRoute.assignmentType || "specific",
       })
       .returning();
     return route;
@@ -585,7 +585,7 @@ export class DatabaseStorage implements IStorage {
         assignerPhone: insertRoute.assignerPhone !== undefined ? insertRoute.assignerPhone || null : existingRoute.assignerPhone,
         assignerClientId: insertRoute.assignerClientId !== undefined ? insertRoute.assignerClientId || null : existingRoute.assignerClientId,
         assignmentStatus: newAssignmentStatus,
-        assignmentType: (insertRoute.assignmentType as any) || existingRoute.assignmentType || "specific",
+        assignmentType: insertRoute.assignmentType || existingRoute.assignmentType || "specific",
       })
       .where(whereClause)
       .returning();
