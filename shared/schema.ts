@@ -216,6 +216,7 @@ export const routes = pgTable("routes", {
   assignerPhone: text("assigner_phone"),
   assignerClientId: varchar("assigner_client_id", { length: 36 }),
   ownerId: varchar("owner_id", { length: 36 }),
+  assignmentType: text("assignment_type").$type<"specific" | "open" | "bid">().default("specific"),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -251,6 +252,7 @@ export const insertRouteSchema = z.object({
   assignerName: z.string().optional().nullable(),
   assignerPhone: z.string().optional().nullable(),
   assignerClientId: z.string().optional().nullable(),
+  assignmentType: z.enum(["specific", "open", "bid"]).default("specific"),
 });
 
 export type InsertRoute = z.infer<typeof insertRouteSchema>;
