@@ -359,7 +359,9 @@ export async function registerRoutes(
       const routesWithFlags = await Promise.all(routes.map(async (route) => {
         const isAssignedToMe = route.driverId ? myDriverIds.includes(route.driverId) : false;
         const isMyRoute = route.ownerId === userId;
-        const isIncoming = !isMyRoute && isAssignedToMe;
+        const isBroadcastToMe = !isMyRoute && !route.driverId &&
+          (route.assignmentType === "open" || route.assignmentType === "bid");
+        const isIncoming = !isMyRoute && (isAssignedToMe || isBroadcastToMe);
         
         let hasRateOverride = false;
         if (isIncoming && route.ownerId) {
