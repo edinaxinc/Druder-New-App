@@ -794,24 +794,18 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
       const route = await storage.getRoute(req.params.id, userId);
       if (!route) return res.status(404).json({ error: "Route not found" });
       if (route.assignmentType !== "open") return res.status(400).json({ error: "Route is not open type" });
-      if (route.driverId) return res.status(409).json({ error: "Route already claimed" });
 
-      // Find the driver record that links this user to the route owner
       const myDrivers = await storage.getAllDrivers();
-      const matchedDriver = myDrivers.find(d => d.userId === userId && d.ownerId === route.ownerId);
+      const matchedDriver = myDrivers.find(d => d.userId === userId && d.ownerId === route.ownerId && d.includeInBroadcast);
       if (!matchedDriver) return res.status(403).json({ error: "Not authorized to claim this route" });
 
-      const updated = await storage.updateRoute(req.params.id, {
-        ...route,
-        driverId: matchedDriver.id,
-        driverName: matchedDriver.name,
-        assignmentStatus: "accepted",
-      }, route.ownerId || undefined);
-      if (!updated) return res.status(409).json({ error: "Route already claimed" });
-      res.json(updated);
+      const claimed = await storage.claimOpenRoute(req.params.id, matchedDriver.id, matchedDriver.name);
+      if (!claimed) return res.status(409).json({ error: "Route already claimed" });
+      res.json(claimed);
     } catch (error) {
       console.error("Failed to claim open route:", error);
       res.status(500).json({ error: "Failed to claim route" });
