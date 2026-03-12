@@ -513,15 +513,14 @@ export default function Home() {
   // Step 1: Split all routes into three non-overlapping buckets
   const myRoutes = useMemo(() => routes.filter(r => {
     if (r.isMyRoute && (!r.driverId || r.driverId === "none")) return true;
+    if (r.isMyRoute && (r.assignmentType === "open" || r.assignmentType === "bid")) return true;
     if (r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
     if (!r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
     return false;
   }), [routes]);
 
   const assignedRoutes = useMemo(() => routes.filter(r => {
-    // Broadcast routes waiting for a driver claim
-    if (r.isMyRoute && (!r.driverId || r.driverId === "none") &&
-      (r.assignmentType === "open" || r.assignmentType === "bid")) return true;
+    if (r.isMyRoute && (r.assignmentType === "open" || r.assignmentType === "bid")) return false;
     return (
       r.isMyRoute &&
       r.driverId &&

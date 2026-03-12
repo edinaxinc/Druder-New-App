@@ -423,7 +423,8 @@ export class DatabaseStorage implements IStorage {
     const broadcastCondition = broadcastOwnerIds.length > 0
       ? and(
           inArray(routes.assignmentType, ["open", "bid"] as const),
-          inArray(routes.ownerId, broadcastOwnerIds)
+          inArray(routes.ownerId, broadcastOwnerIds),
+          isNull(routes.driverId)
         )
       : undefined;
     
