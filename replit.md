@@ -76,6 +76,14 @@ Preferred communication style: Simple, everyday language.
 - **Route card labels**: For incoming/accepted-incoming routes (`!isMyRoute`), compact route cards show the sender's name (`assignerName`) instead of client/passenger names (`clientNames`). Uses `displayLabel` prop on CompactRouteCard, propagated through TodaySection, DayAccordion, and SwipeableRouteCard via `getRouteDisplayLabel` helper.
 - **Client matching**: Checks existing clients by exact name match only to determine if sender is already a client (phone-only matching removed to avoid false positives).
 
+### Bidding Flow (Accept Bids)
+- **Schema**: `routeBids` table stores bids with adjustmentPercent, adjusted rates (driving, waiting, perStop, roundTrip), bidAmount, status (pending/accepted/rejected), driverId, driverName, driverUserId, routeId, ownerId.
+- **API Endpoints**: `GET/POST /api/routes/:routeId/bids`, `PATCH /api/routes/:routeId/bids/:bidId/accept`, `GET /api/routes/:routeId/bids/count`, `GET /api/routes/:routeId/my-bid`.
+- **Driver bid UI**: IncomingRouteSheet shows rate adjustment slider (min/max from platformSettings) for bid-type routes. Displays adjusted rates and estimated total. Submit Bid button replaces Accept Route. Shows "Bid Submitted" confirmation if already bid.
+- **Sender bid management**: AssignedRouteSheet shows pending bids list with driver name, adjustment %, and bid amount for bid-type routes. Accept Bid button with ConfirmSheet confirmation. Accepting a bid assigns the driver and rejects all other pending bids.
+- **Bid count badge**: CompactRouteCard shows violet Gavel badge with pending bid count for unclaimed bid-type routes.
+- **Rate-based billing**: On route completion, if assignmentType is "bid" and a driver is assigned, the accepted bid's adjusted rates are used for price calculation instead of per-driver or global pricing settings. Falls back to bidPricingSettings if no accepted bid found.
+
 ### Application Logic
 - Routes are organized by day of week (Sunday through Friday, no Saturday)
 - Weekly reset mechanism clears completion status when the week number changes

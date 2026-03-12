@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, insertBidPricingSettingsSchema, insertPlatformSettingsSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems, CLIENT_COLORS } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, insertBidPricingSettingsSchema, insertPlatformSettingsSchema, insertRouteBidSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems, routeBids, CLIENT_COLORS } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import fs from "fs";
@@ -375,6 +375,87 @@ export async function registerRoutes(
       res.json(settings);
     } catch (error) {
       res.status(500).json({ error: "Failed to update platform settings" });
+    }
+  });
+
+  // Route Bids endpoints
+  app.get("/api/routes/:routeId/bids", async (req, res) => {
+    try {
+      const bids = await storage.getRouteBids(req.params.routeId);
+      res.json(bids);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get bids" });
+    }
+  });
+
+  app.post("/api/routes/:routeId/bids", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const parsed = insertRouteBidSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.errors });
+
+      const route = await storage.getRoute(req.params.routeId, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+      if (route.assignmentType !== "bid") return res.status(400).json({ error: "Route does not accept bids" });
+      if (route.driverId) return res.status(400).json({ error: "Route already has an assigned driver" });
+
+      const existingBid = await storage.getDriverBidForRoute(req.params.routeId, userId);
+      if (existingBid) return res.status(409).json({ error: "You already submitted a bid for this route" });
+
+      const driver = await storage.getDriverByUserId(userId);
+      if (!driver) return res.status(400).json({ error: "No driver profile found" });
+
+      const bid = await storage.createRouteBid(
+        req.params.routeId,
+        parsed.data,
+        driver.id,
+        driver.name,
+        userId,
+        route.ownerId || userId,
+      );
+      res.status(201).json(bid);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to submit bid" });
+    }
+  });
+
+  app.patch("/api/routes/:routeId/bids/:bidId/accept", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const route = await storage.getRoute(req.params.routeId, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+      if (route.ownerId !== userId) return res.status(403).json({ error: "Only the route owner can accept bids" });
+
+      const accepted = await storage.acceptRouteBid(req.params.bidId, req.params.routeId, userId);
+      if (!accepted) return res.status(404).json({ error: "Bid not found" });
+
+      res.json(accepted);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to accept bid" });
+    }
+  });
+
+  app.get("/api/routes/:routeId/bids/count", async (req, res) => {
+    try {
+      const count = await storage.getRouteBidCount(req.params.routeId);
+      res.json({ count });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get bid count" });
+    }
+  });
+
+  app.get("/api/routes/:routeId/my-bid", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const bid = await storage.getDriverBidForRoute(req.params.routeId, userId);
+      res.json(bid || null);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get your bid" });
     }
   });
 

@@ -8,10 +8,11 @@ import {
   type Invoice, type InsertInvoice, type InvoiceItem, type InvoiceStatus,
   type BidPricingSettings, type InsertBidPricingSettings,
   type PlatformSettings, type InsertPlatformSettings,
+  type RouteBid, type InsertRouteBid,
   type TimerState,
   CLIENT_COLORS,
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers,
-  invoices, invoiceItems, bidPricingSettings, platformSettings
+  invoices, invoiceItems, bidPricingSettings, platformSettings, routeBids
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc, and, or, inArray, isNull } from "drizzle-orm";
@@ -145,6 +146,12 @@ export interface IStorage {
   deleteInvoice(id: string, ownerId?: string): Promise<boolean>;
   regenerateInvoice(id: string, ownerId?: string): Promise<Invoice | undefined>;
   getRideInvoiceStatus(rideHistoryIds: string[], ownerId?: string): Promise<Record<string, { invoiceId: string; invoiceNumber: string; status: InvoiceStatus }>>;
+
+  getRouteBids(routeId: string): Promise<RouteBid[]>;
+  createRouteBid(routeId: string, bid: InsertRouteBid, driverId: string, driverName: string, driverUserId: string, ownerId: string): Promise<RouteBid>;
+  acceptRouteBid(bidId: string, routeId: string, ownerId: string): Promise<RouteBid | undefined>;
+  getDriverBidForRoute(routeId: string, driverUserId: string): Promise<RouteBid | undefined>;
+  getRouteBidCount(routeId: string): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1034,7 +1041,24 @@ export class DatabaseStorage implements IStorage {
     let pricePerStop = 0;
     let roundTripPercent = 50;
 
-    if (isDriverCompletingAssignedRoute && route.ownerId && ownerId) {
+    if (route.assignmentType === "bid" && route.driverId) {
+      const acceptedBids = await db.select().from(routeBids).where(
+        and(eq(routeBids.routeId, id), eq(routeBids.status, "accepted"))
+      );
+      if (acceptedBids.length > 0) {
+        const bid = acceptedBids[0];
+        hourlyDrivingRate = bid.adjustedDrivingRate;
+        hourlyWaitingRate = bid.adjustedWaitingRate;
+        pricePerStop = bid.adjustedPricePerStop;
+        roundTripPercent = bid.adjustedRoundTripPercent;
+      } else {
+        const bidPricing = await this.getBidPricingSettings(route.ownerId || ownerId);
+        hourlyDrivingRate = bidPricing?.hourlyDrivingRate || 0;
+        hourlyWaitingRate = bidPricing?.hourlyWaitingRate || 0;
+        pricePerStop = bidPricing?.pricePerStop || 0;
+        roundTripPercent = bidPricing?.roundTripPercent || 50;
+      }
+    } else if (isDriverCompletingAssignedRoute && route.ownerId && ownerId) {
       const assignerDrivers = await this.getAllDrivers(route.ownerId);
       const routeDriverRecord = route.driverId
         ? assignerDrivers.find(d => d.id === route.driverId)
@@ -1810,6 +1834,75 @@ export class DatabaseStorage implements IStorage {
         userId: user2.id,
       });
     }
+  }
+
+  async getRouteBids(routeId: string): Promise<RouteBid[]> {
+    return db.select().from(routeBids)
+      .where(eq(routeBids.routeId, routeId))
+      .orderBy(asc(routeBids.bidAmount));
+  }
+
+  async createRouteBid(routeId: string, bid: InsertRouteBid, driverId: string, driverName: string, driverUserId: string, ownerId: string): Promise<RouteBid> {
+    const id = randomUUID();
+    const [created] = await db.insert(routeBids).values({
+      id,
+      routeId,
+      driverId,
+      driverName,
+      driverUserId,
+      adjustmentPercent: bid.adjustmentPercent,
+      adjustedDrivingRate: bid.adjustedDrivingRate,
+      adjustedWaitingRate: bid.adjustedWaitingRate,
+      adjustedPricePerStop: bid.adjustedPricePerStop,
+      adjustedRoundTripPercent: bid.adjustedRoundTripPercent,
+      bidAmount: bid.bidAmount,
+      status: "pending",
+      ownerId,
+    }).returning();
+    return created;
+  }
+
+  async acceptRouteBid(bidId: string, routeId: string, ownerId: string): Promise<RouteBid | undefined> {
+    const [bid] = await db.select().from(routeBids).where(
+      and(eq(routeBids.id, bidId), eq(routeBids.routeId, routeId))
+    );
+    if (!bid) return undefined;
+
+    const [accepted] = await db.update(routeBids)
+      .set({ status: "accepted" })
+      .where(eq(routeBids.id, bidId))
+      .returning();
+
+    await db.update(routeBids)
+      .set({ status: "rejected" })
+      .where(and(
+        eq(routeBids.routeId, routeId),
+        eq(routeBids.status, "pending")
+      ));
+
+    await db.update(routes)
+      .set({
+        driverId: bid.driverId,
+        driverName: bid.driverName,
+        assignmentStatus: "accepted",
+      })
+      .where(and(eq(routes.id, routeId), eq(routes.ownerId, ownerId)));
+
+    return accepted;
+  }
+
+  async getDriverBidForRoute(routeId: string, driverUserId: string): Promise<RouteBid | undefined> {
+    const [bid] = await db.select().from(routeBids).where(
+      and(eq(routeBids.routeId, routeId), eq(routeBids.driverUserId, driverUserId))
+    );
+    return bid || undefined;
+  }
+
+  async getRouteBidCount(routeId: string): Promise<number> {
+    const bids = await db.select().from(routeBids).where(
+      and(eq(routeBids.routeId, routeId), eq(routeBids.status, "pending"))
+    );
+    return bids.length;
   }
 }
 

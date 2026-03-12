@@ -13,9 +13,10 @@ interface TodaySectionProps {
   getRouteColors?: (route: Route) => string[];
   getDisplayLabel?: (route: Route) => string | undefined;
   dateString?: string;
+  bidCounts?: Record<string, number>;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString, bidCounts }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
@@ -89,6 +90,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
               clientColors={getRouteColors?.(route) || []}
               showCompletedStatus={true}
               displayLabel={getDisplayLabel?.(route)}
+              bidCount={bidCounts?.[route.id]}
             />
           ))}
 
@@ -113,6 +115,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
               clientColors={getRouteColors?.(route) || []}
               showCompletedStatus={true}
               displayLabel={getDisplayLabel?.(route)}
+              bidCount={bidCounts?.[route.id]}
             />
           ))}
         </div>

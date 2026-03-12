@@ -1,7 +1,7 @@
 import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime, shortenAddress } from "@/lib/utils";
-import { Clock, Repeat, Check, X, RotateCcw, DollarSign } from "lucide-react";
+import { Clock, Repeat, Check, X, RotateCcw, DollarSign, Gavel } from "lucide-react";
 import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface CompactRouteCardProps {
@@ -12,6 +12,7 @@ interface CompactRouteCardProps {
   clientColors?: string[];
   displayLabel?: string;
   hasRateOverride?: boolean;
+  bidCount?: number;
 }
 
 function ColorStripe({ colors }: { colors: string[] }) {
@@ -34,7 +35,8 @@ export function CompactRouteCard({
   showCompletedStatus = false,
   clientColors = [],
   displayLabel,
-  hasRateOverride = false
+  hasRateOverride = false,
+  bidCount,
 }: CompactRouteCardProps) {
   const isCompleted = route.isCompleted;
   const isDisabled = route.isDisabled;
@@ -111,6 +113,12 @@ export function CompactRouteCard({
           {(route.assignmentType === "open" || route.assignmentType === "bid") && (!route.driverId || route.driverId === "none") && (
             <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs shrink-0" data-testid="badge-waiting">
               {route.assignmentType === "open" ? "Open" : "Bids"} — Waiting
+            </Badge>
+          )}
+          {route.assignmentType === "bid" && (!route.driverId || route.driverId === "none") && bidCount !== undefined && bidCount > 0 && (
+            <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 text-xs shrink-0" data-testid="badge-bid-count">
+              <Gavel className="h-3 w-3 mr-1" />
+              {bidCount}
             </Badge>
           )}
           {(route.assignmentType === "open" || route.assignmentType === "bid") && route.driverId && route.driverId !== "none" && route.driverName && (
