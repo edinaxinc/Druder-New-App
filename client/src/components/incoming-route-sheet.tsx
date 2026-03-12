@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -60,6 +60,17 @@ export function IncomingRouteSheet({
     setSnapState(val);
     onSnapChange?.(val);
   }, [onSnapChange]);
+
+  // Reset snap to default whenever the sheet opens
+  const prevOpenRef = useRef(open);
+  useEffect(() => {
+    if (open && !prevOpenRef.current) {
+      setSnapState(0.55);
+      setAdjustmentPercent(0);
+      onSnapChange?.(0.55);
+    }
+    prevOpenRef.current = open;
+  }, [open, onSnapChange]);
 
   const isBidRoute = route?.assignmentType === "bid";
 

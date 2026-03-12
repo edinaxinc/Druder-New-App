@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -132,6 +132,15 @@ export function RouteActionsSheet({
     setSnapState(val);
     onSnapChange?.(val);
   }, [onSnapChange]);
+
+  const prevOpenRefActions = useRef(open);
+  useEffect(() => {
+    if (open && !prevOpenRefActions.current) {
+      setSnapState(0.55);
+      onSnapChange?.(0.55);
+    }
+    prevOpenRefActions.current = open;
+  }, [open, onSnapChange]);
 
   useEffect(() => {
     const isTimerActive = 

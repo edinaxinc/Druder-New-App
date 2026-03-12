@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -59,6 +59,15 @@ export function AssignedRouteSheet({
     setSnapState(val);
     onSnapChange?.(val);
   }, [onSnapChange]);
+
+  const prevOpenRefAssigned = useRef(open);
+  useEffect(() => {
+    if (open && !prevOpenRefAssigned.current) {
+      setSnapState(0.55);
+      onSnapChange?.(0.55);
+    }
+    prevOpenRefAssigned.current = open;
+  }, [open, onSnapChange]);
 
   const isBidRoute = route?.assignmentType === "bid" && (!route?.driverId || route?.driverId === "none");
 
