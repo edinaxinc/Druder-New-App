@@ -510,25 +510,23 @@ export async function registerRoutes(
         }
       }
       
+      // Populate assignerName/assignerPhone for any route visible to other users
+      if (userId) {
+        const senderAppUser = await storage.getAppUser(userId);
+        const senderProfile = await storage.getUserProfile(userId);
+        const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
+        routeData.assignerName = profileName || senderAppUser?.fullName || "";
+        routeData.assignerPhone = senderProfile?.phone || senderAppUser?.phone || "";
+      }
+
       // Determine assignment status based on driver
       if (routeData.driverId && routeData.driverId !== "none") {
         // A real driver is assigned — check if the driver represents the owner themselves
         const driver = await storage.getDriver(routeData.driverId);
         if (driver && driver.userId === userId) {
-          // Driver is linked to the route owner (self-assigned via driver record)
           routeData.assignmentStatus = "accepted";
         } else {
-          // Driver is someone else — set to pending so it shows as incoming for them
           routeData.assignmentStatus = "pending";
-          
-          // Populate assignerName/assignerPhone so the driver knows who sent it
-          if (userId) {
-            const senderAppUser = await storage.getAppUser(userId);
-            const senderProfile = await storage.getUserProfile(userId);
-            const profileName = [senderProfile?.firstName, senderProfile?.lastName].filter(Boolean).join(" ");
-            routeData.assignerName = profileName || senderAppUser?.fullName || "";
-            routeData.assignerPhone = senderProfile?.phone || senderAppUser?.phone || "";
-          }
         }
       }
       
@@ -561,7 +559,6 @@ export async function registerRoutes(
             routeData.assignmentStatus = "accepted";
           } else {
             routeData.assignmentStatus = "pending";
-            // Populate assignerName/assignerPhone so the driver knows who sent it
             if (userId) {
               const senderAppUser = await storage.getAppUser(userId);
               const senderProfile = await storage.getUserProfile(userId);
