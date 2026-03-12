@@ -333,7 +333,7 @@ export function AssignedRouteSheet({
                 {pendingBids.length === 0 ? (
                   <div className="p-4 bg-muted/50 rounded-[16px] text-center">
                     <Gavel className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
-                    <p className="text-sm font-medium text-muted-foreground">No bids received yet</p>
+                    <p className="text-sm font-medium text-muted-foreground">Waiting for bids…</p>
                     <p className="text-xs text-muted-foreground/70 mt-1">Drivers will submit bids with their rate adjustments. You'll see them here to compare and accept.</p>
                   </div>
                 ) : (

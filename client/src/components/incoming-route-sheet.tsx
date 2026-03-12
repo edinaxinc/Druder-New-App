@@ -287,7 +287,7 @@ export function IncomingRouteSheet({
                 <div className="flex items-start gap-1.5 px-1">
                   <Info className="h-3 w-3 text-muted-foreground/60 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-muted-foreground/60 leading-tight">
-                    Projected price is based on estimated driving time from Google Maps and your bid pricing rates. Actual price may differ based on real driving and waiting time.
+                    Projected price is based on estimated driving time from Google Maps and your bid pricing rates. Excludes waiting & traffic.
                   </p>
                 </div>
               </section>
