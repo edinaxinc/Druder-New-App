@@ -322,7 +322,7 @@ export function AssignedRouteSheet({
               <section className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                    Bids ({pendingBids.length})
+                    Bids Received ({pendingBids.length})
                   </h3>
                   <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 text-xs">
                     <Gavel className="h-3 w-3 mr-1" />
@@ -332,7 +332,9 @@ export function AssignedRouteSheet({
 
                 {pendingBids.length === 0 ? (
                   <div className="p-4 bg-muted/50 rounded-[16px] text-center">
-                    <p className="text-sm text-muted-foreground">No bids yet. Waiting for drivers to submit bids.</p>
+                    <Gavel className="h-8 w-8 mx-auto text-muted-foreground/40 mb-2" />
+                    <p className="text-sm font-medium text-muted-foreground">No bids received yet</p>
+                    <p className="text-xs text-muted-foreground/70 mt-1">Drivers will submit bids with their rate adjustments. You'll see them here to compare and accept.</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -342,7 +344,7 @@ export function AssignedRouteSheet({
                         className="p-3 bg-muted/50 rounded-[16px] border border-border/50"
                         data-testid={`bid-card-${bid.id}`}
                       >
-                        <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center justify-between mb-1">
                           <div className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-full bg-foreground/10 flex items-center justify-center">
                               <span className="text-xs font-bold">{bid.driverName.charAt(0).toUpperCase()}</span>
@@ -363,7 +365,11 @@ export function AssignedRouteSheet({
                           </div>
                           <div className="text-right">
                             <p className="text-base font-bold">${bid.bidAmount.toFixed(2)}</p>
+                            <p className="text-[10px] text-muted-foreground">projected</p>
                           </div>
+                        </div>
+                        <div className="text-[11px] text-muted-foreground mb-2 pl-10">
+                          ${bid.adjustedDrivingRate.toFixed(2)}/hr driving, ${bid.adjustedWaitingRate.toFixed(2)}/hr waiting, ${bid.adjustedPricePerStop.toFixed(2)}/stop
                         </div>
                         <ActionButton
                           variant="dark"

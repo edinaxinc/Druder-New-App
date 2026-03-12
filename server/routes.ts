@@ -378,6 +378,80 @@ export async function registerRoutes(
     }
   });
 
+  async function getDirectionsDuration(origin: string, destination: string, waypoints?: string[]): Promise<number | null> {
+    const apiKey = process.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!apiKey) return null;
+    try {
+      let url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&key=${apiKey}`;
+      if (waypoints && waypoints.length > 0) {
+        url += `&waypoints=${waypoints.map(w => encodeURIComponent(w)).join('|')}`;
+      }
+      const res = await fetch(url);
+      const data = await res.json() as any;
+      if (data.status === "OK" && data.routes?.[0]?.legs) {
+        return data.routes[0].legs.reduce((total: number, leg: any) => total + (leg.duration?.value || 0), 0);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function calculateProjectedPrice(
+    drivingSeconds: number,
+    rates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number },
+    stopsCount: number,
+    isRoundTrip: boolean
+  ) {
+    const drivingHours = drivingSeconds / 3600;
+    let price: number;
+    if (isRoundTrip) {
+      price = (drivingHours * rates.hourlyDrivingRate * (1 + rates.roundTripPercent / 100)) +
+              (stopsCount * rates.pricePerStop);
+    } else {
+      price = (drivingHours * 2 * rates.hourlyDrivingRate) +
+              (stopsCount * rates.pricePerStop);
+    }
+    return Math.round(price * 100) / 100;
+  }
+
+  app.get("/api/routes/:routeId/projection", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const route = await storage.getRoute(req.params.routeId, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+
+      const waypoints = route.stops?.filter((s): s is string => !!s) || [];
+      const drivingSeconds = await getDirectionsDuration(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+
+      const bidPricing = await storage.getBidPricingSettings(route.ownerId || userId);
+      const baseRates = {
+        hourlyDrivingRate: bidPricing?.hourlyDrivingRate || 0,
+        hourlyWaitingRate: bidPricing?.hourlyWaitingRate || 0,
+        pricePerStop: bidPricing?.pricePerStop || 0,
+        roundTripPercent: bidPricing?.roundTripPercent || 50,
+      };
+
+      const stopsCount = waypoints.length;
+      const estimatedDrivingSeconds = drivingSeconds || 0;
+      const basePrice = calculateProjectedPrice(estimatedDrivingSeconds, baseRates, stopsCount, !!route.isRoundTrip);
+      const drivingMinutes = Math.round(estimatedDrivingSeconds / 60);
+
+      res.json({
+        drivingMinutes,
+        drivingSeconds: estimatedDrivingSeconds,
+        baseRates,
+        basePrice,
+        stopsCount,
+        isRoundTrip: !!route.isRoundTrip,
+      });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to get projection" });
+    }
+  });
+
   // Route Bids endpoints
   app.get("/api/routes/:routeId/bids", async (req, res) => {
     try {
