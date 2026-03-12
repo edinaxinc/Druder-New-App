@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import {
   Drawer,
   DrawerContent,
@@ -9,13 +9,27 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Route, RouteBid } from "@shared/schema";
 import { ActionButton } from "@/components/action-button";
-import { Check, X, Clock, Repeat, RotateCcw, StickyNote, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Check, X, Clock, Repeat, RotateCcw, StickyNote, Gavel, Info } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { AddressCard } from "@/components/address-card";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Slider } from "@/components/ui/slider";
+
+interface RouteProjection {
+  drivingMinutes: number;
+  drivingSeconds: number;
+  baseRates: {
+    hourlyDrivingRate: number;
+    hourlyWaitingRate: number;
+    pricePerStop: number;
+    roundTripPercent: number;
+  };
+  basePrice: number;
+  stopsCount: number;
+  isRoundTrip: boolean;
+}
 
 interface IncomingRouteSheetProps {
   route: Route | null;
@@ -49,9 +63,14 @@ export function IncomingRouteSheet({
 
   const isBidRoute = route?.assignmentType === "bid";
 
-  const { data: bidPricing } = useQuery<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
-    queryKey: ["/api/bid-pricing"],
-    enabled: open && isBidRoute,
+  const { data: projection, isLoading: projectionLoading } = useQuery<RouteProjection>({
+    queryKey: ["/api/routes", route?.id, "projection"],
+    queryFn: async () => {
+      const res = await fetch(`/api/routes/${route!.id}/projection`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to get projection");
+      return res.json();
+    },
+    enabled: open && isBidRoute && !!route?.id,
   });
 
   const { data: platformSettings } = useQuery<{ bidMinPercent: number; bidMaxPercent: number }>({
@@ -110,8 +129,8 @@ export function IncomingRouteSheet({
   const minPercent = platformSettings?.bidMinPercent ?? -30;
   const maxPercent = platformSettings?.bidMaxPercent ?? 20;
 
-  const baseRates = bidPricing || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 };
   const multiplier = 1 + adjustmentPercent / 100;
+  const baseRates = projection?.baseRates || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 };
   const adjustedRates = {
     hourlyDrivingRate: +(baseRates.hourlyDrivingRate * multiplier).toFixed(2),
     hourlyWaitingRate: +(baseRates.hourlyWaitingRate * multiplier).toFixed(2),
@@ -119,11 +138,11 @@ export function IncomingRouteSheet({
     roundTripPercent: baseRates.roundTripPercent,
   };
 
-  const stopsCount = route.stops?.filter(Boolean).length || 0;
-  const estimatedAmount = adjustedRates.hourlyDrivingRate + (stopsCount * adjustedRates.pricePerStop) + (route.isRoundTrip ? adjustedRates.hourlyDrivingRate * (adjustedRates.roundTripPercent / 100) : 0);
+  const projectedBasePrice = projection?.basePrice || 0;
+  const projectedPrice = +(projectedBasePrice * multiplier).toFixed(2);
 
   const handleSubmitBid = () => {
-    if (!route) return;
+    if (!route || !projection) return;
     submitBidMutation.mutate({
       routeId: route.id,
       bid: {
@@ -132,7 +151,7 @@ export function IncomingRouteSheet({
         adjustedWaitingRate: adjustedRates.hourlyWaitingRate,
         adjustedPricePerStop: adjustedRates.pricePerStop,
         adjustedRoundTripPercent: adjustedRates.roundTripPercent,
-        bidAmount: +estimatedAmount.toFixed(2),
+        bidAmount: projectedPrice,
       },
     });
   };
@@ -169,6 +188,7 @@ export function IncomingRouteSheet({
               )}
               {isBidRoute && (
                 <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 font-semibold px-3 py-1">
+                  <Gavel className="h-3.5 w-3.5 mr-1" />
                   Accept Bids
                 </Badge>
               )}
@@ -243,6 +263,36 @@ export function IncomingRouteSheet({
             })()}
           </section>
 
+          {isBidRoute && projection && (
+            <>
+              <Separator />
+              <section className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <Gavel className="h-4 w-4 text-violet-500" />
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Projected Price</h3>
+                </div>
+                <div className="p-3 bg-violet-500/5 border border-violet-500/20 rounded-[16px]">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="text-2xl font-bold">${projectedBasePrice.toFixed(2)}</span>
+                    <span className="text-sm text-muted-foreground">
+                      ~{projection.drivingMinutes} min drive
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground space-y-0.5">
+                    <p>Your rate: ${baseRates.hourlyDrivingRate.toFixed(2)}/hr driving, ${baseRates.hourlyWaitingRate.toFixed(2)}/hr waiting</p>
+                    {projection.stopsCount > 0 && <p>{projection.stopsCount} stop{projection.stopsCount > 1 ? "s" : ""} x ${baseRates.pricePerStop.toFixed(2)}</p>}
+                    {projection.isRoundTrip && <p>Round-trip: +{baseRates.roundTripPercent}% driving</p>}
+                  </div>
+                </div>
+                <div className="flex items-start gap-1.5 px-1">
+                  <Info className="h-3 w-3 text-muted-foreground/60 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-muted-foreground/60 leading-tight">
+                    Projected price is based on estimated driving time from Google Maps and your bid pricing rates. Actual price may differ based on real driving and waiting time.
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
 
           {route.note && (
             <>
@@ -269,7 +319,7 @@ export function IncomingRouteSheet({
                       Bid Submitted
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      {existingBid.adjustmentPercent > 0 ? "+" : ""}{existingBid.adjustmentPercent}% adjustment — ${existingBid.bidAmount.toFixed(2)} estimate
+                      {existingBid.adjustmentPercent > 0 ? "+" : ""}{existingBid.adjustmentPercent}% adjustment — ${existingBid.bidAmount.toFixed(2)} projected
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
                       Status: <span className="font-medium capitalize">{existingBid.status}</span>
@@ -342,25 +392,25 @@ export function IncomingRouteSheet({
                     </div>
                     <Separator className="my-2" />
                     <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium">Estimated Total</span>
-                      <span className="text-lg font-bold">${estimatedAmount.toFixed(2)}</span>
+                      <span className="text-sm font-medium">Projected Total</span>
+                      <span className="text-lg font-bold">${projectedPrice.toFixed(2)}</span>
                     </div>
+                    {adjustmentPercent !== 0 && (
+                      <p className="text-xs text-muted-foreground text-right">
+                        Base: ${projectedBasePrice.toFixed(2)} {adjustmentPercent > 0 ? "+" : ""}{adjustmentPercent}%
+                      </p>
+                    )}
                   </div>
 
                   <ActionButton
                     variant="dark"
                     onClick={handleSubmitBid}
                     loading={submitBidMutation.isPending}
+                    disabled={projectionLoading || !projection}
                     data-testid="button-submit-bid"
                   >
-                    {adjustmentPercent === 0 ? (
-                      <Minus className="h-5 w-5 mr-2" />
-                    ) : adjustmentPercent > 0 ? (
-                      <TrendingUp className="h-5 w-5 mr-2" />
-                    ) : (
-                      <TrendingDown className="h-5 w-5 mr-2" />
-                    )}
-                    Submit Bid — ${estimatedAmount.toFixed(2)}
+                    <Gavel className="h-5 w-5 mr-2" />
+                    Submit Bid — ${projectedPrice.toFixed(2)}
                   </ActionButton>
 
                   <ActionButton
