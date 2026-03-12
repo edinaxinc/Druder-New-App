@@ -399,11 +399,12 @@ export async function registerRoutes(
       const assignerPricingCache: Record<string, any> = {};
       
       const routesWithFlags = await Promise.all(routes.map(async (route) => {
-        const isAssignedToMe = route.driverId ? myDriverIds.includes(route.driverId) : false;
+        const directlyAssigned = route.driverId ? myDriverIds.includes(route.driverId) : false;
         const isMyRoute = route.ownerId === userId;
         const isBroadcastToMe = !isMyRoute && !route.driverId &&
           (route.assignmentType === "open" || route.assignmentType === "bid");
-        const isIncoming = !isMyRoute && (isAssignedToMe || isBroadcastToMe);
+        const isAssignedToMe = directlyAssigned || isBroadcastToMe;
+        const isIncoming = !isMyRoute && isAssignedToMe;
         
         let hasRateOverride = false;
         if (isIncoming && route.ownerId) {
