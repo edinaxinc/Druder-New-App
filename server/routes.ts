@@ -379,7 +379,7 @@ export async function registerRoutes(
   });
 
   async function getDirectionsDuration(origin: string, destination: string, waypoints?: string[]): Promise<number | null> {
-    const apiKey = process.env.VITE_GOOGLE_MAPS_API_KEY;
+    const apiKey = process.env.GOOGLE_MAPS_SERVER_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY;
     if (!apiKey) return null;
     try {
       let url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&key=${apiKey}`;
