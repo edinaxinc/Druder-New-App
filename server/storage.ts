@@ -733,21 +733,31 @@ export class DatabaseStorage implements IStorage {
       duration = Math.floor((timerEndedDate.getTime() - timerStartedDate.getTime()) / 1000 / 60);
     } else if (durationMinutes !== undefined && route.isOneTime) {
       duration = durationMinutes;
-      let driverRate = 0;
-      if (isDriverCompletingAssigned && route.ownerId && ownerId) {
-        const assignerDrivers = await this.getAllDrivers(route.ownerId);
-        const myDriverRecord = assignerDrivers.find(d => d.userId === ownerId);
-        if (myDriverRecord && myDriverRecord.hourlyDrivingRate != null) {
-          driverRate = myDriverRecord.hourlyDrivingRate;
+      const bidRates = await this.getBidRatesForRoute(route, ownerId);
+      if (bidRates) {
+        const durationHours = durationMinutes / 60;
+        const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
+        price = Math.round(
+          ((durationHours * bidRates.hourlyDrivingRate) +
+          (stopCount * bidRates.pricePerStop)) * 100
+        ) / 100;
+      } else {
+        let driverRate = 0;
+        if (isDriverCompletingAssigned && route.ownerId && ownerId) {
+          const assignerDrivers = await this.getAllDrivers(route.ownerId);
+          const myDriverRecord = assignerDrivers.find(d => d.userId === ownerId);
+          if (myDriverRecord && myDriverRecord.hourlyDrivingRate != null) {
+            driverRate = myDriverRecord.hourlyDrivingRate;
+          } else {
+            const pricing = await this.getPricingSettings(ownerId);
+            driverRate = pricing?.hourlyDrivingRate || 0;
+          }
         } else {
           const pricing = await this.getPricingSettings(ownerId);
           driverRate = pricing?.hourlyDrivingRate || 0;
         }
-      } else {
-        const pricing = await this.getPricingSettings(ownerId);
-        driverRate = pricing?.hourlyDrivingRate || 0;
+        price = Math.round((durationMinutes / 60) * driverRate * 100) / 100;
       }
-      price = Math.round((durationMinutes / 60) * driverRate * 100) / 100;
     }
     
     if (newCompleted) {
@@ -892,19 +902,54 @@ export class DatabaseStorage implements IStorage {
     return updatedRoute;
   }
 
+  private async getBidRatesForRoute(route: Route, ownerId?: string): Promise<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number } | null> {
+    if (route.assignmentType !== "bid") return null;
+    if (route.driverId) {
+      const acceptedBids = await db.select().from(routeBids).where(
+        and(eq(routeBids.routeId, route.id), eq(routeBids.status, "accepted"))
+      );
+      if (acceptedBids.length > 0) {
+        const bid = acceptedBids[0];
+        return {
+          hourlyDrivingRate: bid.adjustedDrivingRate,
+          hourlyWaitingRate: bid.adjustedWaitingRate,
+          pricePerStop: bid.adjustedPricePerStop,
+          roundTripPercent: bid.adjustedRoundTripPercent,
+        };
+      }
+    }
+    const bidPricing = await this.getBidPricingSettings(route.ownerId || ownerId);
+    return {
+      hourlyDrivingRate: bidPricing?.hourlyDrivingRate || 0,
+      hourlyWaitingRate: bidPricing?.hourlyWaitingRate || 0,
+      pricePerStop: bidPricing?.pricePerStop || 0,
+      roundTripPercent: bidPricing?.roundTripPercent || 50,
+    };
+  }
+
   async stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined> {
     const whereClause = await getOwnerOrDriverWhereClause(id, ownerId);
     const [route] = await db.select().from(routes).where(whereClause);
     if (!route || !route.timerStarted) return undefined;
     
     const timerEnded = new Date();
-    const pricing = await this.getPricingSettings(ownerId);
-    const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
-    
     const timerStartedDate = new Date(route.timerStarted);
     const durationMs = timerEnded.getTime() - timerStartedDate.getTime();
     const durationHours = durationMs / 1000 / 60 / 60;
-    const price = Math.round(durationHours * hourlyDrivingRate * 100) / 100;
+    
+    let price: number;
+    const bidRates = await this.getBidRatesForRoute(route, ownerId);
+    if (bidRates) {
+      const stopCount = (route.stops as string[] | null)?.filter(s => s)?.length || 0;
+      price = Math.round(
+        ((durationHours * bidRates.hourlyDrivingRate) +
+        (stopCount * bidRates.pricePerStop)) * 100
+      ) / 100;
+    } else {
+      const pricing = await this.getPricingSettings(ownerId);
+      const hourlyDrivingRate = pricing?.hourlyDrivingRate || 0;
+      price = Math.round(durationHours * hourlyDrivingRate * 100) / 100;
+    }
     
     const [updatedRoute] = await db
       .update(routes)

@@ -398,15 +398,16 @@ export async function registerRoutes(
   }
 
   function calculateProjectedPrice(
-    drivingSeconds: number,
+    outboundSeconds: number,
+    returnSeconds: number | null,
     rates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number },
     stopsCount: number,
     isRoundTrip: boolean
   ) {
-    const outboundHours = drivingSeconds / 3600;
+    const outboundHours = outboundSeconds / 3600;
     let price: number;
-    if (isRoundTrip) {
-      const returnHours = outboundHours;
+    if (isRoundTrip && returnSeconds !== null) {
+      const returnHours = returnSeconds / 3600;
       price = (outboundHours * rates.hourlyDrivingRate) +
               (returnHours * rates.hourlyDrivingRate * (rates.roundTripPercent / 100)) +
               (stopsCount * rates.pricePerStop);
@@ -426,7 +427,12 @@ export async function registerRoutes(
       if (!route) return res.status(404).json({ error: "Route not found" });
 
       const waypoints = route.stops?.filter((s): s is string => !!s) || [];
-      const drivingSeconds = await getDirectionsDuration(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+      const outboundSeconds = await getDirectionsDuration(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+
+      let returnSeconds: number | null = null;
+      if (route.isRoundTrip) {
+        returnSeconds = await getDirectionsDuration(route.toAddress, route.fromAddress);
+      }
 
       const bidPricing = await storage.getBidPricingSettings(route.ownerId || userId);
       const baseRates = {
@@ -437,13 +443,15 @@ export async function registerRoutes(
       };
 
       const stopsCount = waypoints.length;
-      const estimatedDrivingSeconds = drivingSeconds || 0;
-      const basePrice = calculateProjectedPrice(estimatedDrivingSeconds, baseRates, stopsCount, !!route.isRoundTrip);
-      const drivingMinutes = Math.round(estimatedDrivingSeconds / 60);
+      const estimatedOutboundSeconds = outboundSeconds || 0;
+      const estimatedReturnSeconds = returnSeconds !== null ? returnSeconds : null;
+      const basePrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, baseRates, stopsCount, !!route.isRoundTrip);
+      const drivingMinutes = Math.round(estimatedOutboundSeconds / 60);
 
       res.json({
         drivingMinutes,
-        drivingSeconds: estimatedDrivingSeconds,
+        drivingSeconds: estimatedOutboundSeconds,
+        returnSeconds: estimatedReturnSeconds,
         baseRates,
         basePrice,
         stopsCount,
