@@ -447,10 +447,9 @@ export class DatabaseStorage implements IStorage {
       // Check if user is the assigned driver (by userId or phone match)
       const myDriverIdList = await findMyDriverIds(ownerId);
       if (route.driverId && myDriverIdList.includes(route.driverId)) return route;
-      // Check if this is a broadcast route from a sender who has this user as a driver
-      if ((route.assignmentType === "open" || route.assignmentType === "bid") && route.ownerId) {
+      if ((route.assignmentType === "open" || route.assignmentType === "bid") && route.ownerId && !route.driverId) {
         const myDriverRecords = await db.select().from(drivers).where(inArray(drivers.id, myDriverIdList));
-        const isBroadcastDriver = myDriverRecords.some(d => d.ownerId === route.ownerId);
+        const isBroadcastDriver = myDriverRecords.some(d => d.ownerId === route.ownerId && d.includeInBroadcast);
         if (isBroadcastDriver) return route;
       }
       return undefined;
