@@ -531,6 +531,35 @@ export default function Home() {
     (r.assignmentStatus === "pending" || r.assignmentStatus === null)
   ), [routes]);
 
+  const bidRouteIds = useMemo(() =>
+    assignedRoutes
+      .filter(r => r.assignmentType === "bid" && (!r.driverId || r.driverId === "none"))
+      .map(r => r.id),
+    [assignedRoutes]
+  );
+
+  const [bidCounts, setBidCounts] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (bidRouteIds.length === 0) { setBidCounts({}); return; }
+    let cancelled = false;
+    Promise.all(
+      bidRouteIds.map(async (id) => {
+        try {
+          const res = await fetch(`/api/routes/${id}/bids/count`, { credentials: "include" });
+          if (!res.ok) return { id, count: 0 };
+          const data = await res.json();
+          return { id, count: data.count || 0 };
+        } catch { return { id, count: 0 }; }
+      })
+    ).then(results => {
+      if (cancelled) return;
+      const counts: Record<string, number> = {};
+      results.forEach(r => { counts[r.id] = r.count; });
+      setBidCounts(counts);
+    });
+    return () => { cancelled = true; };
+  }, [bidRouteIds.join(",")]);
+
   // Step 2: Determine which routes to display based on active tab
   const activeTabRoutes = useMemo(() => {
     if (mainTab === "my-routes") return myRoutes;
@@ -772,6 +801,7 @@ export default function Home() {
                 setAssignedRouteSheetOpen(true);
               }}
               showAssignmentStatus={true}
+              bidCount={bidCounts[route.id]}
             />
           ))}
         </div>
@@ -960,6 +990,7 @@ export default function Home() {
         } : handleOpenActions}
         getRouteColors={getRouteColors}
         getDisplayLabel={getRouteDisplayLabel}
+        bidCounts={isAssignedTab ? bidCounts : undefined}
       />
       <section>
         <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
@@ -996,6 +1027,7 @@ export default function Home() {
                   } : handleOpenActions}
                   getRouteColors={getRouteColors}
                   getDisplayLabel={getRouteDisplayLabel}
+                  bidCounts={isAssignedTab ? bidCounts : undefined}
                 />
               </div>
             );
@@ -1095,6 +1127,7 @@ export default function Home() {
                 clientColors={getRouteColors(route)}
                 displayLabel={getRouteDisplayLabel(route)}
                 showCompletedStatus={true}
+                bidCount={isAssignedTab ? bidCounts[route.id] : undefined}
               />
             ))
           )}

@@ -7,11 +7,15 @@ import {
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Route } from "@shared/schema";
+import { Route, RouteBid } from "@shared/schema";
 import { ActionButton } from "@/components/action-button";
-import { Check, X, Clock, Repeat, RotateCcw, StickyNote } from "lucide-react";
+import { Check, X, Clock, Repeat, RotateCcw, StickyNote, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { cn, formatTime } from "@/lib/utils";
 import { AddressCard } from "@/components/address-card";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Slider } from "@/components/ui/slider";
 
 interface IncomingRouteSheetProps {
   route: Route | null;
@@ -35,10 +39,51 @@ export function IncomingRouteSheet({
   onSnapChange,
 }: IncomingRouteSheetProps) {
   const [snap, setSnapState] = useState<number | string | null>(0.55);
+  const [adjustmentPercent, setAdjustmentPercent] = useState(0);
+  const { toast } = useToast();
+
   const setSnap = useCallback((val: number | string | null) => {
     setSnapState(val);
     onSnapChange?.(val);
   }, [onSnapChange]);
+
+  const isBidRoute = route?.assignmentType === "bid";
+
+  const { data: bidPricing } = useQuery<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
+    queryKey: ["/api/bid-pricing"],
+    enabled: open && isBidRoute,
+  });
+
+  const { data: platformSettings } = useQuery<{ bidMinPercent: number; bidMaxPercent: number }>({
+    queryKey: ["/api/admin/platform-settings/bid-range"],
+    enabled: open && isBidRoute,
+  });
+
+  const { data: existingBid } = useQuery<RouteBid | null>({
+    queryKey: ["/api/routes", route?.id, "my-bid"],
+    queryFn: async () => {
+      const res = await fetch(`/api/routes/${route!.id}/my-bid`, { credentials: "include" });
+      if (!res.ok) return null;
+      return res.json();
+    },
+    enabled: open && isBidRoute && !!route?.id,
+  });
+
+  const submitBidMutation = useMutation({
+    mutationFn: async (data: { routeId: string; bid: any }) => {
+      const res = await apiRequest("POST", `/api/routes/${data.routeId}/bids`, data.bid);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Bid submitted", description: "Your bid has been sent to the route owner." });
+      queryClient.invalidateQueries({ queryKey: ["/api/routes", route?.id, "my-bid"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      onOpenChange(false);
+    },
+    onError: (error: any) => {
+      toast({ title: "Failed to submit bid", description: error.message || "Please try again.", variant: "destructive" });
+    },
+  });
 
   if (!route) return null;
 
@@ -55,9 +100,44 @@ export function IncomingRouteSheet({
   };
 
   const handleOpenChange = (isOpen: boolean) => {
-    if (isOpen) setSnap(0.55);
+    if (isOpen) {
+      setSnap(0.55);
+      setAdjustmentPercent(0);
+    }
     onOpenChange(isOpen);
   };
+
+  const minPercent = platformSettings?.bidMinPercent ?? -30;
+  const maxPercent = platformSettings?.bidMaxPercent ?? 20;
+
+  const baseRates = bidPricing || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 };
+  const multiplier = 1 + adjustmentPercent / 100;
+  const adjustedRates = {
+    hourlyDrivingRate: +(baseRates.hourlyDrivingRate * multiplier).toFixed(2),
+    hourlyWaitingRate: +(baseRates.hourlyWaitingRate * multiplier).toFixed(2),
+    pricePerStop: +(baseRates.pricePerStop * multiplier).toFixed(2),
+    roundTripPercent: baseRates.roundTripPercent,
+  };
+
+  const stopsCount = route.stops?.filter(Boolean).length || 0;
+  const estimatedAmount = adjustedRates.hourlyDrivingRate + (stopsCount * adjustedRates.pricePerStop) + (route.isRoundTrip ? adjustedRates.hourlyDrivingRate * (adjustedRates.roundTripPercent / 100) : 0);
+
+  const handleSubmitBid = () => {
+    if (!route) return;
+    submitBidMutation.mutate({
+      routeId: route.id,
+      bid: {
+        adjustmentPercent,
+        adjustedDrivingRate: adjustedRates.hourlyDrivingRate,
+        adjustedWaitingRate: adjustedRates.hourlyWaitingRate,
+        adjustedPricePerStop: adjustedRates.pricePerStop,
+        adjustedRoundTripPercent: adjustedRates.roundTripPercent,
+        bidAmount: +estimatedAmount.toFixed(2),
+      },
+    });
+  };
+
+  const alreadyBid = !!existingBid;
 
   return (
     <Drawer open={open} onOpenChange={handleOpenChange} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
@@ -87,7 +167,12 @@ export function IncomingRouteSheet({
                   Round-trip
                 </Badge>
               )}
-              {route.assignmentStatus === "pending" && (
+              {isBidRoute && (
+                <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 font-semibold px-3 py-1">
+                  Accept Bids
+                </Badge>
+              )}
+              {route.assignmentStatus === "pending" && !isBidRoute && (
                 <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 font-semibold px-3 py-1">
                   Pending
                 </Badge>
@@ -174,27 +259,146 @@ export function IncomingRouteSheet({
 
           <Separator />
 
-          <section className="space-y-3">
-            <ActionButton
-              variant="dark"
-              onClick={handleAccept}
-              loading={isPending}
-              data-testid="button-accept-incoming"
-            >
-              <Check className="h-5 w-5 mr-2" />
-              Accept Route
-            </ActionButton>
-            <ActionButton
-              variant="outline"
-              onClick={handleReject}
-              loading={isPending}
-              className="text-red-600 border-red-200 dark:border-red-800"
-              data-testid="button-reject-incoming"
-            >
-              <X className="h-5 w-5 mr-2" />
-              Decline Route
-            </ActionButton>
-          </section>
+          {isBidRoute ? (
+            <section className="space-y-4">
+              {alreadyBid ? (
+                <div className="space-y-3">
+                  <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-[16px] text-center">
+                    <Check className="h-6 w-6 text-green-600 dark:text-green-400 mx-auto mb-2" />
+                    <p className="text-sm font-semibold text-green-700 dark:text-green-300">
+                      Bid Submitted
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {existingBid.adjustmentPercent > 0 ? "+" : ""}{existingBid.adjustmentPercent}% adjustment — ${existingBid.bidAmount.toFixed(2)} estimate
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Status: <span className="font-medium capitalize">{existingBid.status}</span>
+                    </p>
+                  </div>
+                  <ActionButton
+                    variant="outline"
+                    onClick={handleReject}
+                    loading={isPending}
+                    className="text-red-600 border-red-200 dark:border-red-800"
+                    data-testid="button-reject-incoming"
+                  >
+                    <X className="h-5 w-5 mr-2" />
+                    Decline Route
+                  </ActionButton>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Your Bid</h3>
+
+                  <div className="p-4 bg-muted/50 rounded-[16px] space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Rate Adjustment</span>
+                      <span className={cn(
+                        "text-lg font-bold tabular-nums",
+                        adjustmentPercent > 0 && "text-green-600 dark:text-green-400",
+                        adjustmentPercent < 0 && "text-red-600 dark:text-red-400",
+                        adjustmentPercent === 0 && "text-foreground"
+                      )}>
+                        {adjustmentPercent > 0 ? "+" : ""}{adjustmentPercent}%
+                      </span>
+                    </div>
+
+                    <Slider
+                      value={[adjustmentPercent]}
+                      onValueChange={(val) => setAdjustmentPercent(val[0])}
+                      min={minPercent}
+                      max={maxPercent}
+                      step={1}
+                      className="w-full"
+                      data-testid="slider-adjustment"
+                    />
+
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>{minPercent}%</span>
+                      <span>Base</span>
+                      <span>+{maxPercent}%</span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-muted/50 rounded-[16px] space-y-2">
+                    <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Adjusted Rates</h4>
+                    <div className="grid grid-cols-2 gap-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Driving/hr</span>
+                        <span className="font-medium">${adjustedRates.hourlyDrivingRate.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Waiting/hr</span>
+                        <span className="font-medium">${adjustedRates.hourlyWaitingRate.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Per stop</span>
+                        <span className="font-medium">${adjustedRates.pricePerStop.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Round-trip</span>
+                        <span className="font-medium">{adjustedRates.roundTripPercent}%</span>
+                      </div>
+                    </div>
+                    <Separator className="my-2" />
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm font-medium">Estimated Total</span>
+                      <span className="text-lg font-bold">${estimatedAmount.toFixed(2)}</span>
+                    </div>
+                  </div>
+
+                  <ActionButton
+                    variant="dark"
+                    onClick={handleSubmitBid}
+                    loading={submitBidMutation.isPending}
+                    data-testid="button-submit-bid"
+                  >
+                    {adjustmentPercent === 0 ? (
+                      <Minus className="h-5 w-5 mr-2" />
+                    ) : adjustmentPercent > 0 ? (
+                      <TrendingUp className="h-5 w-5 mr-2" />
+                    ) : (
+                      <TrendingDown className="h-5 w-5 mr-2" />
+                    )}
+                    Submit Bid — ${estimatedAmount.toFixed(2)}
+                  </ActionButton>
+
+                  <ActionButton
+                    variant="outline"
+                    onClick={handleReject}
+                    loading={isPending}
+                    className="text-red-600 border-red-200 dark:border-red-800"
+                    data-testid="button-reject-incoming"
+                  >
+                    <X className="h-5 w-5 mr-2" />
+                    Decline Route
+                  </ActionButton>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="space-y-3">
+              <ActionButton
+                variant="dark"
+                onClick={handleAccept}
+                loading={isPending}
+                data-testid="button-accept-incoming"
+              >
+                <Check className="h-5 w-5 mr-2" />
+                Accept Route
+              </ActionButton>
+              <ActionButton
+                variant="outline"
+                onClick={handleReject}
+                loading={isPending}
+                className="text-red-600 border-red-200 dark:border-red-800"
+                data-testid="button-reject-incoming"
+              >
+                <X className="h-5 w-5 mr-2" />
+                Decline Route
+              </ActionButton>
+            </section>
+          )}
         </div>
       </DrawerContent>
     </Drawer>

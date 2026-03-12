@@ -5,9 +5,9 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Route, Driver } from "@shared/schema";
+import { Route, Driver, RouteBid } from "@shared/schema";
 import { cn, formatTime } from "@/lib/utils";
-import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote } from "lucide-react";
+import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote, Gavel, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
@@ -21,6 +21,10 @@ import {
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { ActionButton } from "@/components/action-button";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { ConfirmSheet } from "@/components/confirm-sheet";
 
 interface AssignedRouteSheetProps {
   route: Route | null;
@@ -48,10 +52,41 @@ export function AssignedRouteSheet({
   const [showReassign, setShowReassign] = useState(false);
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
   const [snap, setSnapState] = useState<number | string | null>(0.55);
+  const [confirmBidId, setConfirmBidId] = useState<string | null>(null);
+  const { toast } = useToast();
+
   const setSnap = useCallback((val: number | string | null) => {
     setSnapState(val);
     onSnapChange?.(val);
   }, [onSnapChange]);
+
+  const isBidRoute = route?.assignmentType === "bid" && (!route?.driverId || route?.driverId === "none");
+
+  const { data: bids = [] } = useQuery<RouteBid[]>({
+    queryKey: ["/api/routes", route?.id, "bids"],
+    queryFn: async () => {
+      const res = await fetch(`/api/routes/${route!.id}/bids`, { credentials: "include" });
+      if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: open && isBidRoute && !!route?.id,
+  });
+
+  const acceptBidMutation = useMutation({
+    mutationFn: async ({ routeId, bidId }: { routeId: string; bidId: string }) => {
+      const res = await apiRequest("PATCH", `/api/routes/${routeId}/bids/${bidId}/accept`);
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Bid accepted", description: "The driver has been assigned to this route." });
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/routes", route?.id, "bids"] });
+      onOpenChange(false);
+    },
+    onError: () => {
+      toast({ title: "Failed to accept bid", variant: "destructive" });
+    },
+  });
 
   const handleUnassign = () => {
     if (!route) return;
@@ -85,8 +120,11 @@ export function AssignedRouteSheet({
   const displayNames = route.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown";
   const isRecurring = !route.isOneTime;
   const sheetTitle = `${displayNames}'s Route`;
+  const pendingBids = bids.filter(b => b.status === "pending");
+  const confirmingBid = bids.find(b => b.id === confirmBidId);
 
   return (
+    <>
     <Drawer open={open} onOpenChange={handleClose} snapPoints={[0.4, 0.55, 1]} fadeFromIndex={2} activeSnapPoint={snap} setActiveSnapPoint={setSnap} shouldScaleBackground={false} dismissible={false} modal={false}>
       <DrawerContent overlayClassName="bg-transparent pointer-events-none" noCloseOnOverlayClick>
         <DrawerHeader className="text-left pb-2 shrink-0">
@@ -278,6 +316,72 @@ export function AssignedRouteSheet({
             </>
           )}
 
+          {isBidRoute && (
+            <>
+              <Separator />
+              <section className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                    Bids ({pendingBids.length})
+                  </h3>
+                  <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 text-xs">
+                    <Gavel className="h-3 w-3 mr-1" />
+                    Accept Bids
+                  </Badge>
+                </div>
+
+                {pendingBids.length === 0 ? (
+                  <div className="p-4 bg-muted/50 rounded-[16px] text-center">
+                    <p className="text-sm text-muted-foreground">No bids yet. Waiting for drivers to submit bids.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {pendingBids.map((bid) => (
+                      <div
+                        key={bid.id}
+                        className="p-3 bg-muted/50 rounded-[16px] border border-border/50"
+                        data-testid={`bid-card-${bid.id}`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded-full bg-foreground/10 flex items-center justify-center">
+                              <span className="text-xs font-bold">{bid.driverName.charAt(0).toUpperCase()}</span>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold">{bid.driverName}</p>
+                              <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                {bid.adjustmentPercent === 0 ? (
+                                  <Minus className="h-3 w-3" />
+                                ) : bid.adjustmentPercent > 0 ? (
+                                  <TrendingUp className="h-3 w-3 text-green-500" />
+                                ) : (
+                                  <TrendingDown className="h-3 w-3 text-red-500" />
+                                )}
+                                {bid.adjustmentPercent > 0 ? "+" : ""}{bid.adjustmentPercent}% rate
+                              </p>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-base font-bold">${bid.bidAmount.toFixed(2)}</p>
+                          </div>
+                        </div>
+                        <ActionButton
+                          variant="dark"
+                          size="compact"
+                          onClick={() => setConfirmBidId(bid.id)}
+                          data-testid={`button-accept-bid-${bid.id}`}
+                        >
+                          <Check className="h-4 w-4 mr-1.5" />
+                          Accept Bid
+                        </ActionButton>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
           <Separator />
 
           <section className="space-y-3">
@@ -340,32 +444,54 @@ export function AssignedRouteSheet({
                 Edit Route
               </ActionButton>
               
-              <ActionButton
-                variant="outline"
-                size="compact"
-                className="justify-start gap-3"
-                onClick={() => setShowReassign(true)}
-                data-testid="button-reassign-route"
-              >
-                <Users className="h-5 w-5" />
-                Reassign to Different Driver
-              </ActionButton>
-              
-              <ActionButton
-                variant="outline"
-                size="compact"
-                className="justify-start gap-3 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
-                onClick={handleUnassign}
-                data-testid="button-unassign-route"
-              >
-                <UserMinus className="h-5 w-5" />
-                Unassign Driver
-              </ActionButton>
+              {!isBidRoute && (
+                <>
+                  <ActionButton
+                    variant="outline"
+                    size="compact"
+                    className="justify-start gap-3"
+                    onClick={() => setShowReassign(true)}
+                    data-testid="button-reassign-route"
+                  >
+                    <Users className="h-5 w-5" />
+                    Reassign to Different Driver
+                  </ActionButton>
+                  
+                  <ActionButton
+                    variant="outline"
+                    size="compact"
+                    className="justify-start gap-3 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                    onClick={handleUnassign}
+                    data-testid="button-unassign-route"
+                  >
+                    <UserMinus className="h-5 w-5" />
+                    Unassign Driver
+                  </ActionButton>
+                </>
+              )}
             </div>
           )}
           </section>
         </div>
       </DrawerContent>
     </Drawer>
+
+    <ConfirmSheet
+      open={!!confirmBidId}
+      onOpenChange={(open) => { if (!open) setConfirmBidId(null); }}
+      title="Accept this bid?"
+      description={confirmingBid ? `Accept ${confirmingBid.driverName}'s bid of $${confirmingBid.bidAmount.toFixed(2)} (${confirmingBid.adjustmentPercent > 0 ? "+" : ""}${confirmingBid.adjustmentPercent}% rate)? This will assign the driver and reject all other bids.` : ""}
+      confirmLabel="Accept Bid"
+      cancelLabel="Cancel"
+      onConfirm={() => {
+        if (confirmBidId && route) {
+          acceptBidMutation.mutate({ routeId: route.id, bidId: confirmBidId });
+          setConfirmBidId(null);
+        }
+      }}
+      onCancel={() => setConfirmBidId(null)}
+      loading={acceptBidMutation.isPending}
+    />
+    </>
   );
 }

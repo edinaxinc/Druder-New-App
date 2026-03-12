@@ -447,3 +447,35 @@ export const insertPlatformSettingsSchema = z.object({
   bidMinPercent: z.number().min(-100).max(0),
   bidMaxPercent: z.number().min(0).max(200),
 });
+
+export type InsertPlatformSettings = z.infer<typeof insertPlatformSettingsSchema>;
+
+export const routeBids = pgTable("route_bids", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  routeId: varchar("route_id", { length: 36 }).notNull(),
+  driverId: varchar("driver_id", { length: 36 }).notNull(),
+  driverName: text("driver_name").notNull(),
+  driverUserId: varchar("driver_user_id", { length: 36 }),
+  adjustmentPercent: real("adjustment_percent").notNull().default(0),
+  adjustedDrivingRate: real("adjusted_driving_rate").notNull().default(0),
+  adjustedWaitingRate: real("adjusted_waiting_rate").notNull().default(0),
+  adjustedPricePerStop: real("adjusted_price_per_stop").notNull().default(0),
+  adjustedRoundTripPercent: real("adjusted_round_trip_percent").notNull().default(50),
+  bidAmount: real("bid_amount").notNull().default(0),
+  status: text("status").$type<"pending" | "accepted" | "rejected">().notNull().default("pending"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  ownerId: varchar("owner_id", { length: 36 }),
+});
+
+export type RouteBid = typeof routeBids.$inferSelect;
+
+export const insertRouteBidSchema = z.object({
+  adjustmentPercent: z.number(),
+  adjustedDrivingRate: z.number().min(0),
+  adjustedWaitingRate: z.number().min(0),
+  adjustedPricePerStop: z.number().min(0),
+  adjustedRoundTripPercent: z.number().min(0).max(100),
+  bidAmount: z.number().min(0),
+});
+
+export type InsertRouteBid = z.infer<typeof insertRouteBidSchema>;
