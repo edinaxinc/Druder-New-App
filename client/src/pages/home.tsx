@@ -362,9 +362,36 @@ export default function Home() {
     },
   });
 
+  const claimOpenRouteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await apiRequest("PATCH", `/api/routes/${id}/claim-open`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      toast({ title: "Route claimed!", variant: "success" });
+    },
+    onError: (error: any) => {
+      const isConflict = error?.message?.includes("409") || error?.status === 409;
+      toast({
+        title: isConflict ? "Route already claimed by another driver" : "Failed to claim route",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAcceptRoute = useCallback(async (routeId: string) => {
     const route = routes.find(r => r.id === routeId);
     if (!route) return;
+
+    // For open routes, use the claim-open endpoint (first-come-first-served)
+    if (route.assignmentType === "open" && (!route.driverId || route.driverId === "none")) {
+      setIncomingSheetOpen(false);
+      setSelectedIncomingRoute(null);
+      claimOpenRouteMutation.mutate(routeId);
+      return;
+    }
 
     const senderName = route.assignerName || "";
     const senderPhone = route.assignerPhone || "";
@@ -406,7 +433,7 @@ export default function Home() {
       }
       updateAssignmentStatusMutation.mutate({ id: routeId, status: "accepted" });
     }
-  }, [routes, clients, updateAssignmentStatusMutation]);
+  }, [routes, clients, updateAssignmentStatusMutation, claimOpenRouteMutation]);
 
   const handleSaveAndAccept = useCallback(async () => {
     if (pendingAcceptRouteId) {
@@ -565,8 +592,10 @@ export default function Home() {
 
   // Group assigned routes by driver
   const routesByDriver = useMemo(() => assignedRoutes.reduce((acc, route) => {
-    const driverId = route.driverId || "unknown";
-    const driverName = route.driverName || "Unknown Driver";
+    const isWaitingBroadcast = (!route.driverId || route.driverId === "none") &&
+      (route.assignmentType === "open" || route.assignmentType === "bid");
+    const driverId = isWaitingBroadcast ? "__broadcast__" : (route.driverId || "unknown");
+    const driverName = isWaitingBroadcast ? "Broadcast — Waiting" : (route.driverName || "Unknown Driver");
     if (!acc[driverId]) {
       acc[driverId] = { name: driverName, routes: [] };
     }
