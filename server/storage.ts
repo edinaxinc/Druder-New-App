@@ -14,7 +14,7 @@ import {
   invoices, invoiceItems, bidPricingSettings, platformSettings
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, asc, desc, and, or, inArray } from "drizzle-orm";
+import { eq, asc, desc, and, or, inArray, isNull } from "drizzle-orm";
 import { randomUUID } from "crypto";
 
 function normalizePhone(phone: string): string {
@@ -97,6 +97,7 @@ export interface IStorage {
   startRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
   stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
   updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected", ownerId?: string): Promise<Route | undefined>;
+  claimOpenRoute(routeId: string, driverId: string, driverName: string): Promise<Route | null>;
   
   // Multi-state timer methods
   startDriving(id: string, ownerId?: string): Promise<Route | undefined>;
@@ -685,6 +686,25 @@ export class DatabaseStorage implements IStorage {
       .where(eq(routes.id, id))
       .returning();
     return updatedRoute;
+  }
+
+  async claimOpenRoute(routeId: string, driverId: string, driverName: string): Promise<Route | null> {
+    const result = await db
+      .update(routes)
+      .set({
+        driverId,
+        driverName,
+        assignmentStatus: "accepted",
+      })
+      .where(
+        and(
+          eq(routes.id, routeId),
+          eq(routes.assignmentType, "open"),
+          isNull(routes.driverId)
+        )
+      )
+      .returning();
+    return result.length > 0 ? result[0] : null;
   }
 
   async toggleRouteComplete(id: string, durationMinutes?: number, ownerId?: string): Promise<Route | undefined> {

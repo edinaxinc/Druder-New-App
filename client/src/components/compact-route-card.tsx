@@ -108,7 +108,7 @@ export function CompactRouteCard({
             </Badge>
           )}
           
-          {showAssignmentStatus && (route.assignmentType === "open" || route.assignmentType === "bid") && (!route.driverId || route.driverId === "none") && (
+          {(route.assignmentType === "open" || route.assignmentType === "bid") && (!route.driverId || route.driverId === "none") && (
             <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs shrink-0" data-testid="badge-waiting">
               {route.assignmentType === "open" ? "Open" : "Bids"} — Waiting
             </Badge>

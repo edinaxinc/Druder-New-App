@@ -512,9 +512,6 @@ export default function Home() {
   // ===== CORE DATA FLOW =====
   // Step 1: Split all routes into three non-overlapping buckets
   const myRoutes = useMemo(() => routes.filter(r => {
-    // Open/bid routes the sender created with no driver yet → Assigned tab
-    if (r.isMyRoute && (!r.driverId || r.driverId === "none") &&
-      (r.assignmentType === "open" || r.assignmentType === "bid")) return false;
     if (r.isMyRoute && (!r.driverId || r.driverId === "none")) return true;
     if (r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
     if (!r.isMyRoute && r.isAssignedToMe && r.assignmentStatus === "accepted") return true;
