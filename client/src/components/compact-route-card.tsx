@@ -113,6 +113,11 @@ export function CompactRouteCard({
               {route.assignmentType === "open" ? "Open" : "Bids"} — Waiting
             </Badge>
           )}
+          {(route.assignmentType === "open" || route.assignmentType === "bid") && route.driverId && route.driverId !== "none" && route.driverName && (
+            <Badge variant="outline" className="bg-green-500/10 text-green-600 dark:text-green-400 border-green-500/30 text-xs shrink-0" data-testid="badge-driver-claimed">
+              {route.driverName}
+            </Badge>
+          )}
           {showAssignmentStatus && route.assignmentStatus === "pending" && route.driverId && route.driverId !== "none" && (
             <Badge variant="outline" className="bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 text-xs shrink-0">
               Pending
