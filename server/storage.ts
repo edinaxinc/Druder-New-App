@@ -1109,13 +1109,15 @@ export class DatabaseStorage implements IStorage {
     
     let price: number;
     
-    if (route.isRoundTrip) {
-      // Round-trip: driving × (1 + bonus%) + waiting × rate + stops × price
+    if (route.assignmentType === "bid") {
+      price = (drivingHours * hourlyDrivingRate) +
+              (waitingHours * hourlyWaitingRate) +
+              (stopCount * pricePerStop);
+    } else if (route.isRoundTrip) {
       price = (drivingHours * hourlyDrivingRate * (1 + roundTripPercent / 100)) +
               (waitingHours * hourlyWaitingRate) +
               (stopCount * pricePerStop);
     } else {
-      // One-way: driving × 2 × rate + stops × price (driver needs to return)
       price = (drivingHours * 2 * hourlyDrivingRate) +
               (stopCount * pricePerStop);
     }

@@ -403,13 +403,15 @@ export async function registerRoutes(
     stopsCount: number,
     isRoundTrip: boolean
   ) {
-    const drivingHours = drivingSeconds / 3600;
+    const outboundHours = drivingSeconds / 3600;
     let price: number;
     if (isRoundTrip) {
-      price = (drivingHours * rates.hourlyDrivingRate * (1 + rates.roundTripPercent / 100)) +
+      const returnHours = outboundHours;
+      price = (outboundHours * rates.hourlyDrivingRate) +
+              (returnHours * rates.hourlyDrivingRate * (rates.roundTripPercent / 100)) +
               (stopsCount * rates.pricePerStop);
     } else {
-      price = (drivingHours * 2 * rates.hourlyDrivingRate) +
+      price = (outboundHours * rates.hourlyDrivingRate) +
               (stopsCount * rates.pricePerStop);
     }
     return Math.round(price * 100) / 100;
