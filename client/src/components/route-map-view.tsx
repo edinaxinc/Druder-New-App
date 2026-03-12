@@ -461,7 +461,7 @@ export function RouteMapView({ route, visible, onClose, drawerSnap }: RouteMapVi
       <button
         onClick={onClose}
         className={cn(
-          "absolute top-4 right-4 z-40 w-10 h-10 rounded-full flex items-center justify-center",
+          "absolute top-4 right-4 z-[60] w-10 h-10 rounded-full flex items-center justify-center",
           "bg-white dark:bg-neutral-800 shadow-lg border border-border/50",
           "active:scale-95 transition-transform"
         )}
