@@ -14,6 +14,12 @@ declare module "http" {
   }
 }
 
+app.use((_req, res, next) => {
+  res.removeHeader("X-Frame-Options");
+  res.setHeader("Content-Security-Policy", "frame-ancestors *");
+  next();
+});
+
 app.use(cookieParser());
 
 app.use(
