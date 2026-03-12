@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems, CLIENT_COLORS } from "@shared/schema";
+import { insertRouteSchema, insertClientSchema, insertDriverSchema, insertPricingSettingsSchema, insertAddressSchema, insertRideHistorySchema, insertInvoiceBrandingSchema, insertUserProfileSchema, insertAppUserSchema, insertInvoiceSchema, insertBidPricingSettingsSchema, insertPlatformSettingsSchema, routes, clients, drivers, appUsers, addresses, rideHistory, invoices, invoiceItems, CLIENT_COLORS } from "@shared/schema";
 import { desc, sql, eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import fs from "fs";
@@ -333,6 +333,48 @@ export async function registerRoutes(
       res.json(pricing);
     } catch (error) {
       res.status(500).json({ error: "Failed to update pricing settings" });
+    }
+  });
+
+  app.get("/api/bid-pricing", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const settings = await storage.getBidPricingSettings(userId);
+      res.json(settings || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch bid pricing settings" });
+    }
+  });
+
+  app.put("/api/bid-pricing", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      const parsed = insertBidPricingSettingsSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.errors });
+      const settings = await storage.updateBidPricingSettings(parsed.data, userId);
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update bid pricing settings" });
+    }
+  });
+
+  app.get("/api/admin/platform-settings/bid-range", async (req, res) => {
+    try {
+      const settings = await storage.getPlatformSettings();
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch platform settings" });
+    }
+  });
+
+  app.put("/api/admin/platform-settings/bid-range", async (req, res) => {
+    try {
+      const parsed = insertPlatformSettingsSchema.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ error: parsed.error.errors });
+      const settings = await storage.updatePlatformSettings(parsed.data);
+      res.json(settings);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update platform settings" });
     }
   });
 
@@ -743,6 +785,35 @@ export async function registerRoutes(
     } catch (error) {
       console.error("Failed to update assignment status:", error);
       res.status(500).json({ error: "Failed to update assignment status" });
+    }
+  });
+
+  // Claim an open route (first driver to call this gets it; 409 if already claimed)
+  app.patch("/api/routes/:id/claim-open", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const route = await storage.getRoute(req.params.id, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+      if (route.assignmentType !== "open") return res.status(400).json({ error: "Route is not open type" });
+      if (route.driverId) return res.status(409).json({ error: "Route already claimed" });
+
+      // Find the driver record that links this user to the route owner
+      const myDrivers = await storage.getAllDrivers();
+      const matchedDriver = myDrivers.find(d => d.userId === userId && d.ownerId === route.ownerId);
+      if (!matchedDriver) return res.status(403).json({ error: "Not authorized to claim this route" });
+
+      const updated = await storage.updateRoute(req.params.id, {
+        ...route,
+        driverId: matchedDriver.id,
+        driverName: matchedDriver.name,
+        assignmentStatus: "accepted",
+      }, route.ownerId || undefined);
+      if (!updated) return res.status(409).json({ error: "Route already claimed" });
+      res.json(updated);
+    } catch (error) {
+      console.error("Failed to claim open route:", error);
+      res.status(500).json({ error: "Failed to claim route" });
     }
   });
 

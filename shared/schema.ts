@@ -75,6 +75,7 @@ export const drivers = pgTable("drivers", {
   agreedHourlyWaitingRate: real("agreed_hourly_waiting_rate"),
   agreedPricePerStop: real("agreed_price_per_stop"),
   agreedRoundTripPercent: real("agreed_round_trip_percent"),
+  includeInBroadcast: boolean("include_in_broadcast").notNull().default(true),
 });
 
 export type Driver = typeof drivers.$inferSelect;
@@ -88,6 +89,7 @@ export const insertDriverSchema = z.object({
   hourlyWaitingRate: z.number().min(0).optional().nullable(),
   pricePerStop: z.number().min(0).optional().nullable(),
   roundTripPercent: z.number().min(0).max(100).optional().nullable(),
+  includeInBroadcast: z.boolean().optional().default(true),
 });
 
 export type InsertDriver = z.infer<typeof insertDriverSchema>;
@@ -410,3 +412,38 @@ export const invoiceItems = pgTable("invoice_items", {
 });
 
 export type InvoiceItem = typeof invoiceItems.$inferSelect;
+
+export const bidPricingSettings = pgTable("bid_pricing_settings", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  hourlyDrivingRate: real("hourly_driving_rate").notNull().default(0),
+  hourlyWaitingRate: real("hourly_waiting_rate").notNull().default(0),
+  pricePerStop: real("price_per_stop").notNull().default(0),
+  roundTripPercent: real("round_trip_percent").notNull().default(50),
+  ownerId: varchar("owner_id", { length: 36 }),
+  updatedAt: timestamp("updated_at"),
+});
+
+export type BidPricingSettings = typeof bidPricingSettings.$inferSelect;
+
+export const insertBidPricingSettingsSchema = z.object({
+  hourlyDrivingRate: z.number().min(0, "Hourly driving rate must be positive"),
+  hourlyWaitingRate: z.number().min(0, "Hourly waiting rate must be positive"),
+  pricePerStop: z.number().min(0, "Price per stop must be positive"),
+  roundTripPercent: z.number().min(0).max(100, "Round-trip percent must be 0-100"),
+});
+
+export type InsertBidPricingSettings = z.infer<typeof insertBidPricingSettingsSchema>;
+
+export const platformSettings = pgTable("platform_settings", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  bidMinPercent: real("bid_min_percent").notNull().default(-30),
+  bidMaxPercent: real("bid_max_percent").notNull().default(20),
+  updatedAt: timestamp("updated_at"),
+});
+
+export type PlatformSettings = typeof platformSettings.$inferSelect;
+
+export const insertPlatformSettingsSchema = z.object({
+  bidMinPercent: z.number().min(-100).max(0),
+  bidMaxPercent: z.number().min(0).max(200),
+});
