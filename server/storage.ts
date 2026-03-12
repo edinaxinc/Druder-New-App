@@ -6,10 +6,12 @@ import {
   type UserProfile, type InsertUserProfile,
   type AppUser, type InsertAppUser,
   type Invoice, type InsertInvoice, type InvoiceItem, type InvoiceStatus,
+  type BidPricingSettings, type InsertBidPricingSettings,
+  type PlatformSettings, type InsertPlatformSettings,
   type TimerState,
   CLIENT_COLORS,
   users, routes, clients, drivers, pricingSettings, rideHistory, addresses, invoiceBranding, userProfile, appUsers,
-  invoices, invoiceItems
+  invoices, invoiceItems, bidPricingSettings, platformSettings
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, asc, desc, and, or, inArray } from "drizzle-orm";
@@ -79,6 +81,10 @@ export interface IStorage {
   
   getPricingSettings(ownerId?: string): Promise<PricingSettings | undefined>;
   updatePricingSettings(settings: InsertPricingSettings, ownerId?: string): Promise<PricingSettings>;
+  getBidPricingSettings(ownerId?: string): Promise<BidPricingSettings | undefined>;
+  updateBidPricingSettings(settings: InsertBidPricingSettings, ownerId?: string): Promise<BidPricingSettings>;
+  getPlatformSettings(): Promise<PlatformSettings>;
+  updatePlatformSettings(settings: InsertPlatformSettings): Promise<PlatformSettings>;
   
   getAllRoutes(ownerId?: string): Promise<Route[]>;
   getRoutesForUser(userId: string): Promise<{ routes: Route[]; myDriverIds: string[] }>;
@@ -336,6 +342,55 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async getBidPricingSettings(ownerId?: string): Promise<BidPricingSettings | undefined> {
+    if (ownerId) {
+      const [settings] = await db.select().from(bidPricingSettings).where(eq(bidPricingSettings.ownerId, ownerId));
+      return settings || undefined;
+    }
+    const [settings] = await db.select().from(bidPricingSettings);
+    return settings || undefined;
+  }
+
+  async updateBidPricingSettings(settings: InsertBidPricingSettings, ownerId?: string): Promise<BidPricingSettings> {
+    const existing = await this.getBidPricingSettings(ownerId);
+    if (existing) {
+      const [updated] = await db
+        .update(bidPricingSettings)
+        .set({ ...settings, updatedAt: new Date() })
+        .where(eq(bidPricingSettings.id, existing.id))
+        .returning();
+      return updated;
+    } else {
+      const id = randomUUID();
+      const [created] = await db
+        .insert(bidPricingSettings)
+        .values({ ...settings, id, ownerId: ownerId || null, updatedAt: new Date() })
+        .returning();
+      return created;
+    }
+  }
+
+  async getPlatformSettings(): Promise<PlatformSettings> {
+    const [settings] = await db.select().from(platformSettings);
+    if (settings) return settings;
+    const id = randomUUID();
+    const [created] = await db
+      .insert(platformSettings)
+      .values({ id, bidMinPercent: -30, bidMaxPercent: 20, updatedAt: new Date() })
+      .returning();
+    return created;
+  }
+
+  async updatePlatformSettings(settings: InsertPlatformSettings): Promise<PlatformSettings> {
+    const existing = await this.getPlatformSettings();
+    const [updated] = await db
+      .update(platformSettings)
+      .set({ ...settings, updatedAt: new Date() })
+      .where(eq(platformSettings.id, existing.id))
+      .returning();
+    return updated;
+  }
+
   async getAllRoutes(ownerId?: string): Promise<Route[]> {
     await this.resetWeeklyCompletions();
     if (ownerId) {
@@ -350,11 +405,12 @@ export class DatabaseStorage implements IStorage {
     // Find all driver records linked to this user (by userId field OR by matching phone number)
     const myDriverIds = await findMyDriverIds(userId);
     
-    // Find the ownerIds of senders who have this user as a driver (for broadcast routes)
+    // Find the ownerIds of senders who have this user as a driver AND include them in broadcasts
     let broadcastOwnerIds: string[] = [];
     if (myDriverIds.length > 0) {
       const myDriverRecords = await db.select().from(drivers).where(inArray(drivers.id, myDriverIds));
       broadcastOwnerIds = myDriverRecords
+        .filter(d => d.includeInBroadcast)
         .map(d => d.ownerId)
         .filter((id): id is string => !!id && id !== userId);
     }

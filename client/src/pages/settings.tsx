@@ -30,6 +30,7 @@ export default function SettingsPage() {
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
+  const [bidPricingSheetOpen, setBidPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
   const [appearanceExpanded, setAppearanceExpanded] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
@@ -50,6 +51,11 @@ export default function SettingsPage() {
   const [hourlyWaitingRate, setHourlyWaitingRate] = useState("0");
   const [pricePerStop, setPricePerStop] = useState("0");
   const [roundTripPercent, setRoundTripPercent] = useState("50");
+
+  const [bidHourlyDrivingRate, setBidHourlyDrivingRate] = useState("0");
+  const [bidHourlyWaitingRate, setBidHourlyWaitingRate] = useState("0");
+  const [bidPricePerStop, setBidPricePerStop] = useState("0");
+  const [bidRoundTripPercent, setBidRoundTripPercent] = useState("50");
   const [addressName, setAddressName] = useState("");
   const [addressValue, setAddressValue] = useState("");
   const [addressIcon, setAddressIcon] = useState("other");
@@ -154,6 +160,10 @@ export default function SettingsPage() {
 
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
     queryKey: ["/api/pricing"],
+  });
+
+  const { data: bidPricing } = useQuery<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
+    queryKey: ["/api/bid-pricing"],
   });
 
   const { data: savedAddresses = [] } = useQuery<Address[]>({
@@ -261,6 +271,15 @@ export default function SettingsPage() {
   }, [pricing]);
 
   useEffect(() => {
+    if (bidPricing) {
+      setBidHourlyDrivingRate(bidPricing.hourlyDrivingRate.toString());
+      setBidHourlyWaitingRate(bidPricing.hourlyWaitingRate.toString());
+      setBidPricePerStop(bidPricing.pricePerStop.toString());
+      setBidRoundTripPercent(bidPricing.roundTripPercent.toString());
+    }
+  }, [bidPricing]);
+
+  useEffect(() => {
     if (branding) {
       setCompanyName(branding.companyName || "");
       setCompanyAddress(branding.companyAddress || "");
@@ -364,6 +383,18 @@ export default function SettingsPage() {
       queryClient.invalidateQueries({ queryKey: ["/api/pricing"] });
       setPricingSheetOpen(false);
       toast({ title: "Pricing updated successfully", variant: "success" });
+    },
+  });
+
+  const updateBidPricingMutation = useMutation({
+    mutationFn: async (data: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }) => {
+      const res = await apiRequest("PUT", "/api/bid-pricing", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/bid-pricing"] });
+      setBidPricingSheetOpen(false);
+      toast({ title: "Bid pricing updated successfully", variant: "success" });
     },
   });
 
@@ -490,6 +521,15 @@ export default function SettingsPage() {
       hourlyWaitingRate: parseFloat(hourlyWaitingRate) || 0,
       pricePerStop: parseFloat(pricePerStop) || 0,
       roundTripPercent: parseFloat(roundTripPercent) || 50,
+    });
+  };
+
+  const handleSaveBidPricing = () => {
+    updateBidPricingMutation.mutate({
+      hourlyDrivingRate: parseFloat(bidHourlyDrivingRate) || 0,
+      hourlyWaitingRate: parseFloat(bidHourlyWaitingRate) || 0,
+      pricePerStop: parseFloat(bidPricePerStop) || 0,
+      roundTripPercent: parseFloat(bidRoundTripPercent) || 50,
     });
   };
 
@@ -665,6 +705,16 @@ export default function SettingsPage() {
         >
           <FaDollarSign className="w-6 h-6 text-foreground shrink-0" />
           <span className="flex-1 text-left text-[15px] font-medium">Pricing</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <button
+          onClick={() => setBidPricingSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          data-testid="setting-bid-pricing"
+        >
+          <FaDollarSign className="w-6 h-6 text-foreground shrink-0" />
+          <span className="flex-1 text-left text-[15px] font-medium">Bid Pricing</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
 
@@ -1268,6 +1318,91 @@ export default function SettingsPage() {
                 data-testid="button-save-pricing"
               >
                 Save Pricing
+              </ActionButton>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={bidPricingSheetOpen} onOpenChange={setBidPricingSheetOpen}>
+        <SheetContent
+          side="bottom"
+          className="rounded-t-3xl flex flex-col max-h-[85vh]"
+          onOpenAutoFocus={(e) => e.preventDefault()}
+        >
+          <SheetHeader className="pb-4 shrink-0">
+            <SheetTitle className="pr-8 text-left">Bid Pricing</SheetTitle>
+            <SheetDescription className="text-left">Rates used to project bid prices shown to drivers</SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 overflow-y-auto scrollbar-hide pb-8 px-1 -mx-1">
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <Label htmlFor="bidHourlyDrivingRate">Hourly Driving Rate</Label>
+                <ActionInput
+                  id="bidHourlyDrivingRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<FaDollarSign className="h-4 w-4" />}
+                  value={bidHourlyDrivingRate}
+                  onChange={(e) => setBidHourlyDrivingRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-bid-hourly-driving-rate"
+                />
+                <p className="text-sm text-muted-foreground">Used to project the bid price based on drive time</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bidHourlyWaitingRate">Hourly Waiting Rate</Label>
+                <ActionInput
+                  id="bidHourlyWaitingRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<FaDollarSign className="h-4 w-4" />}
+                  value={bidHourlyWaitingRate}
+                  onChange={(e) => setBidHourlyWaitingRate(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-bid-hourly-waiting-rate"
+                />
+                <p className="text-sm text-muted-foreground">Rate used to estimate waiting costs in the projection</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bidPricePerStop">Price Per Stop</Label>
+                <ActionInput
+                  id="bidPricePerStop"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  icon={<FaDollarSign className="h-4 w-4" />}
+                  value={bidPricePerStop}
+                  onChange={(e) => setBidPricePerStop(e.target.value)}
+                  placeholder="0.00"
+                  data-testid="input-bid-price-per-stop"
+                />
+                <p className="text-sm text-muted-foreground">Fixed amount added per stop in the projection</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bidRoundTripPercent">Round-Trip Add-on (%)</Label>
+                <ActionInput
+                  id="bidRoundTripPercent"
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={bidRoundTripPercent}
+                  onChange={(e) => setBidRoundTripPercent(e.target.value)}
+                  placeholder="50"
+                  data-testid="input-bid-round-trip-percent"
+                />
+                <p className="text-sm text-muted-foreground">Percentage of driving cost added for round-trip return leg</p>
+              </div>
+              <ActionButton
+                variant="dark"
+                onClick={handleSaveBidPricing}
+                loading={updateBidPricingMutation.isPending}
+                data-testid="button-save-bid-pricing"
+              >
+                Save Bid Pricing
               </ActionButton>
             </div>
           </div>

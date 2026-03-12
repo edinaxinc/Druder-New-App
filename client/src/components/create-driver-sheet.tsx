@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { ConfirmSheet } from "@/components/confirm-sheet";
-import { DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { DollarSign, ChevronDown, ChevronUp, Radio } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 interface MatchedUser {
   id: string;
@@ -49,6 +50,7 @@ export function CreateDriverSheet({
   const [pricePerStop, setPricePerStop] = useState("");
   const [roundTripPercent, setRoundTripPercent] = useState("");
   const [showingDriverOwnPricing, setShowingDriverOwnPricing] = useState(false);
+  const [includeInBroadcast, setIncludeInBroadcast] = useState(true);
 
   const hasPerDriverPricing = editingDriver ? (editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null) : false;
 
@@ -95,6 +97,7 @@ export function CreateDriverSheet({
         const hasPricing = editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null;
         setPricingExpanded(hasPricing);
         setShowingDriverOwnPricing(false);
+        setIncludeInBroadcast(editingDriver.includeInBroadcast ?? true);
       } else if (prefillUser) {
         setDriverName(prefillUser.fullName);
         setDriverPhone(prefillUser.phone);
@@ -105,6 +108,7 @@ export function CreateDriverSheet({
         setRoundTripPercent("");
         setPricingExpanded(false);
         setShowingDriverOwnPricing(false);
+        setIncludeInBroadcast(true);
       } else {
         setDriverName("");
         setDriverPhone("");
@@ -114,6 +118,7 @@ export function CreateDriverSheet({
         setRoundTripPercent("");
         setPricingExpanded(false);
         setShowingDriverOwnPricing(false);
+        setIncludeInBroadcast(true);
       }
       setMatchedUser(editingDriver ? null : (prefillUser || null));
       setPendingMatch(null);
@@ -185,6 +190,7 @@ export function CreateDriverSheet({
       hourlyWaitingRate: hourlyWaitingRate ? parseFloat(hourlyWaitingRate) : null,
       pricePerStop: pricePerStop ? parseFloat(pricePerStop) : null,
       roundTripPercent: roundTripPercent ? parseFloat(roundTripPercent) : null,
+      includeInBroadcast,
     };
     if (editingDriver) {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
@@ -344,6 +350,23 @@ export function CreateDriverSheet({
                     </div>
                   </div>
                 )}
+              </div>
+
+              <div className="flex items-center justify-between p-4 border border-border rounded-[20px]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-blue-500/10 flex items-center justify-center">
+                    <Radio className="h-4 w-4 text-blue-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">Broadcast routes</p>
+                    <p className="text-xs text-muted-foreground">Receives "Open to All" routes</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={includeInBroadcast}
+                  onCheckedChange={setIncludeInBroadcast}
+                  data-testid="toggle-driver-broadcast"
+                />
               </div>
 
               <div className="flex gap-3 pt-4">
