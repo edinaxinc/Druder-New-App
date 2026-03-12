@@ -13,6 +13,7 @@ interface CompactRouteCardProps {
   displayLabel?: string;
   hasRateOverride?: boolean;
   bidCount?: number;
+  projectedPrice?: number;
 }
 
 function ColorStripe({ colors }: { colors: string[] }) {
@@ -37,6 +38,7 @@ export function CompactRouteCard({
   displayLabel,
   hasRateOverride = false,
   bidCount,
+  projectedPrice,
 }: CompactRouteCardProps) {
   const isCompleted = route.isCompleted;
   const isDisabled = route.isDisabled;
@@ -118,7 +120,13 @@ export function CompactRouteCard({
           {route.assignmentType === "bid" && (!route.driverId || route.driverId === "none") && bidCount !== undefined && bidCount > 0 && (
             <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 text-xs shrink-0" data-testid="badge-bid-count">
               <Gavel className="h-3 w-3 mr-1" />
-              {bidCount}
+              {bidCount} {bidCount === 1 ? "bid" : "bids"}
+            </Badge>
+          )}
+          {route.assignmentType === "bid" && projectedPrice !== undefined && projectedPrice > 0 && (
+            <Badge variant="outline" className="bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/30 text-xs shrink-0" data-testid="badge-projected-price">
+              <Gavel className="h-3 w-3 mr-1" />
+              ${projectedPrice.toFixed(2)}
             </Badge>
           )}
           {(route.assignmentType === "open" || route.assignmentType === "bid") && route.driverId && route.driverId !== "none" && route.driverName && (

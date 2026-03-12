@@ -455,6 +455,13 @@ export async function registerRoutes(
   // Route Bids endpoints
   app.get("/api/routes/:routeId/bids", async (req, res) => {
     try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const route = await storage.getRoute(req.params.routeId, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+      if (route.ownerId !== userId) return res.status(403).json({ error: "Not authorized" });
+
       const bids = await storage.getRouteBids(req.params.routeId);
       res.json(bids);
     } catch (error) {
@@ -515,6 +522,12 @@ export async function registerRoutes(
 
   app.get("/api/routes/:routeId/bids/count", async (req, res) => {
     try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const route = await storage.getRoute(req.params.routeId, userId);
+      if (!route) return res.status(404).json({ error: "Route not found" });
+
       const count = await storage.getRouteBidCount(req.params.routeId);
       res.json({ count });
     } catch (error) {

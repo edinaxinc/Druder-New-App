@@ -560,6 +560,35 @@ export default function Home() {
     return () => { cancelled = true; };
   }, [bidRouteIds.join(",")]);
 
+  const incomingBidRouteIds = useMemo(() =>
+    incomingRoutes
+      .filter(r => r.assignmentType === "bid" && (!r.driverId || r.driverId === "none"))
+      .map(r => r.id),
+    [incomingRoutes]
+  );
+
+  const [projectedPrices, setProjectedPrices] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (incomingBidRouteIds.length === 0) { setProjectedPrices({}); return; }
+    let cancelled = false;
+    Promise.all(
+      incomingBidRouteIds.map(async (id) => {
+        try {
+          const res = await fetch(`/api/routes/${id}/projection`, { credentials: "include" });
+          if (!res.ok) return { id, price: 0 };
+          const data = await res.json();
+          return { id, price: data.basePrice || 0 };
+        } catch { return { id, price: 0 }; }
+      })
+    ).then(results => {
+      if (cancelled) return;
+      const prices: Record<string, number> = {};
+      results.forEach(r => { prices[r.id] = r.price; });
+      setProjectedPrices(prices);
+    });
+    return () => { cancelled = true; };
+  }, [incomingBidRouteIds.join(",")]);
+
   // Step 2: Determine which routes to display based on active tab
   const activeTabRoutes = useMemo(() => {
     if (mainTab === "my-routes") return myRoutes;
@@ -920,6 +949,7 @@ export default function Home() {
                 disabled={updateAssignmentStatusMutation.isPending}
                 displayLabel={route.assignerName || undefined}
                 hasRateOverride={route.hasRateOverride}
+                projectedPrice={projectedPrices[route.id]}
               />
             ))}
           </div>
