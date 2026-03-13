@@ -2,6 +2,7 @@
 type ModuleMap = Record<string, () => Promise<Record<string, unknown>>>;
 export const modules: ModuleMap = {
   "./components/mockups/assign-to/AssignToSelector.tsx": () => import("../components/mockups/assign-to/AssignToSelector.tsx"),
+  "./components/mockups/bid-sheet/BidManagement.tsx": () => import("../components/mockups/bid-sheet/BidManagement.tsx"),
   "./components/mockups/bid-sheet/BidsReceived.tsx": () => import("../components/mockups/bid-sheet/BidsReceived.tsx"),
   "./components/mockups/bid-sheet/WaitingForBids.tsx": () => import("../components/mockups/bid-sheet/WaitingForBids.tsx")
 };
