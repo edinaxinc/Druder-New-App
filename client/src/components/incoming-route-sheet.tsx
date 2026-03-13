@@ -29,6 +29,8 @@ interface RouteProjection {
   basePrice: number;
   stopsCount: number;
   isRoundTrip: boolean;
+  tollCostUsd: number | null;
+  tollHandling: "include" | "driver_absorbs" | "passthrough";
 }
 
 interface IncomingRouteSheetProps {
@@ -293,12 +295,27 @@ export function IncomingRouteSheet({
                     <p>Your rate: ${baseRates.hourlyDrivingRate.toFixed(2)}/hr driving, ${baseRates.hourlyWaitingRate.toFixed(2)}/hr waiting</p>
                     {projection.stopsCount > 0 && <p>{projection.stopsCount} stop{projection.stopsCount > 1 ? "s" : ""} x ${baseRates.pricePerStop.toFixed(2)}</p>}
                     {projection.isRoundTrip && <p>Round-trip: +{baseRates.roundTripPercent}% driving</p>}
+                    {projection.tollCostUsd !== null && (
+                      <p className="flex items-center justify-between pt-1 border-t border-violet-500/10 mt-1">
+                        <span>Estimated tolls</span>
+                        <span className="font-semibold text-foreground">
+                          ${projection.tollCostUsd.toFixed(2)}
+                          <span className="ml-1 font-normal text-muted-foreground">
+                            ({projection.tollHandling === "include"
+                              ? "in price"
+                              : projection.tollHandling === "passthrough"
+                              ? "invoiced separately"
+                              : "driver pays"})
+                          </span>
+                        </span>
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex items-start gap-1.5 px-1">
                   <Info className="h-3 w-3 text-muted-foreground/60 shrink-0 mt-0.5" />
                   <p className="text-[11px] text-muted-foreground/60 leading-tight">
-                    Projected price is based on estimated driving time from Google Maps and your bid pricing rates. Excludes waiting & traffic.
+                    Projected price is based on estimated driving time and toll data from Google Maps and your bid pricing rates. Excludes waiting & traffic.
                   </p>
                 </div>
               </section>

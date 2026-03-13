@@ -51,6 +51,7 @@ export default function SettingsPage() {
   const [hourlyWaitingRate, setHourlyWaitingRate] = useState("0");
   const [pricePerStop, setPricePerStop] = useState("0");
   const [roundTripPercent, setRoundTripPercent] = useState("50");
+  const [tollHandling, setTollHandling] = useState<"include" | "driver_absorbs" | "passthrough">("driver_absorbs");
 
   const [bidHourlyDrivingRate, setBidHourlyDrivingRate] = useState("0");
   const [bidHourlyWaitingRate, setBidHourlyWaitingRate] = useState("0");
@@ -158,7 +159,7 @@ export default function SettingsPage() {
     queryKey: ["/api/drivers"],
   });
 
-  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number; tollHandling: "include" | "driver_absorbs" | "passthrough" }>({
     queryKey: ["/api/pricing"],
   });
 
@@ -267,6 +268,7 @@ export default function SettingsPage() {
       setHourlyWaitingRate(pricing.hourlyWaitingRate.toString());
       setPricePerStop(pricing.pricePerStop.toString());
       setRoundTripPercent(pricing.roundTripPercent.toString());
+      setTollHandling(pricing.tollHandling || "driver_absorbs");
     }
   }, [pricing]);
 
@@ -375,7 +377,7 @@ export default function SettingsPage() {
   });
 
   const updatePricingMutation = useMutation({
-    mutationFn: async (data: { weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }) => {
+    mutationFn: async (data: { weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number; tollHandling: string }) => {
       const res = await apiRequest("PUT", "/api/pricing", data);
       return res.json();
     },
@@ -521,6 +523,7 @@ export default function SettingsPage() {
       hourlyWaitingRate: parseFloat(hourlyWaitingRate) || 0,
       pricePerStop: parseFloat(pricePerStop) || 0,
       roundTripPercent: parseFloat(roundTripPercent) || 50,
+      tollHandling,
     });
   };
 
@@ -1309,6 +1312,39 @@ export default function SettingsPage() {
                   data-testid="input-round-trip-percent"
                 />
                 <p className="text-sm text-muted-foreground">Percentage of driving cost added for round-trip return</p>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Toll Handling</Label>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-muted rounded-xl">
+                  {([
+                    { value: "driver_absorbs", label: "Driver Pays" },
+                    { value: "include", label: "Add to Price" },
+                    { value: "passthrough", label: "Separate Line" },
+                  ] as const).map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setTollHandling(value)}
+                      data-testid={`button-toll-${value}`}
+                      className={cn(
+                        "rounded-lg py-2 px-1 text-xs font-medium transition-all",
+                        tollHandling === value
+                          ? "bg-background shadow-sm text-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {tollHandling === "include"
+                    ? "Estimated toll cost is added to the route price automatically"
+                    : tollHandling === "driver_absorbs"
+                    ? "Driver covers tolls from their own earnings (not charged to client)"
+                    : "Tolls shown as a separate line item on the invoice"}
+                </p>
               </div>
 
               <ActionButton 

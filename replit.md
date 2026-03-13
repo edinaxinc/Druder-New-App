@@ -64,6 +64,13 @@ Preferred communication style: Simple, everyday language.
 - **Bid Management**: Drivers can adjust and submit bids via a slider. Senders can view and accept bids, which assigns the driver and rejects others.
 - **Rate-based Billing**: Accepted bid rates are used for final price calculation on route completion for bid-type routes.
 
+### Toll Calculation
+- **API**: Switched from deprecated Directions API to **Google Routes API v2** (`computeRoutes`). Returns both `durationSeconds` and `tollCostUsd` in a single call.
+- **Toll Handling Setting**: Stored as `tollHandling` on `pricingSettings` table. Options: `"include"` (added to route price), `"driver_absorbs"` (not charged to client), `"passthrough"` (separate invoice line).
+- **Projection endpoint**: Returns `tollCostUsd` (null if no tolls on route) and `tollHandling`. When `"include"`, toll is added to `regularPrice` (client billing). `basePrice` (bid baseline) is always toll-free.
+- **UI**: Toll row shown in Pricing Snapshot card (AssignedRouteSheet, AllBidsSheet) and Projected Price card (IncomingRouteSheet) whenever toll data is available, with color-coded pill labels per handling mode.
+- **Settings**: Segmented control in Pricing Settings sheet to choose toll handling mode.
+
 ### Application Logic
 - Routes organized by day (Sunday-Friday).
 - Weekly reset of completion status.

@@ -17,6 +17,8 @@ interface ProjectionData {
   basePrice: number;
   regularRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number };
   regularPrice: number;
+  tollCostUsd: number | null;
+  tollHandling: "include" | "driver_absorbs" | "passthrough";
 }
 
 interface AllBidsSheetProps {
@@ -109,6 +111,32 @@ export function AllBidsSheet({
                         {marginPct}% margin
                       </span>
                     </div>
+
+                    {projection.tollCostUsd !== null && (
+                      <div className="border-t border-border px-4 py-2 flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                          <DollarSign className="h-3.5 w-3.5" />
+                          Estimated tolls
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-xs font-semibold text-foreground">${projection.tollCostUsd.toFixed(2)}</span>
+                          <span className={cn(
+                            "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                            projection.tollHandling === "include"
+                              ? "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300"
+                              : projection.tollHandling === "passthrough"
+                              ? "bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300"
+                              : "bg-muted text-muted-foreground"
+                          )}>
+                            {projection.tollHandling === "include"
+                              ? "in price"
+                              : projection.tollHandling === "passthrough"
+                              ? "invoiced"
+                              : "driver pays"}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                     <button
                       onClick={() => setRatesOpen(o => !o)}
