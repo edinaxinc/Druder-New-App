@@ -28,7 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
-import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Users, Gavel } from "lucide-react";
+import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Users, Gavel, AlertTriangle, TrendingUp, TrendingDown, Loader2 } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { CreateClientSheet } from "@/components/create-client-sheet";
@@ -151,6 +151,40 @@ export function CreateRouteSheet({
 
   const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
     queryKey: ["/api/pricing"],
+  });
+
+  interface PreviewProjection {
+    drivingMinutes: number;
+    regularPrice: number;
+    driverCost: number | null;
+    driverCostLabel: string;
+    margin: number | null;
+    marginPercent: number | null;
+    stopsCount: number;
+    isRoundTrip: boolean;
+    tollCostUsd: number | null;
+    tollHandling: string;
+    regularRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number };
+    driverRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number } | null;
+  }
+
+  const shouldFetchPreview = step === 3 && !needsPricingStep && !isEditingRoute && fromAddress && toAddress;
+
+  const { data: previewProjection, isLoading: previewLoading } = useQuery<PreviewProjection>({
+    queryKey: ["/api/routes/preview-projection", fromAddress, toAddress, JSON.stringify(stops), isRoundTrip, assignmentType, driverId],
+    queryFn: async () => {
+      const res = await apiRequest("POST", "/api/routes/preview-projection", {
+        fromAddress,
+        toAddress,
+        stops: stops.filter(s => !!s),
+        isRoundTrip,
+        assignmentType,
+        driverId: driverId || undefined,
+      });
+      return res.json();
+    },
+    enabled: !!shouldFetchPreview,
+    staleTime: 60000,
   });
 
   const handleClientCreated = (newClient: Client) => {
@@ -1661,6 +1695,81 @@ export function CreateRouteSheet({
                     )}
                   </div>
                 </div>
+
+                {shouldFetchPreview && (
+                  <div className="bg-muted/50 rounded-[20px] p-4 space-y-3" data-testid="margin-preview-card">
+                    <h4 className="font-medium text-sm text-muted-foreground uppercase tracking-wide flex items-center gap-2">
+                      <DollarSign className="h-4 w-4" />
+                      Pricing Preview
+                    </h4>
+                    {previewLoading ? (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Calculating estimated prices...
+                      </div>
+                    ) : previewProjection ? (
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Est. drive time</span>
+                          <span className="font-medium">{previewProjection.drivingMinutes} min{previewProjection.isRoundTrip ? " (+ return)" : ""}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Client revenue</span>
+                          <span className="font-medium text-foreground">${previewProjection.regularPrice.toFixed(2)}</span>
+                        </div>
+                        {previewProjection.driverCost !== null ? (
+                          <>
+                            <div className="flex justify-between text-sm">
+                              <span className="text-muted-foreground">
+                                Driver cost
+                                {previewProjection.driverCostLabel && (
+                                  <span className="ml-1 text-xs opacity-70">({previewProjection.driverCostLabel})</span>
+                                )}
+                              </span>
+                              <span className="font-medium text-foreground">${previewProjection.driverCost.toFixed(2)}</span>
+                            </div>
+                            <div className="border-t border-border pt-2 flex justify-between text-sm">
+                              <span className="font-medium">Your margin</span>
+                              <span className={`font-semibold flex items-center gap-1 ${
+                                previewProjection.margin !== null && previewProjection.margin < 0
+                                  ? "text-red-500"
+                                  : previewProjection.margin !== null && previewProjection.margin > 0
+                                  ? "text-green-600"
+                                  : "text-muted-foreground"
+                              }`}>
+                                {previewProjection.margin !== null && previewProjection.margin > 0 && <TrendingUp className="h-3.5 w-3.5" />}
+                                {previewProjection.margin !== null && previewProjection.margin < 0 && <TrendingDown className="h-3.5 w-3.5" />}
+                                ${previewProjection.margin?.toFixed(2)}
+                                {previewProjection.marginPercent !== null && (
+                                  <span className="text-xs font-normal ml-1">({previewProjection.marginPercent}%)</span>
+                                )}
+                              </span>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-xs text-muted-foreground italic">
+                            {assignmentType === "open"
+                              ? "Driver cost will depend on which driver claims this route"
+                              : "Select a driver to see margin estimate"}
+                          </p>
+                        )}
+                        {previewProjection.margin !== null && previewProjection.margin < 0 && (
+                          <div className="flex items-start gap-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl p-3 mt-1" data-testid="negative-margin-warning">
+                            <AlertTriangle className="h-4 w-4 text-red-500 mt-0.5 shrink-0" />
+                            <p className="text-xs text-red-600 dark:text-red-400">
+                              The driver costs more than what you're charging the client. You'll lose ${Math.abs(previewProjection.margin).toFixed(2)} on this route.
+                            </p>
+                          </div>
+                        )}
+                        {assignmentType === "bid" && previewProjection.driverCost !== null && (
+                          <p className="text-xs text-muted-foreground italic">
+                            Bid baseline — actual cost may vary based on driver bid adjustments.
+                          </p>
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
 
                 {/* Save Button - for new routes, save here; for history, go to Step 4 */}
                 {needsPricingStep ? (

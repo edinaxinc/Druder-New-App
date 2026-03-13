@@ -193,10 +193,10 @@ export async function registerRoutes(
       const hasPerDriverPricing = pricingRecord.hourlyDrivingRate != null || pricingRecord.hourlyWaitingRate != null || pricingRecord.pricePerStop != null || pricingRecord.roundTripPercent != null;
       
       const offeredRate = {
-        hourlyDrivingRate: hasPerDriverPricing ? Number(pricingRecord.hourlyDrivingRate ?? 0) : assignerDefaults.hourlyDrivingRate,
-        hourlyWaitingRate: hasPerDriverPricing ? Number(pricingRecord.hourlyWaitingRate ?? 0) : assignerDefaults.hourlyWaitingRate,
-        pricePerStop: hasPerDriverPricing ? Number(pricingRecord.pricePerStop ?? 0) : assignerDefaults.pricePerStop,
-        roundTripPercent: hasPerDriverPricing ? Number(pricingRecord.roundTripPercent ?? 50) : assignerDefaults.roundTripPercent,
+        hourlyDrivingRate: hasPerDriverPricing ? Number(pricingRecord.hourlyDrivingRate ?? 0) : driverDefaults.hourlyDrivingRate,
+        hourlyWaitingRate: hasPerDriverPricing ? Number(pricingRecord.hourlyWaitingRate ?? 0) : driverDefaults.hourlyWaitingRate,
+        pricePerStop: hasPerDriverPricing ? Number(pricingRecord.pricePerStop ?? 0) : driverDefaults.pricePerStop,
+        roundTripPercent: hasPerDriverPricing ? Number(pricingRecord.roundTripPercent ?? 50) : driverDefaults.roundTripPercent,
       };
       
       const agreedRecord = userLinkedRecord || routeDriverRecord;
@@ -514,6 +514,114 @@ export async function registerRoutes(
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to get projection" });
+    }
+  });
+
+  app.post("/api/routes/preview-projection", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+
+      const { fromAddress, toAddress, stops, isRoundTrip, assignmentType, driverId } = req.body;
+      if (!fromAddress || !toAddress) return res.status(400).json({ error: "From and to addresses are required" });
+
+      const waypoints = (stops || []).filter((s: string) => !!s);
+      const outboundData = await getRouteData(fromAddress, toAddress, waypoints.length > 0 ? waypoints : undefined);
+      const outboundSeconds = outboundData.durationSeconds;
+      const outboundTollCost = outboundData.tollCostUsd;
+
+      let returnSeconds: number | null = null;
+      let returnTollCost: number | null = null;
+      if (isRoundTrip) {
+        const returnData = await getRouteData(toAddress, fromAddress);
+        returnSeconds = returnData.durationSeconds;
+        returnTollCost = returnData.tollCostUsd;
+      }
+
+      const totalTollCostUsd =
+        outboundTollCost !== null || returnTollCost !== null
+          ? Math.round(((outboundTollCost || 0) + (returnTollCost || 0)) * 100) / 100
+          : null;
+
+      const regularPricing = await storage.getPricingSettings(userId);
+      const tollHandling = regularPricing?.tollHandling || "driver_absorbs";
+      const regularRates = {
+        hourlyDrivingRate: regularPricing?.hourlyDrivingRate || 0,
+        hourlyWaitingRate: regularPricing?.hourlyWaitingRate || 0,
+        pricePerStop: regularPricing?.pricePerStop || 0,
+        roundTripPercent: regularPricing?.roundTripPercent || 50,
+      };
+
+      const stopsCount = waypoints.length;
+      const estimatedOutboundSeconds = outboundSeconds || 0;
+      const estimatedReturnSeconds = returnSeconds !== null ? returnSeconds : null;
+      const regularPrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, regularRates, stopsCount, !!isRoundTrip, totalTollCostUsd, tollHandling);
+      const drivingMinutes = Math.round(estimatedOutboundSeconds / 60);
+
+      let driverCost: number | null = null;
+      let driverRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number } | null = null;
+      let driverCostLabel = "";
+
+      if (assignmentType === "bid") {
+        const bidPricing = await storage.getBidPricingSettings(userId);
+        driverRates = {
+          hourlyDrivingRate: bidPricing?.hourlyDrivingRate || 0,
+          hourlyWaitingRate: bidPricing?.hourlyWaitingRate || 0,
+          pricePerStop: bidPricing?.pricePerStop || 0,
+          roundTripPercent: bidPricing?.roundTripPercent || 50,
+        };
+        driverCost = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, driverRates, stopsCount, !!isRoundTrip);
+        driverCostLabel = "Bid baseline";
+      } else if (driverId && driverId !== "none") {
+        const driver = await storage.getDriver(driverId, userId);
+        if (driver) {
+          const hasPerDriverPricing = driver.hourlyDrivingRate != null || driver.hourlyWaitingRate != null || driver.pricePerStop != null || driver.roundTripPercent != null;
+          if (hasPerDriverPricing) {
+            driverRates = {
+              hourlyDrivingRate: driver.hourlyDrivingRate ?? 0,
+              hourlyWaitingRate: driver.hourlyWaitingRate ?? 0,
+              pricePerStop: driver.pricePerStop ?? 0,
+              roundTripPercent: driver.roundTripPercent ?? 50,
+            };
+            driverCostLabel = "Custom rate";
+          } else if (driver.userId) {
+            const driverOwnPricing = await storage.getPricingSettings(driver.userId);
+            driverRates = {
+              hourlyDrivingRate: driverOwnPricing?.hourlyDrivingRate || 0,
+              hourlyWaitingRate: driverOwnPricing?.hourlyWaitingRate || 0,
+              pricePerStop: driverOwnPricing?.pricePerStop || 0,
+              roundTripPercent: driverOwnPricing?.roundTripPercent || 50,
+            };
+            driverCostLabel = "Driver's rate";
+          }
+          if (driverRates) {
+            driverCost = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, driverRates, stopsCount, !!isRoundTrip);
+          }
+        }
+      }
+
+      const margin = driverCost !== null ? Math.round((regularPrice - driverCost) * 100) / 100 : null;
+      const marginPercent = driverCost !== null && regularPrice > 0 ? Math.round(((regularPrice - driverCost) / regularPrice) * 100) : null;
+
+      res.json({
+        drivingMinutes,
+        drivingSeconds: estimatedOutboundSeconds,
+        returnSeconds: estimatedReturnSeconds,
+        regularRates,
+        regularPrice,
+        driverRates,
+        driverCost,
+        driverCostLabel,
+        margin,
+        marginPercent,
+        stopsCount,
+        isRoundTrip: !!isRoundTrip,
+        tollCostUsd: totalTollCostUsd,
+        tollHandling,
+      });
+    } catch (error) {
+      console.error("[preview-projection] error:", error);
+      res.status(500).json({ error: "Failed to get preview projection" });
     }
   });
 
