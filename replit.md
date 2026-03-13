@@ -71,6 +71,15 @@ Preferred communication style: Simple, everyday language.
 - **UI**: Toll row shown in Pricing Snapshot card (AssignedRouteSheet, AllBidsSheet) and Projected Price card (IncomingRouteSheet) whenever toll data is available, with color-coded pill labels per handling mode.
 - **Settings**: Segmented control in Pricing Settings sheet to choose toll handling mode.
 
+### Driver Pay Rate Fallback
+- **Priority order**: (1) Per-driver custom rate from sender's driver contact, (2) Driver's own pricing settings, (3) Sender's pricing settings (last resort if driver has no user account).
+- Applied in both `assigner-driver-pricing` endpoint (acceptance flow) and `completeRoute` (final pay calculation).
+
+### Pre-Submission Margin Preview
+- **Endpoint**: `POST /api/routes/preview-projection` — accepts route params (fromAddress, toAddress, stops, isRoundTrip, assignmentType, driverId) without requiring a saved route. Calls Google Routes API for estimated duration, returns `regularPrice` (client revenue), `driverCost`, `margin`, `marginPercent`, `driverCostLabel`.
+- **UI**: Pricing Preview card on CreateRouteSheet Step 3 (summary) shows estimated revenue, driver cost, and margin. Red warning banner appears when margin is negative.
+- **Assignment types**: Specific driver shows custom/driver's rate; bid shows bid baseline; open/broadcast shows message that cost depends on claiming driver.
+
 ### Application Logic
 - Routes organized by day (Sunday-Friday).
 - Weekly reset of completion status.

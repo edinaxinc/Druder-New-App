@@ -1119,11 +1119,21 @@ export class DatabaseStorage implements IStorage {
         pricePerStop = pricingRecord.pricePerStop ?? 0;
         roundTripPercent = pricingRecord.roundTripPercent ?? 50;
       } else {
-        const assignerPricing = await this.getPricingSettings(route.ownerId);
-        hourlyDrivingRate = assignerPricing?.hourlyDrivingRate || 0;
-        hourlyWaitingRate = assignerPricing?.hourlyWaitingRate || 0;
-        pricePerStop = assignerPricing?.pricePerStop || 0;
-        roundTripPercent = assignerPricing?.roundTripPercent || 50;
+        const driverRecord = pricingRecord || userLinkedRecord || routeDriverRecord;
+        const driverUserId = driverRecord?.userId;
+        if (driverUserId) {
+          const driverOwnPricing = await this.getPricingSettings(driverUserId);
+          hourlyDrivingRate = driverOwnPricing?.hourlyDrivingRate || 0;
+          hourlyWaitingRate = driverOwnPricing?.hourlyWaitingRate || 0;
+          pricePerStop = driverOwnPricing?.pricePerStop || 0;
+          roundTripPercent = driverOwnPricing?.roundTripPercent || 50;
+        } else {
+          const assignerPricing = await this.getPricingSettings(route.ownerId);
+          hourlyDrivingRate = assignerPricing?.hourlyDrivingRate || 0;
+          hourlyWaitingRate = assignerPricing?.hourlyWaitingRate || 0;
+          pricePerStop = assignerPricing?.pricePerStop || 0;
+          roundTripPercent = assignerPricing?.roundTripPercent || 50;
+        }
       }
     } else {
       const pricing = await this.getPricingSettings(ownerId);
