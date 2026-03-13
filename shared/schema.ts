@@ -94,6 +94,9 @@ export const insertDriverSchema = z.object({
 
 export type InsertDriver = z.infer<typeof insertDriverSchema>;
 
+export const TOLL_HANDLING_OPTIONS = ["include", "driver_absorbs", "passthrough"] as const;
+export type TollHandling = typeof TOLL_HANDLING_OPTIONS[number];
+
 export const pricingSettings = pgTable("pricing_settings", {
   id: varchar("id", { length: 36 }).primaryKey(),
   weeklyRate: real("weekly_rate").notNull().default(0),
@@ -101,6 +104,7 @@ export const pricingSettings = pgTable("pricing_settings", {
   hourlyWaitingRate: real("hourly_waiting_rate").notNull().default(0),
   pricePerStop: real("price_per_stop").notNull().default(0),
   roundTripPercent: real("round_trip_percent").notNull().default(50),
+  tollHandling: text("toll_handling").notNull().default("driver_absorbs"),
   ownerId: varchar("owner_id", { length: 36 }),
   updatedAt: timestamp("updated_at"),
 });
@@ -113,6 +117,7 @@ export const insertPricingSettingsSchema = z.object({
   hourlyWaitingRate: z.number().min(0, "Hourly waiting rate must be positive"),
   pricePerStop: z.number().min(0, "Price per stop must be positive"),
   roundTripPercent: z.number().min(0).max(100, "Round-trip percent must be 0-100"),
+  tollHandling: z.enum(["include", "driver_absorbs", "passthrough"]).default("driver_absorbs"),
 });
 
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;

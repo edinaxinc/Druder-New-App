@@ -316,7 +316,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const pricing = await storage.getPricingSettings(userId);
-      res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 });
+      res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50, tollHandling: "driver_absorbs" });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pricing settings" });
     }
@@ -378,22 +378,48 @@ export async function registerRoutes(
     }
   });
 
-  async function getDirectionsDuration(origin: string, destination: string, waypoints?: string[]): Promise<number | null> {
+  async function getRouteData(origin: string, destination: string, waypoints?: string[]): Promise<{ durationSeconds: number | null; tollCostUsd: number | null }> {
     const apiKey = process.env.GOOGLE_MAPS_SERVER_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY;
-    if (!apiKey) return null;
+    if (!apiKey) return { durationSeconds: null, tollCostUsd: null };
     try {
-      let url = `https://maps.googleapis.com/maps/api/directions/json?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&key=${apiKey}`;
+      const body: any = {
+        origin: { address: origin },
+        destination: { address: destination },
+        travelMode: "DRIVE",
+        extraComputations: ["TOLLS"],
+        routeModifiers: { vehicleInfo: { emissionType: "GASOLINE" } },
+      };
       if (waypoints && waypoints.length > 0) {
-        url += `&waypoints=${waypoints.map(w => encodeURIComponent(w)).join('|')}`;
+        body.intermediates = waypoints.map((w) => ({ address: w }));
       }
-      const res = await fetch(url);
+      const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": apiKey,
+          "X-Goog-FieldMask": "routes.duration,routes.travelAdvisory.tollInfo",
+        },
+        body: JSON.stringify(body),
+      });
       const data = await res.json() as any;
-      if (data.status === "OK" && data.routes?.[0]?.legs) {
-        return data.routes[0].legs.reduce((total: number, leg: any) => total + (leg.duration?.value || 0), 0);
+      const route = data.routes?.[0];
+      if (!route) return { durationSeconds: null, tollCostUsd: null };
+
+      const durationSeconds = route.duration ? parseInt(route.duration.replace("s", ""), 10) : null;
+
+      let tollCostUsd: number | null = null;
+      const prices = route.travelAdvisory?.tollInfo?.estimatedPrice;
+      if (prices && prices.length > 0) {
+        const usdPrice = prices.find((p: any) => p.currencyCode === "USD") || prices[0];
+        if (usdPrice) {
+          const units = parseInt(usdPrice.units || "0", 10);
+          const nanos = usdPrice.nanos || 0;
+          tollCostUsd = Math.round((units + nanos / 1e9) * 100) / 100;
+        }
       }
-      return null;
+      return { durationSeconds, tollCostUsd };
     } catch {
-      return null;
+      return { durationSeconds: null, tollCostUsd: null };
     }
   }
 
@@ -402,7 +428,9 @@ export async function registerRoutes(
     returnSeconds: number | null,
     rates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number },
     stopsCount: number,
-    isRoundTrip: boolean
+    isRoundTrip: boolean,
+    tollCostUsd: number | null = null,
+    tollHandling: string = "driver_absorbs"
   ) {
     const outboundHours = outboundSeconds / 3600;
     let price: number;
@@ -414,6 +442,9 @@ export async function registerRoutes(
     } else {
       price = (outboundHours * rates.hourlyDrivingRate) +
               (stopsCount * rates.pricePerStop);
+    }
+    if (tollCostUsd !== null && tollHandling === "include") {
+      price += tollCostUsd;
     }
     return Math.round(price * 100) / 100;
   }
@@ -427,12 +458,22 @@ export async function registerRoutes(
       if (!route) return res.status(404).json({ error: "Route not found" });
 
       const waypoints = route.stops?.filter((s): s is string => !!s) || [];
-      const outboundSeconds = await getDirectionsDuration(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+      const outboundData = await getRouteData(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+      const outboundSeconds = outboundData.durationSeconds;
+      const outboundTollCost = outboundData.tollCostUsd;
 
       let returnSeconds: number | null = null;
+      let returnTollCost: number | null = null;
       if (route.isRoundTrip) {
-        returnSeconds = await getDirectionsDuration(route.toAddress, route.fromAddress);
+        const returnData = await getRouteData(route.toAddress, route.fromAddress);
+        returnSeconds = returnData.durationSeconds;
+        returnTollCost = returnData.tollCostUsd;
       }
+
+      const totalTollCostUsd =
+        outboundTollCost !== null || returnTollCost !== null
+          ? Math.round(((outboundTollCost || 0) + (returnTollCost || 0)) * 100) / 100
+          : null;
 
       const bidPricing = await storage.getBidPricingSettings(route.ownerId || userId);
       const baseRates = {
@@ -443,6 +484,7 @@ export async function registerRoutes(
       };
 
       const regularPricing = await storage.getPricingSettings(route.ownerId || userId);
+      const tollHandling = regularPricing?.tollHandling || "driver_absorbs";
       const regularRates = {
         hourlyDrivingRate: regularPricing?.hourlyDrivingRate || 0,
         hourlyWaitingRate: regularPricing?.hourlyWaitingRate || 0,
@@ -454,7 +496,7 @@ export async function registerRoutes(
       const estimatedOutboundSeconds = outboundSeconds || 0;
       const estimatedReturnSeconds = returnSeconds !== null ? returnSeconds : null;
       const basePrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, baseRates, stopsCount, !!route.isRoundTrip);
-      const regularPrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, regularRates, stopsCount, !!route.isRoundTrip);
+      const regularPrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, regularRates, stopsCount, !!route.isRoundTrip, totalTollCostUsd, tollHandling);
       const drivingMinutes = Math.round(estimatedOutboundSeconds / 60);
 
       res.json({
@@ -467,6 +509,8 @@ export async function registerRoutes(
         regularPrice,
         stopsCount,
         isRoundTrip: !!route.isRoundTrip,
+        tollCostUsd: totalTollCostUsd,
+        tollHandling,
       });
     } catch (error) {
       res.status(500).json({ error: "Failed to get projection" });
