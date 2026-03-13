@@ -173,7 +173,8 @@ export async function registerRoutes(
         return res.json(null);
       }
       
-      const driverOwnPricing = await storage.getPricingSettings(userId);
+      const driverUserId = pricingRecord.userId || userId;
+      const driverOwnPricing = await storage.getPricingSettings(driverUserId);
       const assignerOwnPricing = await storage.getPricingSettings(route.ownerId);
       
       const driverDefaults = {
@@ -561,6 +562,7 @@ export async function registerRoutes(
       let driverCost: number | null = null;
       let driverRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number } | null = null;
       let driverCostLabel = "";
+      let basePrice: number | null = null;
 
       if (assignmentType === "bid") {
         const bidPricing = await storage.getBidPricingSettings(userId);
@@ -571,6 +573,7 @@ export async function registerRoutes(
           roundTripPercent: bidPricing?.roundTripPercent || 50,
         };
         driverCost = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, driverRates, stopsCount, !!isRoundTrip);
+        basePrice = driverCost;
         driverCostLabel = "Bid baseline";
       } else if (driverId && driverId !== "none") {
         const driver = await storage.getDriver(driverId, userId);
@@ -605,10 +608,12 @@ export async function registerRoutes(
 
       res.json({
         drivingMinutes,
+        durationMinutes: drivingMinutes,
         drivingSeconds: estimatedOutboundSeconds,
         returnSeconds: estimatedReturnSeconds,
         regularRates,
         regularPrice,
+        basePrice,
         driverRates,
         driverCost,
         driverCostLabel,
