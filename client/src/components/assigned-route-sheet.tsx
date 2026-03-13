@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/drawer";
 import { Route, Driver, RouteBid } from "@shared/schema";
 import { cn, formatTime } from "@/lib/utils";
-import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote, Gavel, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote, Gavel, TrendingUp, TrendingDown, Minus, Trash2, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
@@ -26,6 +26,18 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 
+interface ProjectionData {
+  drivingMinutes: number;
+  drivingSeconds: number;
+  returnSeconds: number | null;
+  baseRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number };
+  basePrice: number;
+  regularRates: { hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number };
+  regularPrice: number;
+  stopsCount: number;
+  isRoundTrip: boolean;
+}
+
 interface AssignedRouteSheetProps {
   route: Route | null;
   open: boolean;
@@ -33,6 +45,7 @@ interface AssignedRouteSheetProps {
   onUnassign: (routeId: string) => void;
   onReassign: (routeId: string, newDriverId: string, newDriverName: string) => void;
   onEdit: (route: Route) => void;
+  onDelete: (routeId: string) => void;
   drivers: Driver[];
   clientColors?: string[];
   onSnapChange?: (snap: number | string | null) => void;
@@ -45,6 +58,7 @@ export function AssignedRouteSheet({
   onUnassign,
   onReassign,
   onEdit,
+  onDelete,
   drivers,
   clientColors = [],
   onSnapChange,
@@ -53,6 +67,8 @@ export function AssignedRouteSheet({
   const [selectedDriverId, setSelectedDriverId] = useState<string>("");
   const [snap, setSnapState] = useState<number | string | null>(0.55);
   const [confirmBidId, setConfirmBidId] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [ratesOpen, setRatesOpen] = useState(false);
   const { toast } = useToast();
 
   const setSnap = useCallback((val: number | string | null) => {
@@ -76,6 +92,16 @@ export function AssignedRouteSheet({
     queryFn: async () => {
       const res = await fetch(`/api/routes/${route!.id}/bids`, { credentials: "include" });
       if (!res.ok) return [];
+      return res.json();
+    },
+    enabled: open && isBidRoute && !!route?.id,
+  });
+
+  const { data: projection, isLoading: projectionLoading } = useQuery<ProjectionData>({
+    queryKey: ["/api/routes", route?.id, "projection"],
+    queryFn: async () => {
+      const res = await fetch(`/api/routes/${route!.id}/projection`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch projection");
       return res.json();
     },
     enabled: open && isBidRoute && !!route?.id,
@@ -131,6 +157,11 @@ export function AssignedRouteSheet({
   const sheetTitle = `${displayNames}'s Route`;
   const pendingBids = bids.filter(b => b.status === "pending");
   const confirmingBid = bids.find(b => b.id === confirmBidId);
+
+  const margin = projection ? Math.round((projection.regularPrice - projection.basePrice) * 100) / 100 : 0;
+  const marginPct = projection && projection.regularPrice > 0
+    ? Math.round((margin / projection.regularPrice) * 100)
+    : 0;
 
   return (
     <>
@@ -328,6 +359,86 @@ export function AssignedRouteSheet({
           {isBidRoute && (
             <>
               <Separator />
+
+              {/* Pricing Snapshot */}
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Pricing Snapshot</h3>
+                <div className="rounded-[16px] border border-border overflow-hidden">
+                  {projectionLoading ? (
+                    <div className="grid grid-cols-2 divide-x divide-border">
+                      <div className="px-4 py-3 space-y-1">
+                        <div className="h-3 w-20 bg-muted animate-pulse rounded" />
+                        <div className="h-6 w-16 bg-muted animate-pulse rounded" />
+                        <div className="h-2.5 w-24 bg-muted animate-pulse rounded" />
+                      </div>
+                      <div className="px-4 py-3 space-y-1">
+                        <div className="h-3 w-20 bg-muted animate-pulse rounded" />
+                        <div className="h-6 w-16 bg-muted animate-pulse rounded" />
+                        <div className="h-2.5 w-24 bg-muted animate-pulse rounded" />
+                      </div>
+                    </div>
+                  ) : projection ? (
+                    <>
+                      <div className="grid grid-cols-2 divide-x divide-border">
+                        <div className="px-4 py-3">
+                          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Client billing</p>
+                          <p className="text-xl font-bold text-foreground leading-tight">${projection.regularPrice.toFixed(2)}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">your regular rates</p>
+                        </div>
+                        <div className="px-4 py-3">
+                          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">Driver baseline</p>
+                          <p className="text-xl font-bold text-foreground leading-tight">${projection.basePrice.toFixed(2)}</p>
+                          <p className="text-[10px] text-muted-foreground mt-0.5">your bid rates</p>
+                        </div>
+                      </div>
+
+                      <div className="bg-green-50 dark:bg-green-950/30 border-t border-green-100 dark:border-green-900/50 px-4 py-2 flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <DollarSign className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                          <p className="text-xs font-semibold text-green-700 dark:text-green-400">
+                            Built-in margin: <span className="font-bold">${margin.toFixed(2)}</span>
+                          </p>
+                        </div>
+                        <span className="text-[11px] font-bold text-green-700 dark:text-green-400 bg-green-100 dark:bg-green-900/50 px-2 py-0.5 rounded-full">
+                          {marginPct}% margin
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={() => setRatesOpen(o => !o)}
+                        className="w-full flex items-center justify-between px-4 py-2 border-t border-border text-xs text-muted-foreground font-medium bg-muted/30 active:bg-muted/60 transition-colors"
+                        data-testid="button-toggle-rates"
+                      >
+                        Rate details
+                        {ratesOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                      </button>
+
+                      {ratesOpen && (
+                        <div className="border-t border-border grid grid-cols-2 divide-x divide-border text-[11px] text-muted-foreground">
+                          <div className="px-4 py-2.5 space-y-1">
+                            <p className="font-semibold text-foreground text-[10px] uppercase tracking-wide mb-1">Regular</p>
+                            <p>${projection.regularRates.hourlyDrivingRate}/hr driving</p>
+                            <p>${projection.regularRates.hourlyWaitingRate}/hr waiting</p>
+                            <p>${projection.regularRates.pricePerStop}/stop</p>
+                            <p>+{projection.regularRates.roundTripPercent}% round trip</p>
+                          </div>
+                          <div className="px-4 py-2.5 space-y-1">
+                            <p className="font-semibold text-foreground text-[10px] uppercase tracking-wide mb-1">Bid</p>
+                            <p>${projection.baseRates.hourlyDrivingRate}/hr driving</p>
+                            <p>${projection.baseRates.hourlyWaitingRate}/hr waiting</p>
+                            <p>${projection.baseRates.pricePerStop}/stop</p>
+                            <p>+{projection.baseRates.roundTripPercent}% round trip</p>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="px-4 py-3 text-xs text-muted-foreground text-center">Unable to load pricing projection</div>
+                  )}
+                </div>
+              </section>
+
+              {/* Bids */}
               <section className="space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
@@ -347,50 +458,72 @@ export function AssignedRouteSheet({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {pendingBids.map((bid) => (
-                      <div
-                        key={bid.id}
-                        className="p-3 bg-muted/50 rounded-[16px] border border-border/50"
-                        data-testid={`bid-card-${bid.id}`}
-                      >
-                        <div className="flex items-center justify-between mb-1">
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-foreground/10 flex items-center justify-center">
-                              <span className="text-xs font-bold">{bid.driverName.charAt(0).toUpperCase()}</span>
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold">{bid.driverName}</p>
-                              <p className="text-xs text-muted-foreground flex items-center gap-1">
-                                {bid.adjustmentPercent === 0 ? (
-                                  <Minus className="h-3 w-3" />
-                                ) : bid.adjustmentPercent > 0 ? (
-                                  <TrendingUp className="h-3 w-3 text-green-500" />
-                                ) : (
-                                  <TrendingDown className="h-3 w-3 text-red-500" />
-                                )}
-                                {bid.adjustmentPercent > 0 ? "+" : ""}{bid.adjustmentPercent}% rate
-                              </p>
-                            </div>
-                          </div>
-                          <div className="text-right">
-                            <p className="text-base font-bold">${bid.bidAmount.toFixed(2)}</p>
-                            <p className="text-[10px] text-muted-foreground">projected</p>
-                          </div>
-                        </div>
-                        <div className="text-[11px] text-muted-foreground mb-2 pl-10">
-                          ${bid.adjustedDrivingRate.toFixed(2)}/hr driving, ${bid.adjustedWaitingRate.toFixed(2)}/hr waiting, ${bid.adjustedPricePerStop.toFixed(2)}/stop
-                        </div>
-                        <ActionButton
-                          variant="dark"
-                          size="compact"
-                          onClick={() => setConfirmBidId(bid.id)}
-                          data-testid={`button-accept-bid-${bid.id}`}
+                    {pendingBids.map((bid) => {
+                      const profit = projection
+                        ? Math.round((projection.regularPrice - bid.bidAmount) * 100) / 100
+                        : null;
+                      const isGoodProfit = profit !== null && projection ? profit >= margin : true;
+
+                      return (
+                        <div
+                          key={bid.id}
+                          className="p-3 bg-muted/50 rounded-[16px] border border-border/50"
+                          data-testid={`bid-card-${bid.id}`}
                         >
-                          <Check className="h-4 w-4 mr-1.5" />
-                          Accept Bid
-                        </ActionButton>
-                      </div>
-                    ))}
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <div className="w-8 h-8 rounded-full bg-foreground/10 flex items-center justify-center">
+                                <span className="text-xs font-bold">{bid.driverName.charAt(0).toUpperCase()}</span>
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-sm font-semibold">{bid.driverName}</p>
+                                  <span className={cn(
+                                    "text-[10px] font-bold flex items-center gap-0.5",
+                                    bid.adjustmentPercent < 0 ? "text-green-600" : bid.adjustmentPercent > 0 ? "text-red-500" : "text-muted-foreground"
+                                  )}>
+                                    {bid.adjustmentPercent === 0 ? (
+                                      <Minus className="h-3 w-3" />
+                                    ) : bid.adjustmentPercent > 0 ? (
+                                      <TrendingUp className="h-3 w-3" />
+                                    ) : (
+                                      <TrendingDown className="h-3 w-3" />
+                                    )}
+                                    {bid.adjustmentPercent > 0 ? "+" : ""}{bid.adjustmentPercent}%
+                                  </span>
+                                </div>
+                                {profit !== null && (
+                                  <span className={cn(
+                                    "inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-full mt-0.5",
+                                    isGoodProfit
+                                      ? "bg-green-100 dark:bg-green-950/50 text-green-700 dark:text-green-400"
+                                      : "bg-orange-100 dark:bg-orange-950/50 text-orange-700 dark:text-orange-400"
+                                  )}>
+                                    +${profit.toFixed(2)} profit
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-base font-bold">${bid.bidAmount.toFixed(2)}</p>
+                              <p className="text-[10px] text-muted-foreground">bid amount</p>
+                            </div>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground mb-2 pl-10">
+                            ${bid.adjustedDrivingRate.toFixed(2)}/hr driving, ${bid.adjustedWaitingRate.toFixed(2)}/hr waiting, ${bid.adjustedPricePerStop.toFixed(2)}/stop
+                          </div>
+                          <ActionButton
+                            variant="dark"
+                            size="compact"
+                            onClick={() => setConfirmBidId(bid.id)}
+                            data-testid={`button-accept-bid-${bid.id}`}
+                          >
+                            <Check className="h-4 w-4 mr-1.5" />
+                            Accept Bid
+                          </ActionButton>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -484,6 +617,17 @@ export function AssignedRouteSheet({
                   </ActionButton>
                 </>
               )}
+
+              <ActionButton
+                variant="outline"
+                size="compact"
+                className="justify-start gap-3 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400"
+                onClick={() => setShowDeleteConfirm(true)}
+                data-testid="button-delete-route"
+              >
+                <Trash2 className="h-5 w-5" />
+                Delete Route
+              </ActionButton>
             </div>
           )}
           </section>
@@ -506,6 +650,24 @@ export function AssignedRouteSheet({
       }}
       onCancel={() => setConfirmBidId(null)}
       loading={acceptBidMutation.isPending}
+    />
+
+    <ConfirmSheet
+      open={showDeleteConfirm}
+      onOpenChange={setShowDeleteConfirm}
+      title="Delete this route?"
+      description="This action cannot be undone. The route will be permanently removed."
+      confirmLabel="Delete Route"
+      cancelLabel="Cancel"
+      variant="destructive"
+      onConfirm={() => {
+        if (route) {
+          onDelete(route.id);
+          setShowDeleteConfirm(false);
+          onOpenChange(false);
+        }
+      }}
+      onCancel={() => setShowDeleteConfirm(false)}
     />
     </>
   );
