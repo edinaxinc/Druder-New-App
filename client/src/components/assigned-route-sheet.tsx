@@ -7,7 +7,7 @@ import {
 } from "@/components/ui/drawer";
 import { Route, Driver, RouteBid } from "@shared/schema";
 import { cn, formatTime } from "@/lib/utils";
-import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote, Gavel, TrendingUp, TrendingDown, Minus, Trash2, DollarSign, ChevronDown, ChevronUp } from "lucide-react";
+import { UserMinus, Users, Pencil, Clock, Repeat, RotateCcw, Check, Ban, StickyNote, Gavel, TrendingUp, TrendingDown, Minus, Trash2, DollarSign, ChevronDown, ChevronUp, ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { AddressCard } from "@/components/address-card";
@@ -25,6 +25,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import { AllBidsSheet } from "@/components/all-bids-sheet";
 
 interface ProjectionData {
   drivingMinutes: number;
@@ -69,6 +70,9 @@ export function AssignedRouteSheet({
   const [confirmBidId, setConfirmBidId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [ratesOpen, setRatesOpen] = useState(false);
+  const [showAllBids, setShowAllBids] = useState(false);
+
+  const BID_PREVIEW_LIMIT = 5;
   const { toast } = useToast();
 
   const setSnap = useCallback((val: number | string | null) => {
@@ -458,7 +462,7 @@ export function AssignedRouteSheet({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {pendingBids.map((bid) => {
+                    {pendingBids.slice(0, BID_PREVIEW_LIMIT).map((bid) => {
                       const profit = projection
                         ? Math.round((projection.regularPrice - bid.bidAmount) * 100) / 100
                         : null;
@@ -524,6 +528,22 @@ export function AssignedRouteSheet({
                         </div>
                       );
                     })}
+
+                    {pendingBids.length > BID_PREVIEW_LIMIT && (
+                      <ActionButton
+                        variant="outline"
+                        size="compact"
+                        className="justify-between"
+                        onClick={() => setShowAllBids(true)}
+                        data-testid="button-view-all-bids"
+                      >
+                        <span className="flex items-center gap-2">
+                          <Gavel className="h-4 w-4 text-muted-foreground" />
+                          View all {pendingBids.length} bids
+                        </span>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      </ActionButton>
+                    )}
                   </div>
                 )}
               </section>
@@ -668,6 +688,21 @@ export function AssignedRouteSheet({
         }
       }}
       onCancel={() => setShowDeleteConfirm(false)}
+    />
+
+    <AllBidsSheet
+      open={showAllBids}
+      onOpenChange={setShowAllBids}
+      routeTitle={sheetTitle}
+      bids={pendingBids}
+      projection={projection ?? null}
+      projectionLoading={projectionLoading}
+      onAcceptBid={(bidId) => {
+        if (route) {
+          acceptBidMutation.mutate({ routeId: route.id, bidId });
+        }
+      }}
+      acceptBidPending={acceptBidMutation.isPending}
     />
     </>
   );

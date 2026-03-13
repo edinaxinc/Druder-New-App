@@ -60,6 +60,7 @@ Preferred communication style: Simple, everyday language.
 ### AssignedRouteSheet Enhancements
 - **Delete Route**: Button with `ConfirmSheet` for all assignment types.
 - **Pricing Snapshot (Bid Routes)**: Displays revenue and cost projections for bid-type routes, including built-in margin and detailed rate breakdowns. Each bid card shows profit pills.
+- **Bid Overflow — AllBidsSheet** (`client/src/components/all-bids-sheet.tsx`): When a bid route has >5 pending bids, AssignedRouteSheet shows only the first 5 and renders a "View all X bids →" button. Tapping it opens AllBidsSheet — a dedicated bottom Sheet with the full Pricing Snapshot card at top and all pending bids listed with profit pills and Accept buttons. Bids/projection data is passed from AssignedRouteSheet (no extra fetch). Has its own ConfirmSheet for acceptance.
 - **Bid Management**: Drivers can adjust and submit bids via a slider. Senders can view and accept bids, which assigns the driver and rejects others.
 - **Rate-based Billing**: Accepted bid rates are used for final price calculation on route completion for bid-type routes.
 
