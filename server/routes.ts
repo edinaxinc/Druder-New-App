@@ -442,10 +442,19 @@ export async function registerRoutes(
         roundTripPercent: bidPricing?.roundTripPercent || 50,
       };
 
+      const regularPricing = await storage.getPricingSettings(route.ownerId || userId);
+      const regularRates = {
+        hourlyDrivingRate: regularPricing?.hourlyDrivingRate || 0,
+        hourlyWaitingRate: regularPricing?.hourlyWaitingRate || 0,
+        pricePerStop: regularPricing?.pricePerStop || 0,
+        roundTripPercent: regularPricing?.roundTripPercent || 50,
+      };
+
       const stopsCount = waypoints.length;
       const estimatedOutboundSeconds = outboundSeconds || 0;
       const estimatedReturnSeconds = returnSeconds !== null ? returnSeconds : null;
       const basePrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, baseRates, stopsCount, !!route.isRoundTrip);
+      const regularPrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, regularRates, stopsCount, !!route.isRoundTrip);
       const drivingMinutes = Math.round(estimatedOutboundSeconds / 60);
 
       res.json({
@@ -454,6 +463,8 @@ export async function registerRoutes(
         returnSeconds: estimatedReturnSeconds,
         baseRates,
         basePrice,
+        regularRates,
+        regularPrice,
         stopsCount,
         isRoundTrip: !!route.isRoundTrip,
       });

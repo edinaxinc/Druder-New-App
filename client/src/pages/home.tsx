@@ -1373,6 +1373,10 @@ export default function Home() {
           setSelectedRoute(route);
           setEditSheetOpen(true);
         }}
+        onDelete={(id) => {
+          deleteMutation.mutate(id);
+          setAssignedRouteSheetOpen(false);
+        }}
         drivers={drivers}
         clientColors={selectedAssignedRoute ? getClientColors(selectedAssignedRoute.clientIds) : []}
         onSnapChange={setDrawerSnap}
