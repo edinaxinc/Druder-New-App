@@ -635,7 +635,7 @@ export default function FinancePage() {
               onFilterPress={() => setTripsFilterOpen(true)}
             />
 
-            <div className="mx-4 mt-3 rounded-[20px] bg-background overflow-hidden">
+            <div className="mx-4 mt-3 rounded-[20px] bg-card border border-border overflow-hidden">
               <div className="px-4 py-3 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">
@@ -663,7 +663,7 @@ export default function FinancePage() {
 
             <div className="px-4 mt-3">
               {tripsFilteredHistory.length === 0 ? (
-                <div className="rounded-[20px] bg-background px-4 py-8 text-center">
+                <div className="rounded-[20px] bg-card border border-border px-4 py-8 text-center">
                   <Clock className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-muted-foreground text-[13px]">{history.length === 0 ? "No trip history yet" : "No trips match your filters"}</p>
                 </div>
@@ -800,14 +800,14 @@ export default function FinancePage() {
                 By Client {earningsRides.length > 0 && <span className="normal-case font-normal">· {earningsRides.length} ride{earningsRides.length !== 1 ? "s" : ""}</span>}
               </p>
               {clientSummaries.length === 0 ? (
-                <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+                <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
               ) : (
                 <div className="space-y-2">
                   {clientSummaries.map(client => (
                     <button key={client.clientId || client.name}
                       onClick={() => { setSelectedClientId(client.clientId || client.name); setEarningsView("client-detail"); }}
                       data-testid={`card-earnings-client-${client.clientId || client.name}`}
-                      className="w-full rounded-[20px] bg-background overflow-hidden flex items-center gap-3 px-4 py-3 active:bg-muted/50">
+                      className="w-full rounded-[20px] bg-card border border-border overflow-hidden flex items-center gap-3 px-4 py-3 active:bg-muted/50">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: client.color }}>
                         {getInitials(client.name)}
                       </div>
@@ -1193,7 +1193,7 @@ function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode 
 
   return (
     <div
-      className={`p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative overflow-hidden flex gap-4 items-start ${
+      className={`p-4 bg-muted/50 dark:bg-muted/20 rounded-[20px] border border-border/50 hover-elevate active-elevate-2 cursor-pointer relative overflow-hidden flex gap-4 items-start ${
         selectionMode && selected ? 'ring-2 ring-primary' : ''
       } ${clientColors.length > 0 ? 'pl-5' : ''}`}
       onClick={onClick}
@@ -1265,7 +1265,7 @@ function SummaryCard({ icon: Icon, iconColor, label1, value1, label2, value2, va
   icon: typeof TrendingUp; iconColor: string; label1: string; value1: string; label2: string; value2: string; value2Color?: string;
 }) {
   return (
-    <div className="mx-4 mt-4 rounded-[20px] bg-background overflow-hidden">
+    <div className="mx-4 mt-4 rounded-[20px] bg-card border border-border overflow-hidden">
       <div className="grid grid-cols-2 divide-x divide-border">
         <div className="px-4 py-4">
           <div className="flex items-center gap-1.5 mb-1">
@@ -1308,7 +1308,7 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
   };
 
   return (
-    <div className="p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 relative overflow-hidden flex gap-4 items-start pl-5" data-testid={`card-ride-${ride.id}`}>
+    <div className="p-4 bg-muted/50 dark:bg-muted/20 rounded-[20px] border border-border/50 hover-elevate active-elevate-2 relative overflow-hidden flex gap-4 items-start pl-5" data-testid={`card-ride-${ride.id}`}>
       <div
         className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]"
         style={{
@@ -1411,7 +1411,7 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, o
 
   return (
     <>
-      <div className="mx-4 mt-4 rounded-[20px] bg-background overflow-hidden">
+      <div className="mx-4 mt-4 rounded-[20px] bg-card border border-border overflow-hidden">
         <div className="px-4 py-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold" style={{ backgroundColor: clientData.color }}>
             {getInitials(clientData.name)}
@@ -1472,7 +1472,7 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, o
       <div className="px-4 mt-1">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Rides ({filtered.length})</p>
         {filtered.length === 0 ? (
-          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+          <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
           <div className="space-y-2">
             {filtered.map(r => batchMode ? (
@@ -1518,11 +1518,11 @@ function PayablesOverview({ totalOwed, totalPaid, driverSummaries, search, onSea
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">By Driver</p>
         {driverSummaries.length === 0 ? (
-          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No drivers match search</div>
+          <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No drivers match search</div>
         ) : (
           <div className="space-y-2">
             {driverSummaries.map(driver => (
-              <div key={driver.driverId} className="rounded-[20px] bg-background overflow-hidden" data-testid={`card-driver-${driver.driverId}`}>
+              <div key={driver.driverId} className="rounded-[20px] bg-card border border-border overflow-hidden" data-testid={`card-driver-${driver.driverId}`}>
                 <button onClick={() => onSelectDriver(driver.driverId)}
                   className="w-full flex items-center gap-3 px-4 py-3 active:bg-muted/50">
                   <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: driver.color }}>
@@ -1582,7 +1582,7 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients 
   }, [rides, filter, search]);
   return (
     <>
-      <div className="mx-4 mt-4 rounded-[20px] bg-background overflow-hidden">
+      <div className="mx-4 mt-4 rounded-[20px] bg-card border border-border overflow-hidden">
         <div className="px-4 py-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: driverData.color }}>
             {driverData.initials}
@@ -1630,7 +1630,7 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients 
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Rides ({filtered.length})</p>
         {filtered.length === 0 ? (
-          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+          <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
           <div className="space-y-2">{filtered.map(r => {
             const colors = (r.clientIds || []).map(id => clients.find(c => c.id === id)?.color).filter((c): c is string => !!c);
@@ -1652,7 +1652,7 @@ function InvoiceRow({ inv, onClick }: { inv: Invoice; onClick: () => void }) {
   };
   const cfg = statusConfig[inv.status] || statusConfig.draft;
   return (
-    <button onClick={onClick} className="w-full rounded-[20px] bg-background overflow-hidden flex items-center active:bg-muted/50" data-testid={`card-invoice-${inv.id}`}>
+    <button onClick={onClick} className="w-full rounded-[20px] bg-card border border-border overflow-hidden flex items-center active:bg-muted/50" data-testid={`card-invoice-${inv.id}`}>
       <div className="w-1.5 self-stretch rounded-l-[20px]" style={{ backgroundColor: inv.clientColor || "#6B7280" }} />
       <div className="flex-1 flex items-center justify-between px-4 py-3">
         <div className="text-left">
@@ -1778,7 +1778,7 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
     const clientPhone = selectedClientObj?.phone || clientCards.find(c => c.name === byClientSelected)?.phone || "";
     return (
       <>
-        <div className="mx-4 mt-4 rounded-[20px] bg-background overflow-hidden px-4 py-4">
+        <div className="mx-4 mt-4 rounded-[20px] bg-card border border-border overflow-hidden px-4 py-4">
           <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">Client contact</p>
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
@@ -1832,13 +1832,13 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
             Clients ({clientCards.length})
           </p>
           {clientCards.length === 0 ? (
-            <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No clients match search</div>
+            <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No clients match search</div>
           ) : (
             <div className="space-y-2">
               {clientCards.map(c => (
                 <button key={c.name} onClick={() => onSelectClient(c.name)}
                   data-testid={`card-invoice-client-${c.name}`}
-                  className="w-full rounded-[20px] bg-background px-4 py-4 flex items-center gap-3 active:bg-muted/50">
+                  className="w-full rounded-[20px] bg-card border border-border px-4 py-4 flex items-center gap-3 active:bg-muted/50">
                   <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
                     style={{ backgroundColor: c.color }}>
                     {getInitials(c.name)}
@@ -1903,7 +1903,7 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Invoices ({invoices.length})</p>
         {invoices.length === 0 ? (
-          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No invoices match filters</div>
+          <div className="rounded-[20px] bg-card border border-border px-4 py-6 text-center text-muted-foreground text-[13px]">No invoices match filters</div>
         ) : (
           <div className="space-y-2">
             {invoices.map(inv => <InvoiceRow key={inv.id} inv={inv} onClick={() => onSelectInvoice(inv.id)} />)}
