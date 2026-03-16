@@ -8,6 +8,7 @@ import {
 type FinanceTab = "earnings" | "payables" | "invoices";
 type EarningsView = "overview" | "client-detail";
 type PayablesView = "overview" | "driver-detail";
+type EarningsPeriod = "this-week" | "this-month" | "all";
 
 interface MockRide {
   id: string;
@@ -142,6 +143,7 @@ export function FinancePage() {
   const [selectedDriverId, setSelectedDriverId] = useState<string | null>(null);
   const [rides, setRides] = useState(MOCK_RIDES);
   const [confirmMarkAll, setConfirmMarkAll] = useState(false);
+  const [earningsPeriod, setEarningsPeriod] = useState<EarningsPeriod>("this-month");
 
   const toggleDriverPaid = (rideId: string) => {
     setRides((prev) =>
@@ -261,6 +263,8 @@ export function FinancePage() {
               totalEarned={totalEarned}
               totalOutstanding={totalOutstanding}
               clientSummaries={clientSummaries}
+              period={earningsPeriod}
+              onPeriodChange={setEarningsPeriod}
               onSelectClient={(name) => {
                 setSelectedClientName(name);
                 setEarningsView("client-detail");
@@ -283,6 +287,7 @@ export function FinancePage() {
                 setSelectedDriverId(driverId);
                 setPayablesView("driver-detail");
               }}
+              onMarkDriverPaid={markAllPaidForDriver}
             />
           )}
           {activeTab === "payables" && payablesView === "driver-detail" && selectedDriverId && selectedDriverData && (
@@ -347,15 +352,50 @@ function SummaryCard({
   );
 }
 
+function PeriodSelector({
+  value,
+  onChange,
+}: {
+  value: EarningsPeriod;
+  onChange: (v: EarningsPeriod) => void;
+}) {
+  const options: { key: EarningsPeriod; label: string }[] = [
+    { key: "this-week", label: "This Week" },
+    { key: "this-month", label: "This Month" },
+    { key: "all", label: "All Time" },
+  ];
+  return (
+    <div className="mx-4 mt-3 flex rounded-[12px] bg-black/5 p-0.5">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          onClick={() => onChange(o.key)}
+          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${
+            value === o.key
+              ? "bg-white text-black shadow-sm"
+              : "text-black/40"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function EarningsOverview({
   totalEarned,
   totalOutstanding,
   clientSummaries,
+  period,
+  onPeriodChange,
   onSelectClient,
 }: {
   totalEarned: number;
   totalOutstanding: number;
   clientSummaries: { name: string; color: string; total: number; outstanding: number; count: number }[];
+  period: EarningsPeriod;
+  onPeriodChange: (p: EarningsPeriod) => void;
   onSelectClient: (name: string) => void;
 }) {
   return (
@@ -369,6 +409,8 @@ function EarningsOverview({
         value2={`$${totalOutstanding.toFixed(2)}`}
         value2Color="#d97706"
       />
+
+      <PeriodSelector value={period} onChange={onPeriodChange} />
 
       <div className="px-4 mt-4">
         <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">By Client</p>
@@ -514,12 +556,16 @@ function PayablesOverview({
   totalPaid,
   driverSummaries,
   onSelectDriver,
+  onMarkDriverPaid,
 }: {
   totalOwed: number;
   totalPaid: number;
   driverSummaries: { driverId: string; name: string; color: string; initials: string; owed: number; paid: number; count: number; unpaidCount: number }[];
   onSelectDriver: (driverId: string) => void;
+  onMarkDriverPaid: (driverId: string) => void;
 }) {
+  const [confirmDriverId, setConfirmDriverId] = useState<string | null>(null);
+  const confirmDriver = driverSummaries.find((d) => d.driverId === confirmDriverId);
   const unreconciled = 1;
   return (
     <>
@@ -546,12 +592,14 @@ function PayablesOverview({
         <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">By Driver</p>
         <div className="space-y-2">
           {driverSummaries.map((driver) => (
-            <button
+            <div
               key={driver.driverId}
-              onClick={() => onSelectDriver(driver.driverId)}
-              className="w-full rounded-[16px] bg-white overflow-hidden flex items-center active:bg-black/[0.02] transition-colors"
+              className="rounded-[16px] bg-white overflow-hidden"
             >
-              <div className="flex-1 flex items-center gap-3 px-4 py-3">
+              <button
+                onClick={() => onSelectDriver(driver.driverId)}
+                className="w-full flex items-center gap-3 px-4 py-3 active:bg-black/[0.02] transition-colors"
+              >
                 <div
                   className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
                   style={{ backgroundColor: driver.color }}
@@ -578,11 +626,37 @@ function PayablesOverview({
                   )}
                 </div>
                 <ChevronRight className="h-4 w-4 text-black/20 shrink-0" />
-              </div>
-            </button>
+              </button>
+              {driver.unpaidCount > 0 && (
+                <div className="px-4 pb-3">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmDriverId(driver.driverId);
+                    }}
+                    className="w-full h-[36px] rounded-[10px] bg-[#16a34a] text-white text-[12px] font-semibold flex items-center justify-center gap-1.5 active:opacity-80"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    Mark paid · ${driver.owed.toFixed(2)}
+                  </button>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       </div>
+
+      {confirmDriverId && confirmDriver && (
+        <ConfirmOverlay
+          title="Mark all as paid?"
+          message={`This will mark ${confirmDriver.unpaidCount} ride${confirmDriver.unpaidCount !== 1 ? "s" : ""} for ${confirmDriver.name} as paid ($${confirmDriver.owed.toFixed(2)} total).`}
+          onConfirm={() => {
+            onMarkDriverPaid(confirmDriverId);
+            setConfirmDriverId(null);
+          }}
+          onCancel={() => setConfirmDriverId(null)}
+        />
+      )}
     </>
   );
 }
