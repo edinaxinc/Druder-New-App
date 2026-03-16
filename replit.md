@@ -67,9 +67,15 @@ Preferred communication style: Simple, everyday language.
 ### Toll Calculation
 - **API**: Switched from deprecated Directions API to **Google Routes API v2** (`computeRoutes`). Returns both `durationSeconds` and `tollCostUsd` in a single call.
 - **Toll Handling Setting**: Stored as `tollHandling` on `pricingSettings` table. Options: `"include"` (added to route price), `"driver_absorbs"` (not charged to client), `"passthrough"` (separate invoice line).
-- **Projection endpoint**: Returns `tollCostUsd` (null if no tolls on route) and `tollHandling`. When `"include"`, toll is added to `regularPrice` (client billing). `basePrice` (bid baseline) is always toll-free.
+- **Projection endpoint**: Returns `tollCostUsd` (null if no tolls on route) and `tollHandling`. When `"include"`, toll is added to `regularPrice` (client billing). `basePrice` (bid baseline) is always toll-free. Also stores `tollCostUsd` on the route record for use at completion time.
 - **UI**: Toll row shown in Pricing Snapshot card (AssignedRouteSheet, AllBidsSheet) and Projected Price card (IncomingRouteSheet) whenever toll data is available, with color-coded pill labels per handling mode.
 - **Settings**: Segmented control in Pricing Settings sheet to choose toll handling mode.
+- **Driver Toll Reimbursement**: `reimburseTolls` boolean on `pricingSettings`, `bidPricingSettings`, and `drivers` tables. Toggle in Pricing Settings, Bid Pricing Settings, and per-driver contact form.
+  - **Priority**: Per-driver contact `reimburseTolls` (nullable) → driver's own `pricingSettings.reimburseTolls`.
+  - **At completion**: When `effectiveReimburseTolls` is true, `route.tollCostUsd` is added to driver pay.
+  - **Owner price**: `tollCostUsd` added to owner's ride history price when `tollHandling === "include"`.
+  - **Mismatch warning**: `assigner-driver-pricing` endpoint returns `tollMismatch` when driver expects reimbursement but sender's toll handling is "driver_absorbs". Shown as amber warning banner in SaveClientSheet during acceptance flow.
+  - **`tollCostUsd` on routes table**: Stored at projection time so it's available for completion calculations without re-querying Google.
 
 ### Driver Pay Rate Fallback
 - **Priority order**: (1) Per-driver custom rate from sender's driver contact, (2) Driver's own pricing settings, (3) Sender's pricing settings (last resort if driver has no user account).

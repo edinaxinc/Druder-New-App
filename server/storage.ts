@@ -1177,6 +1177,25 @@ export class DatabaseStorage implements IStorage {
       price = (drivingHours * 2 * hourlyDrivingRate) +
               (stopCount * pricePerStop);
     }
+
+    if (isDriverCompletingAssignedRoute && route.tollCostUsd && route.tollCostUsd > 0) {
+      let effectiveReimburseTolls = false;
+      if (route.ownerId && ownerId) {
+        const assignerDrivers = await this.getAllDrivers(route.ownerId);
+        const rtDriverRec = route.driverId ? assignerDrivers.find(d => d.id === route.driverId) : null;
+        const rtUserRec = assignerDrivers.find(d => d.userId === ownerId);
+        const tollPricingRec = rtDriverRec || rtUserRec;
+        if (tollPricingRec && tollPricingRec.reimburseTolls !== null && tollPricingRec.reimburseTolls !== undefined) {
+          effectiveReimburseTolls = tollPricingRec.reimburseTolls;
+        } else {
+          const driverOwnPricingForTolls = await this.getPricingSettings(ownerId);
+          effectiveReimburseTolls = driverOwnPricingForTolls?.reimburseTolls ?? false;
+        }
+      }
+      if (effectiveReimburseTolls) {
+        price += route.tollCostUsd;
+      }
+    }
     
     price = Math.round(price * 100) / 100;
     
@@ -1266,6 +1285,10 @@ export class DatabaseStorage implements IStorage {
       } else {
         ownerPrice = (drivingHours * 2 * ownerDrivingRate) +
                      (stopCount * ownerStopPrice);
+      }
+      const ownerTollHandling = ownerPricing?.tollHandling || "driver_absorbs";
+      if (route.tollCostUsd && route.tollCostUsd > 0 && ownerTollHandling === "include") {
+        ownerPrice += route.tollCostUsd;
       }
       ownerPrice = Math.round(ownerPrice * 100) / 100;
 

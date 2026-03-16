@@ -411,7 +411,7 @@ export default function Home() {
       if (pricingRes.ok) {
         pricing = await pricingRes.json();
       }
-      if (pricing && pricing.ratesDiffer) {
+      if (pricing && (pricing.ratesDiffer || pricing.tollMismatch)) {
         pricingNeedsConfirmation = true;
       }
     } catch {}

@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Plus, Trash2, Phone, AlertTriangle, Sun, Moon, Monitor, ChevronRight, ChevronLeft, Upload, X, Mail, Search, Camera } from "lucide-react";
 import { FaUser, FaUsers, FaIdCard, FaDollarSign, FaMapMarkerAlt, FaFileInvoiceDollar, FaPalette, FaSignOutAlt, FaHome, FaSchool, FaChurch, FaUtensils, FaStore, FaBuilding, FaTree, FaHospital } from "react-icons/fa";
+import { Switch } from "@/components/ui/switch";
 import { ConfirmSheet } from "@/components/confirm-sheet";
 import { CreateClientSheet } from "@/components/create-client-sheet";
 import { CreateDriverSheet } from "@/components/create-driver-sheet";
@@ -52,11 +53,13 @@ export default function SettingsPage() {
   const [pricePerStop, setPricePerStop] = useState("0");
   const [roundTripPercent, setRoundTripPercent] = useState("50");
   const [tollHandling, setTollHandling] = useState<"include" | "driver_absorbs" | "passthrough">("driver_absorbs");
+  const [reimburseTolls, setReimburseTolls] = useState(false);
 
   const [bidHourlyDrivingRate, setBidHourlyDrivingRate] = useState("0");
   const [bidHourlyWaitingRate, setBidHourlyWaitingRate] = useState("0");
   const [bidPricePerStop, setBidPricePerStop] = useState("0");
   const [bidRoundTripPercent, setBidRoundTripPercent] = useState("50");
+  const [bidReimburseTolls, setBidReimburseTolls] = useState(false);
   const [addressName, setAddressName] = useState("");
   const [addressValue, setAddressValue] = useState("");
   const [addressIcon, setAddressIcon] = useState("other");
@@ -159,11 +162,11 @@ export default function SettingsPage() {
     queryKey: ["/api/drivers"],
   });
 
-  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number; tollHandling: "include" | "driver_absorbs" | "passthrough" }>({
+  const { data: pricing } = useQuery<{ weeklyRate: number; hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number; tollHandling: "include" | "driver_absorbs" | "passthrough"; reimburseTolls?: boolean }>({
     queryKey: ["/api/pricing"],
   });
 
-  const { data: bidPricing } = useQuery<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number }>({
+  const { data: bidPricing } = useQuery<{ hourlyDrivingRate: number; hourlyWaitingRate: number; pricePerStop: number; roundTripPercent: number; reimburseTolls?: boolean }>({
     queryKey: ["/api/bid-pricing"],
   });
 
@@ -269,6 +272,7 @@ export default function SettingsPage() {
       setPricePerStop(pricing.pricePerStop.toString());
       setRoundTripPercent(pricing.roundTripPercent.toString());
       setTollHandling(pricing.tollHandling || "driver_absorbs");
+      setReimburseTolls(pricing.reimburseTolls ?? false);
     }
   }, [pricing]);
 
@@ -278,6 +282,7 @@ export default function SettingsPage() {
       setBidHourlyWaitingRate(bidPricing.hourlyWaitingRate.toString());
       setBidPricePerStop(bidPricing.pricePerStop.toString());
       setBidRoundTripPercent(bidPricing.roundTripPercent.toString());
+      setBidReimburseTolls(bidPricing.reimburseTolls ?? false);
     }
   }, [bidPricing]);
 
@@ -524,6 +529,7 @@ export default function SettingsPage() {
       pricePerStop: parseFloat(pricePerStop) || 0,
       roundTripPercent: parseFloat(roundTripPercent) || 50,
       tollHandling,
+      reimburseTolls,
     });
   };
 
@@ -533,6 +539,7 @@ export default function SettingsPage() {
       hourlyWaitingRate: parseFloat(bidHourlyWaitingRate) || 0,
       pricePerStop: parseFloat(bidPricePerStop) || 0,
       roundTripPercent: parseFloat(bidRoundTripPercent) || 50,
+      reimburseTolls: bidReimburseTolls,
     });
   };
 
@@ -1347,6 +1354,23 @@ export default function SettingsPage() {
                 </p>
               </div>
 
+              <div className="space-y-2">
+                <Label>Toll Reimbursement</Label>
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded-xl">
+                  <div className="flex-1 pr-3">
+                    <p className="text-sm font-medium">Reimburse tolls to drivers</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      When enabled, toll costs are added to driver pay on route completion
+                    </p>
+                  </div>
+                  <Switch
+                    checked={reimburseTolls}
+                    onCheckedChange={setReimburseTolls}
+                    data-testid="switch-reimburse-tolls"
+                  />
+                </div>
+              </div>
+
               <ActionButton 
                 variant="dark"
                 onClick={handleSavePricing} 
@@ -1431,6 +1455,22 @@ export default function SettingsPage() {
                   data-testid="input-bid-round-trip-percent"
                 />
                 <p className="text-sm text-muted-foreground">Percentage of driving cost added for round-trip return leg</p>
+              </div>
+              <div className="space-y-2">
+                <Label>Toll Reimbursement</Label>
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded-xl">
+                  <div className="flex-1 pr-3">
+                    <p className="text-sm font-medium">Reimburse tolls to drivers</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">
+                      Add toll costs to driver pay for bid routes
+                    </p>
+                  </div>
+                  <Switch
+                    checked={bidReimburseTolls}
+                    onCheckedChange={setBidReimburseTolls}
+                    data-testid="switch-bid-reimburse-tolls"
+                  />
+                </div>
               </div>
               <ActionButton
                 variant="dark"

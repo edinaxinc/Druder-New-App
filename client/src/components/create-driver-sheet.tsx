@@ -51,6 +51,7 @@ export function CreateDriverSheet({
   const [roundTripPercent, setRoundTripPercent] = useState("");
   const [showingDriverOwnPricing, setShowingDriverOwnPricing] = useState(false);
   const [includeInBroadcast, setIncludeInBroadcast] = useState(true);
+  const [driverReimburseTolls, setDriverReimburseTolls] = useState<boolean | null>(null);
 
   const hasPerDriverPricing = editingDriver ? (editingDriver.hourlyDrivingRate != null || editingDriver.hourlyWaitingRate != null || editingDriver.pricePerStop != null || editingDriver.roundTripPercent != null) : false;
 
@@ -98,6 +99,7 @@ export function CreateDriverSheet({
         setPricingExpanded(hasPricing);
         setShowingDriverOwnPricing(false);
         setIncludeInBroadcast(editingDriver.includeInBroadcast ?? true);
+        setDriverReimburseTolls(editingDriver.reimburseTolls ?? null);
       } else if (prefillUser) {
         setDriverName(prefillUser.fullName);
         setDriverPhone(prefillUser.phone);
@@ -109,6 +111,7 @@ export function CreateDriverSheet({
         setPricingExpanded(false);
         setShowingDriverOwnPricing(false);
         setIncludeInBroadcast(true);
+        setDriverReimburseTolls(null);
       } else {
         setDriverName("");
         setDriverPhone("");
@@ -119,6 +122,7 @@ export function CreateDriverSheet({
         setPricingExpanded(false);
         setShowingDriverOwnPricing(false);
         setIncludeInBroadcast(true);
+        setDriverReimburseTolls(null);
       }
       setMatchedUser(editingDriver ? null : (prefillUser || null));
       setPendingMatch(null);
@@ -191,6 +195,7 @@ export function CreateDriverSheet({
       pricePerStop: pricePerStop ? parseFloat(pricePerStop) : null,
       roundTripPercent: roundTripPercent ? parseFloat(roundTripPercent) : null,
       includeInBroadcast,
+      reimburseTolls: driverReimburseTolls,
     };
     if (editingDriver) {
       updateDriverMutation.mutate({ id: editingDriver.id, driver: driverData });
@@ -367,6 +372,37 @@ export function CreateDriverSheet({
                   onCheckedChange={setIncludeInBroadcast}
                   data-testid="toggle-driver-broadcast"
                 />
+              </div>
+
+              <div className="flex items-center justify-between p-4 border border-border rounded-[20px]">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-amber-500/10 flex items-center justify-center">
+                    <DollarSign className="h-4 w-4 text-amber-600" />
+                  </div>
+                  <div>
+                    <p className="font-medium text-sm">Reimburse tolls</p>
+                    <p className="text-xs text-muted-foreground">
+                      {driverReimburseTolls === null ? "Inherit driver's own setting" : driverReimburseTolls ? "Tolls added to pay" : "Driver covers tolls"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {driverReimburseTolls !== null && (
+                    <button
+                      type="button"
+                      onClick={() => setDriverReimburseTolls(null)}
+                      className="text-[10px] text-muted-foreground underline"
+                      data-testid="button-reset-driver-tolls"
+                    >
+                      Reset
+                    </button>
+                  )}
+                  <Switch
+                    checked={driverReimburseTolls ?? false}
+                    onCheckedChange={(checked) => setDriverReimburseTolls(checked)}
+                    data-testid="toggle-driver-reimburse-tolls"
+                  />
+                </div>
               </div>
 
               <div className="flex gap-3 pt-4">
