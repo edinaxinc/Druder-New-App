@@ -110,6 +110,7 @@ export interface IStorage {
   getRideHistoryById(id: string, ownerId?: string): Promise<RideHistory | undefined>;
   createRideHistory(ride: InsertRideHistory, ownerId?: string): Promise<RideHistory>;
   updateRideHistory(id: string, ride: InsertRideHistory, ownerId?: string): Promise<RideHistory | undefined>;
+  updateRideHistoryDriverPaid(id: string, paid: boolean, ownerId?: string): Promise<RideHistory | undefined>;
   deleteRideHistory(id: string, ownerId?: string): Promise<boolean>;
   resetAllData(ownerId?: string): Promise<void>;
   
@@ -1413,6 +1414,20 @@ export class DatabaseStorage implements IStorage {
         waitingSeconds: insertRide.waitingSeconds || 0,
         stopsCount: insertRide.stopsCount || 0,
       })
+      .where(whereClause)
+      .returning();
+    return updated;
+  }
+
+  async updateRideHistoryDriverPaid(id: string, paid: boolean, ownerId?: string): Promise<RideHistory | undefined> {
+    const whereClause = ownerId 
+      ? and(eq(rideHistory.id, id), eq(rideHistory.ownerId, ownerId))
+      : eq(rideHistory.id, id);
+    const [existing] = await db.select().from(rideHistory).where(whereClause);
+    if (!existing) return undefined;
+    const [updated] = await db
+      .update(rideHistory)
+      .set({ driverPaid: paid })
       .where(whereClause)
       .returning();
     return updated;

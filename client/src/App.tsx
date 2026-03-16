@@ -16,6 +16,7 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
 import History from "@/pages/history";
+import Finance from "@/pages/finance";
 import Chat from "@/pages/chat";
 import Login from "@/pages/login";
 import AdminLayout from "@/pages/admin/admin-layout";
@@ -70,6 +71,7 @@ function Router() {
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/chat" component={() => <ProtectedRoute component={Chat} />} />
       <Route path="/history" component={() => <ProtectedRoute component={History} />} />
+      <Route path="/finance" component={() => <ProtectedRoute component={Finance} />} />
       <Route path="/login" component={Login} />
       <Route path="/admin" component={() => <ProtectedRoute component={() => <AdminPage><AdminDashboard /></AdminPage>} />} />
       <Route path="/admin/users/:id">

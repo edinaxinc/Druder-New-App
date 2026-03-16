@@ -1210,6 +1210,20 @@ export async function registerRoutes(
     }
   });
 
+  app.patch("/api/ride-history/:id/driver-paid", async (req, res) => {
+    try {
+      const userId = getUserId(req);
+      if (!userId) return res.status(401).json({ error: "Not authenticated" });
+      const { paid } = req.body;
+      if (typeof paid !== "boolean") return res.status(400).json({ error: "paid must be a boolean" });
+      const ride = await storage.updateRideHistoryDriverPaid(req.params.id, paid, userId);
+      if (!ride) return res.status(404).json({ error: "Ride history not found" });
+      res.json(ride);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to update driver paid status" });
+    }
+  });
+
   app.delete("/api/ride-history/:id", async (req, res) => {
     try {
       const userId = getUserId(req);
