@@ -144,26 +144,6 @@ export default function FinancePage() {
     },
   });
 
-  const sendInvoiceMutation = useMutation({
-    mutationFn: async ({ id, toEmail, ccEmail, subject, message, paymentInfo }: { id: string; toEmail: string; ccEmail?: string; subject?: string; message?: string; paymentInfo?: string }) => {
-      const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail, subject, message, paymentInfo });
-      return res.json() as Promise<{ success?: boolean; warning?: string }>;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
-      if (selectedInvoiceId) queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
-      if (data?.warning || data?.success === false) {
-        toast({ title: "Email delivery failed", description: data.warning || "Email delivery failed", variant: "destructive" });
-      } else {
-        toast({ title: "Invoice sent successfully", variant: "success" });
-      }
-    },
-    onError: (error: Error) => {
-      toast({ title: error?.message || "Failed to send invoice", variant: "destructive" });
-    },
-  });
-
   const recordPaymentMutation = useMutation({
     mutationFn: ({ id, amount }: { id: string; amount: number }) =>
       apiRequest("POST", `/api/invoices/${id}/payment`, { amount }),
@@ -453,21 +433,19 @@ export default function FinancePage() {
                     <button key={client.clientId || client.name}
                       onClick={() => { setSelectedClientId(client.clientId || client.name); setEarningsView("client-detail"); }}
                       data-testid={`card-earnings-client-${client.clientId || client.name}`}
-                      className="w-full rounded-[16px] bg-background overflow-hidden flex items-center active:bg-muted/50">
-                      <div className="w-1 self-stretch" style={{ backgroundColor: client.color }} />
-                      <div className="flex-1 flex items-center justify-between px-4 py-3">
-                        <div className="text-left">
-                          <p className="text-[14px] font-semibold text-foreground">{client.name}</p>
-                          <p className="text-[12px] text-muted-foreground">{client.count} ride{client.count !== 1 ? "s" : ""}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="text-right">
-                            <p className="text-[16px] font-bold text-foreground">${client.total.toFixed(2)}</p>
-                            {client.outstanding > 0 && <p className="text-[10px] text-amber-600 font-medium">${client.outstanding.toFixed(2)} outstanding</p>}
-                          </div>
-                          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
-                        </div>
+                      className="w-full rounded-[16px] bg-background overflow-hidden flex items-center gap-3 px-4 py-3 active:bg-muted/50">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: client.color }}>
+                        {getInitials(client.name)}
                       </div>
+                      <div className="flex-1 text-left min-w-0">
+                        <p className="text-[14px] font-semibold text-foreground">{client.name}</p>
+                        <p className="text-[12px] text-muted-foreground">{client.count} ride{client.count !== 1 ? "s" : ""}</p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="text-[16px] font-bold text-foreground">${client.total.toFixed(2)}</p>
+                        {client.outstanding > 0 && <p className="text-[10px] text-amber-600 font-medium">${client.outstanding.toFixed(2)} outstanding</p>}
+                      </div>
+                      <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
                     </button>
                   ))}
                 </div>
@@ -582,13 +560,13 @@ export default function FinancePage() {
         rideHistory={history}
         onRecordPayment={(amount) => { if (selectedInvoiceId) recordPaymentMutation.mutate({ id: selectedInvoiceId, amount }); }}
         onUpdateStatus={(status) => { if (selectedInvoiceId) updateInvoiceStatusMutation.mutate({ id: selectedInvoiceId, status }); }}
-        onSendInvoice={(toEmail, ccEmail, subject, message, paymentInfo) => { if (selectedInvoiceId) sendInvoiceMutation.mutate({ id: selectedInvoiceId, toEmail, ccEmail, subject, message, paymentInfo }); }}
+        onSendInvoice={undefined}
         onDeleteInvoice={() => { if (selectedInvoiceId) deleteInvoiceMutation.mutate(selectedInvoiceId); }}
         onRegenerateInvoice={() => { if (selectedInvoiceId) regenerateInvoiceMutation.mutate(selectedInvoiceId); }}
         onRemoveItem={(itemId) => { if (selectedInvoiceId) removeInvoiceItemMutation.mutate({ invoiceId: selectedInvoiceId, itemId }); }}
         isRecordingPayment={recordPaymentMutation.isPending}
         isUpdatingStatus={updateInvoiceStatusMutation.isPending}
-        isSendingInvoice={sendInvoiceMutation.isPending}
+        isSendingInvoice={false}
         isDeletingInvoice={deleteInvoiceMutation.isPending}
         isRegenerating={regenerateInvoiceMutation.isPending}
         isRemovingItem={removeInvoiceItemMutation.isPending}
