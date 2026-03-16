@@ -98,6 +98,7 @@ export interface IStorage {
   startRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
   stopRouteTimer(id: string, ownerId?: string): Promise<Route | undefined>;
   updateRouteAssignmentStatus(id: string, status: "accepted" | "rejected", ownerId?: string): Promise<Route | undefined>;
+  updateRouteTollCost(id: string, tollCostUsd: number): Promise<void>;
   claimOpenRoute(routeId: string, driverId: string, driverName: string): Promise<Route | null>;
   
   // Multi-state timer methods
@@ -696,6 +697,10 @@ export class DatabaseStorage implements IStorage {
     return updatedRoute;
   }
 
+  async updateRouteTollCost(id: string, tollCostUsd: number): Promise<void> {
+    await db.update(routes).set({ tollCostUsd }).where(eq(routes.id, id));
+  }
+
   async claimOpenRoute(routeId: string, driverId: string, driverName: string): Promise<Route | null> {
     const result = await db
       .update(routes)
@@ -1181,15 +1186,20 @@ export class DatabaseStorage implements IStorage {
     if (isDriverCompletingAssignedRoute && route.tollCostUsd && route.tollCostUsd > 0) {
       let effectiveReimburseTolls = false;
       if (route.ownerId && ownerId) {
-        const assignerDrivers = await this.getAllDrivers(route.ownerId);
-        const rtDriverRec = route.driverId ? assignerDrivers.find(d => d.id === route.driverId) : null;
-        const rtUserRec = assignerDrivers.find(d => d.userId === ownerId);
-        const tollPricingRec = rtDriverRec || rtUserRec;
-        if (tollPricingRec && tollPricingRec.reimburseTolls !== null && tollPricingRec.reimburseTolls !== undefined) {
-          effectiveReimburseTolls = tollPricingRec.reimburseTolls;
+        if (route.assignmentType === "bid") {
+          const senderBidPricing = await this.getBidPricingSettings(route.ownerId);
+          effectiveReimburseTolls = senderBidPricing?.reimburseTolls ?? false;
         } else {
-          const driverOwnPricingForTolls = await this.getPricingSettings(ownerId);
-          effectiveReimburseTolls = driverOwnPricingForTolls?.reimburseTolls ?? false;
+          const assignerDrivers = await this.getAllDrivers(route.ownerId);
+          const rtDriverRec = route.driverId ? assignerDrivers.find(d => d.id === route.driverId) : null;
+          const rtUserRec = assignerDrivers.find(d => d.userId === ownerId);
+          const tollPricingRec = rtDriverRec || rtUserRec;
+          if (tollPricingRec && tollPricingRec.reimburseTolls !== null && tollPricingRec.reimburseTolls !== undefined) {
+            effectiveReimburseTolls = tollPricingRec.reimburseTolls;
+          } else {
+            const driverOwnPricingForTolls = await this.getPricingSettings(ownerId);
+            effectiveReimburseTolls = driverOwnPricingForTolls?.reimburseTolls ?? false;
+          }
         }
       }
       if (effectiveReimburseTolls) {

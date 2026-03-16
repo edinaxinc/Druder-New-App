@@ -19,6 +19,7 @@ interface ProjectionData {
   regularPrice: number;
   tollCostUsd: number | null;
   tollHandling: "include" | "driver_absorbs" | "passthrough";
+  senderReimbursesTolls?: boolean;
 }
 
 interface AllBidsSheetProps {
@@ -135,6 +136,19 @@ export function AllBidsSheet({
                               : "driver pays"}
                           </span>
                         </div>
+                      </div>
+                    )}
+                    {projection.tollCostUsd !== null && (
+                      <div className="border-t border-border px-4 py-1.5 flex items-center justify-between">
+                        <span className="text-xs text-muted-foreground">Driver toll reimbursement</span>
+                        <span className={cn(
+                          "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
+                          projection.senderReimbursesTolls
+                            ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300"
+                            : "bg-muted text-muted-foreground"
+                        )}>
+                          {projection.senderReimbursesTolls ? "reimbursed" : "not reimbursed"}
+                        </span>
                       </div>
                     )}
 

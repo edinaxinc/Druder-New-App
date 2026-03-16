@@ -18,8 +18,10 @@ interface DriverPricing {
   ratesDiffer: boolean;
   hasPerDriverPricing: boolean;
   hasAgreedRates: boolean;
-  driverReimburseTolls?: boolean;
-  senderTollHandling?: string;
+  effectiveTollReimbursement?: boolean;
+  driverExpectsTollReimbursement?: boolean;
+  tollReimburseDiffers?: boolean;
+  routeTollCostUsd?: number | null;
   tollMismatch?: boolean;
 }
 
@@ -209,11 +211,20 @@ export function SaveClientSheet({
 
           {driverPricing?.tollMismatch && (
             <div className="px-6 pb-4">
-              <div className="flex items-center gap-2 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-[12px]">
-                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
-                <p className="text-xs text-amber-700 dark:text-amber-400">
-                  This driver expects toll reimbursement, but your toll setting is set to "Driver Pays". Toll costs will be added to driver pay on completion.
-                </p>
+              <div className="flex flex-col gap-2 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-[12px]">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                  <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                    Toll reimbursement mismatch
+                  </p>
+                </div>
+                <div className="text-xs text-amber-700/80 dark:text-amber-400/80 space-y-0.5 pl-6">
+                  <p>Driver expects: {driverPricing.driverExpectsTollReimbursement ? "Tolls reimbursed" : "No toll reimbursement"}</p>
+                  <p>Your setting: {driverPricing.effectiveTollReimbursement ? "Reimburse tolls" : "No toll reimbursement"}</p>
+                  {driverPricing.routeTollCostUsd != null && driverPricing.routeTollCostUsd > 0 && (
+                    <p className="font-medium">Estimated toll: ${driverPricing.routeTollCostUsd.toFixed(2)}</p>
+                  )}
+                </div>
               </div>
             </div>
           )}

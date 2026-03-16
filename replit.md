@@ -76,6 +76,7 @@ Preferred communication style: Simple, everyday language.
   - **Owner price**: `tollCostUsd` added to owner's ride history price when `tollHandling === "include"`.
   - **Mismatch warning**: `assigner-driver-pricing` endpoint returns `tollMismatch` when driver expects reimbursement but sender's toll handling is "driver_absorbs". Shown as amber warning banner in SaveClientSheet during acceptance flow.
   - **`tollCostUsd` on routes table**: Stored at projection time so it's available for completion calculations without re-querying Google.
+  - **Bid routes**: For bid-type routes, `bidPricingSettings.reimburseTolls` is used instead of per-driver contact override. This applies in both the `assigner-driver-pricing` endpoint and `completeRoute` handler.
 
 ### Driver Pay Rate Fallback
 - **Priority order**: (1) Per-driver custom rate from sender's driver contact, (2) Driver's own pricing settings, (3) Sender's pricing settings (last resort if driver has no user account).
