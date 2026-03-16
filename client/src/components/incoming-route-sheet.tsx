@@ -84,7 +84,7 @@ export function IncomingRouteSheet({
       if (!res.ok) throw new Error("Failed to get projection");
       return res.json();
     },
-    enabled: open && isBidRoute && !!route?.id,
+    enabled: open && !!route?.id,
   });
 
   const { data: platformSettings } = useQuery<{ bidMinPercent: number; bidMaxPercent: number }>({
