@@ -593,7 +593,7 @@ export default function FinancePage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7]">
+      <div className="min-h-screen bg-background">
         <div className="bg-background px-4 pt-4 pb-3">
           <Skeleton className="h-7 w-32" />
         </div>
@@ -608,7 +608,7 @@ export default function FinancePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7]">
+    <div className="min-h-screen bg-background">
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
         <div className="px-4 pt-4 pb-1">
           <div className="flex items-center gap-3 mb-1">
