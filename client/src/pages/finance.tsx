@@ -104,6 +104,7 @@ export default function FinancePage() {
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<InvoiceStatusFilter>("all");
   const [invoiceClientFilter, setInvoiceClientFilter] = useState<string>("all");
   const [invoiceByClientSelected, setInvoiceByClientSelected] = useState<string | null>(null);
+  const [invoicesFilterOpen, setInvoicesFilterOpen] = useState(false);
 
   const [confirmMarkAllOpen, setConfirmMarkAllOpen] = useState(false);
   const [confirmToggleRideId, setConfirmToggleRideId] = useState<string | null>(null);
@@ -896,6 +897,9 @@ export default function FinancePage() {
             byClientSelected={invoiceByClientSelected}
             onSelectClient={setInvoiceByClientSelected}
             onSelectInvoice={(id) => setSelectedInvoiceId(id)}
+            filterOpen={invoicesFilterOpen}
+            onFilterOpenChange={setInvoicesFilterOpen}
+            onResetFilters={() => { setInvoiceStatusFilter("all"); setInvoiceClientFilter("all"); }}
           />
         )}
       </div>
@@ -1665,7 +1669,68 @@ function InvoiceRow({ inv, onClick }: { inv: Invoice; onClick: () => void }) {
   );
 }
 
-function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSearchChange, statusFilter, onStatusChange, clientFilter, onClientChange, clients, allClients, byClientSelected, onSelectClient, onSelectInvoice }: {
+function InvoicesFilterSheet({ open, onOpenChange, statusFilter, onStatusChange, clientFilter, onClientChange, clients, onReset }: {
+  open: boolean; onOpenChange: (v: boolean) => void;
+  statusFilter: InvoiceStatusFilter; onStatusChange: (v: InvoiceStatusFilter) => void;
+  clientFilter: string; onClientChange: (v: string) => void;
+  clients: string[];
+  onReset: () => void;
+}) {
+  const isDefault = statusFilter === "all" && clientFilter === "all";
+  const statusOptions: { key: InvoiceStatusFilter; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "draft", label: "Draft" },
+    { key: "sent", label: "Sent" },
+    { key: "paid", label: "Paid" },
+  ];
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="flex flex-row items-center justify-between pb-2">
+          <DrawerTitle className="text-[16px] font-bold">Filters</DrawerTitle>
+          {!isDefault && (
+            <button onClick={onReset} className="text-[13px] font-medium text-primary" data-testid="button-reset-invoices-filters">
+              Reset
+            </button>
+          )}
+        </DrawerHeader>
+        <DrawerDescription className="sr-only">Filter invoices by status and client</DrawerDescription>
+        <div className="px-4 pb-6 space-y-5">
+          <div>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Status</p>
+            <div className="flex rounded-[12px] bg-muted p-0.5">
+              {statusOptions.map(o => (
+                <button key={o.key} onClick={() => onStatusChange(o.key)} data-testid={`filter-invoice-${o.key}`}
+                  className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${statusFilter === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {clients.length > 0 && (
+            <div>
+              <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Client</p>
+              <div className="flex flex-wrap gap-1.5">
+                <button onClick={() => onClientChange("all")} data-testid="filter-invoice-client-all"
+                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all ${clientFilter === "all" ? "bg-[#d97706] text-white" : "bg-muted text-muted-foreground"}`}>
+                  All clients
+                </button>
+                {clients.map(c => (
+                  <button key={c} onClick={() => onClientChange(c)} data-testid={`filter-invoice-client-${c}`}
+                    className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all ${clientFilter === c ? "bg-[#d97706] text-white" : "bg-muted text-muted-foreground"}`}>
+                    {c.split(" ")[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
+function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSearchChange, statusFilter, onStatusChange, clientFilter, onClientChange, clients, allClients, byClientSelected, onSelectClient, onSelectInvoice, filterOpen, onFilterOpenChange, onResetFilters }: {
   invoices: Invoice[]; allInvoices: Invoice[];
   view: InvoicesView; onViewChange: (v: InvoicesView) => void;
   search: string; onSearchChange: (v: string) => void;
@@ -1676,6 +1741,8 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
   byClientSelected: string | null;
   onSelectClient: (name: string) => void;
   onSelectInvoice: (id: string) => void;
+  filterOpen: boolean; onFilterOpenChange: (v: boolean) => void;
+  onResetFilters: () => void;
 }) {
   const totalAll = allInvoices.reduce((s, i) => s + (i.totalAmount || 0), 0);
   const totalPaid = allInvoices.filter(i => i.status === "paid").reduce((s, i) => s + (i.totalAmount || 0), 0);
@@ -1814,29 +1881,24 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
         </button>
       </div>
 
-      <SearchBar value={search} onChange={onSearchChange} placeholder="Search client or invoice #..." />
+      <SearchBarWithFilter
+        value={search}
+        onChange={onSearchChange}
+        placeholder="Search client or invoice #..."
+        hasActiveFilters={statusFilter !== "all" || clientFilter !== "all"}
+        onFilterPress={() => onFilterOpenChange(true)}
+      />
 
-      <div className="mx-4 mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-        {(["all", "draft", "sent", "paid"] as const).map(f => (
-          <button key={f} onClick={() => onStatusChange(f)} data-testid={`filter-invoice-${f}`}
-            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${statusFilter === f ? "bg-[#d97706] text-white" : "bg-muted text-muted-foreground"}`}>
-            {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
-          </button>
-        ))}
-      </div>
-
-      <div className="mx-4 mt-1.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-        <button onClick={() => onClientChange("all")}
-          className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === "all" ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
-          All clients
-        </button>
-        {clients.map(c => (
-          <button key={c} onClick={() => onClientChange(c)}
-            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === c ? "bg-foreground text-background" : "bg-muted text-muted-foreground"}`}>
-            {c.split(" ")[0]}
-          </button>
-        ))}
-      </div>
+      <InvoicesFilterSheet
+        open={filterOpen}
+        onOpenChange={onFilterOpenChange}
+        statusFilter={statusFilter}
+        onStatusChange={onStatusChange}
+        clientFilter={clientFilter}
+        onClientChange={onClientChange}
+        clients={clients}
+        onReset={onResetFilters}
+      />
 
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Invoices ({invoices.length})</p>
