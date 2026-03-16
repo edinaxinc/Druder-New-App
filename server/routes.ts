@@ -342,7 +342,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const pricing = await storage.getPricingSettings(userId);
-      res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50, tollHandling: "driver_absorbs" });
+      res.json(pricing || { weeklyRate: 0, hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50, tollHandling: "driver_absorbs", reimburseTolls: false });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch pricing settings" });
     }
@@ -366,7 +366,7 @@ export async function registerRoutes(
     try {
       const userId = getUserId(req);
       const settings = await storage.getBidPricingSettings(userId);
-      res.json(settings || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50 });
+      res.json(settings || { hourlyDrivingRate: 0, hourlyWaitingRate: 0, pricePerStop: 0, roundTripPercent: 50, reimburseTolls: false });
     } catch (error) {
       res.status(500).json({ error: "Failed to fetch bid pricing settings" });
     }
