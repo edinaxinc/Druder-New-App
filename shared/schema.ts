@@ -286,6 +286,7 @@ export const rideHistory = pgTable("ride_history", {
   drivingSeconds: integer("driving_seconds").default(0),
   waitingSeconds: integer("waiting_seconds").default(0),
   stopsCount: integer("stops_count").default(0),
+  driverPaid: boolean("driver_paid").notNull().default(false),
   ownerId: varchar("owner_id", { length: 36 }),
 });
 

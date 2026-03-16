@@ -80,6 +80,14 @@ Preferred communication style: Simple, everyday language.
 - **UI**: Pricing Preview card on CreateRouteSheet Step 3 (summary) shows estimated revenue, driver cost, and margin. Red warning banner appears when margin is negative.
 - **Assignment types**: Specific driver shows custom/driver's rate; bid shows bid baseline; open/broadcast shows message that cost depends on claiming driver.
 
+### Finance Page
+- **Route**: `/finance` with bottom navbar entry (FaChartLine icon).
+- **Three tabs**: Earnings (blue), Payables (green), Invoices (amber).
+- **Earnings tab**: Shows total earned vs outstanding by client, with period filter (week/month/custom/all), search, and invoice status filters. Client drill-down shows individual rides with per-ride invoice creation.
+- **Payables tab**: Tracks driver pay status via `driverPaid` boolean on `rideHistory`. Shows total owed vs paid out, driver summaries with "Mark paid" buttons, and driver drill-down with individual ride pay toggles.
+- **Invoices tab**: Lists all invoices with status/client filters, or "By client" view showing client contact cards with invoice summaries. Click any invoice to open InvoiceDetailModal.
+- **API**: `PATCH /api/ride-history/:id/driver-paid` toggles `driverPaid` status. Uses ConfirmSheet for all toggle/mark-all actions.
+
 ### Application Logic
 - Routes organized by day (Sunday-Friday).
 - Weekly reset of completion status.
