@@ -86,7 +86,7 @@ function TabBar({ active, onChange }: { active: FinanceTab; onChange: (t: Financ
           style={
             active === t.key
               ? { backgroundColor: t.color, color: "#fff" }
-              : { backgroundColor: "#252838", color: "rgba(255,255,255,0.7)" }
+              : { backgroundColor: "#252838", color: "#fff" }
           }
         >
           {t.label}
