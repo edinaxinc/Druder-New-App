@@ -1,26 +1,46 @@
 import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { RideHistory, Client, Driver, Invoice, InvoiceItem, InvoiceBranding, type InvoiceStatus } from "@shared/schema";
+import { RideHistory, Client, Driver, Invoice, InvoiceItem, InvoiceBranding, InsertRideHistory, type InvoiceStatus } from "@shared/schema";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmSheet } from "@/components/confirm-sheet";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import {
   ArrowLeft, TrendingUp, FileText, ChevronRight, Check,
   MapPin, Flag, AlertTriangle, Wallet, Search, X,
-  Calendar, Users
+  Calendar, Users, Clock, Repeat, RotateCcw, Printer
 } from "lucide-react";
-import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { format, startOfWeek, endOfWeek, getWeek, getYear, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { shortenAddress } from "@/lib/utils";
 import { InvoiceDetailModal } from "@/components/invoice-detail-modal";
+import { RideDetailSheet } from "@/components/ride-detail-sheet";
+import { CreateRouteSheet } from "@/components/create-route-sheet";
+import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
-type FinanceTab = "earnings" | "payables" | "invoices";
+type FinanceTab = "trips" | "earnings" | "payables" | "invoices";
 type EarningsView = "overview" | "client-detail";
 type PayablesView = "overview" | "driver-detail";
 type InvoicesView = "list" | "by-client";
 type EarningsPeriod = "this-week" | "this-month" | "custom" | "all";
+type TripsPeriod = "today" | "this-week" | "this-month" | "custom" | "all";
 type InvoiceStatusFilter = "all" | "draft" | "sent" | "paid";
 type EarningsStatusFilter = "all" | "paid" | "unpaid" | "no-invoice";
+
+interface WeeklySummary {
+  weekKey: string;
+  weekLabel: string;
+  startDate: Date;
+  endDate: Date;
+  rides: RideHistory[];
+  total: number;
+}
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
@@ -32,7 +52,7 @@ function getInitials(name: string): string {
 export default function FinancePage() {
   const { toast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<FinanceTab>("earnings");
+  const [activeTab, setActiveTab] = useState<FinanceTab>("trips");
   const [earningsView, setEarningsView] = useState<EarningsView>("overview");
   const [payablesView, setPayablesView] = useState<PayablesView>("overview");
   const [invoicesView, setInvoicesView] = useState<InvoicesView>("list");
@@ -45,6 +65,11 @@ export default function FinancePage() {
   const [customTo, setCustomTo] = useState("");
   const [earningsStatusFilter, setEarningsStatusFilter] = useState<EarningsStatusFilter>("all");
 
+  const [tripsPeriod, setTripsPeriod] = useState<TripsPeriod>("this-month");
+  const [tripsSearch, setTripsSearch] = useState("");
+  const [tripsCustomFrom, setTripsCustomFrom] = useState("");
+  const [tripsCustomTo, setTripsCustomTo] = useState("");
+
   const [payablesSearch, setPayablesSearch] = useState("");
 
   const [invoiceSearch, setInvoiceSearch] = useState("");
@@ -56,6 +81,14 @@ export default function FinancePage() {
   const [confirmToggleRideId, setConfirmToggleRideId] = useState<string | null>(null);
 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
+
+  const [detailSheetOpen, setDetailSheetOpen] = useState(false);
+  const [detailRide, setDetailRide] = useState<RideHistory | null>(null);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [selectedRide, setSelectedRide] = useState<RideHistory | null>(null);
+
+  const [invoiceSelectionMode, setInvoiceSelectionMode] = useState(false);
+  const [selectedRidesForInvoice, setSelectedRidesForInvoice] = useState<Set<string>>(new Set());
 
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab, earningsView, payablesView, invoiceByClientSelected]);
 
@@ -125,6 +158,49 @@ export default function FinancePage() {
     },
     onError: () => {
       toast({ title: "Failed to create invoice", variant: "destructive" });
+    },
+  });
+
+  const updateRideMutation = useMutation({
+    mutationFn: ({ id, ride }: { id: string; ride: InsertRideHistory }) =>
+      apiRequest("PUT", `/api/ride-history/${id}`, ride),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setEditSheetOpen(false);
+      setSelectedRide(null);
+      toast({ title: "Ride updated", variant: "success" });
+    },
+    onError: () => { toast({ title: "Failed to update ride", variant: "destructive" }); },
+  });
+
+  const deleteRideMutation = useMutation({
+    mutationFn: (id: string) => apiRequest("DELETE", `/api/ride-history/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+      setEditSheetOpen(false);
+      setSelectedRide(null);
+      toast({ title: "Ride deleted", variant: "success" });
+    },
+    onError: () => { toast({ title: "Failed to delete ride", variant: "destructive" }); },
+  });
+
+  const sendInvoiceMutation = useMutation({
+    mutationFn: async ({ id, toEmail, ccEmail, subject, message, paymentInfo }: { id: string; toEmail: string; ccEmail?: string; subject?: string; message?: string; paymentInfo?: string }) => {
+      const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail, subject, message, paymentInfo });
+      return res.json() as Promise<{ success?: boolean; warning?: string }>;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
+      if (selectedInvoiceId) queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
+      if (data?.warning || data?.success === false) {
+        toast({ title: "Email delivery failed", description: data.warning || "Email delivery failed", variant: "destructive" });
+      } else {
+        toast({ title: "Invoice sent successfully", variant: "success" });
+      }
+    },
+    onError: (error: Error) => {
+      toast({ title: error?.message || "Failed to send invoice", variant: "destructive" });
     },
   });
 
@@ -267,6 +343,83 @@ export default function FinancePage() {
     }).reduce((s, r) => s + (r.price || 0), 0);
   }, [earningsRides, rideInvoiceStatus]);
 
+  const getWeeklySummaries = (rides: RideHistory[]): WeeklySummary[] => {
+    const weekMap = new Map<string, WeeklySummary>();
+    rides.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const wStart = startOfWeek(completedDate, { weekStartsOn: 0 });
+      const wEnd = endOfWeek(completedDate, { weekStartsOn: 0 });
+      const weekNum = getWeek(completedDate, { weekStartsOn: 0 });
+      const year = getYear(completedDate);
+      const weekKey = `${year}-W${weekNum}`;
+      if (!weekMap.has(weekKey)) {
+        weekMap.set(weekKey, {
+          weekKey,
+          weekLabel: `Week of ${format(wStart, "MMM d")} - ${format(wEnd, "MMM d, yyyy")}`,
+          startDate: wStart,
+          endDate: wEnd,
+          rides: [],
+          total: 0,
+        });
+      }
+      weekMap.get(weekKey)!.rides.push(ride);
+    });
+    weekMap.forEach(s => { s.total = s.rides.reduce((sum, r) => sum + (r.price || 0), 0); });
+    return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
+  };
+
+  const tripsFilteredHistory = useMemo(() => {
+    let filtered = history;
+    const now = new Date();
+    if (tripsPeriod === "today") {
+      filtered = filtered.filter(r => isWithinInterval(new Date(r.completedAt), { start: startOfDay(now), end: endOfDay(now) }));
+    } else if (tripsPeriod === "this-week") {
+      filtered = filtered.filter(r => isWithinInterval(new Date(r.completedAt), { start: startOfWeek(now, { weekStartsOn: 0 }), end: endOfWeek(now, { weekStartsOn: 0 }) }));
+    } else if (tripsPeriod === "this-month") {
+      filtered = filtered.filter(r => isWithinInterval(new Date(r.completedAt), { start: startOfMonth(now), end: endOfMonth(now) }));
+    } else if (tripsPeriod === "custom") {
+      const from = tripsCustomFrom ? new Date(tripsCustomFrom + "T00:00:00") : null;
+      const to = tripsCustomTo ? new Date(tripsCustomTo + "T23:59:59") : null;
+      if (from) filtered = filtered.filter(r => new Date(r.completedAt) >= from);
+      if (to) filtered = filtered.filter(r => new Date(r.completedAt) <= to);
+    }
+    if (tripsSearch) {
+      const q = tripsSearch.toLowerCase();
+      filtered = filtered.filter(r =>
+        (r.clientNames?.filter((n): n is string => !!n).join(" ").toLowerCase() || "").includes(q) ||
+        r.fromAddress.toLowerCase().includes(q) ||
+        r.toAddress.toLowerCase().includes(q) ||
+        (r.driverName && r.driverName.toLowerCase().includes(q))
+      );
+    }
+    return filtered;
+  }, [history, tripsPeriod, tripsCustomFrom, tripsCustomTo, tripsSearch]);
+
+  const tripsTotal = useMemo(() => tripsFilteredHistory.reduce((s, r) => s + (r.price || 0), 0), [tripsFilteredHistory]);
+
+  const getClientColors = (clientIds: string[] | null | undefined): string[] => {
+    if (!clientIds || clientIds.length === 0) return ["#6B7280"];
+    return clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
+      .filter((color): color is string => !!color);
+  };
+
+  const handleRideClick = (ride: RideHistory) => {
+    if (invoiceSelectionMode) {
+      toggleRideSelection(ride.id);
+    } else {
+      setDetailRide(ride);
+      setDetailSheetOpen(true);
+    }
+  };
+
+  const toggleRideSelection = (rideId: string) => {
+    const newSelection = new Set(selectedRidesForInvoice);
+    if (newSelection.has(rideId)) newSelection.delete(rideId);
+    else newSelection.add(rideId);
+    setSelectedRidesForInvoice(newSelection);
+  };
+
   const driverSummaries = useMemo(() => {
     const map = new Map<string, { driverId: string; name: string; color: string; initials: string; owed: number; paid: number; count: number; unpaidCount: number; unpaidRideIds: string[] }>();
     history.forEach(r => {
@@ -337,6 +490,8 @@ export default function FinancePage() {
     setSelectedClientId(null);
     setSelectedDriverId(null);
     setInvoiceByClientSelected(null);
+    setInvoiceSelectionMode(false);
+    setSelectedRidesForInvoice(new Set());
   };
 
   const handleBack = () => {
@@ -345,6 +500,8 @@ export default function FinancePage() {
     setPayablesView("overview");
     setSelectedClientId(null);
     setSelectedDriverId(null);
+    setInvoiceSelectionMode(false);
+    setSelectedRidesForInvoice(new Set());
   };
 
   const showBack = earningsView === "client-detail" || payablesView === "driver-detail" || !!invoiceByClientSelected;
@@ -399,6 +556,82 @@ export default function FinancePage() {
       <div className="h-px bg-border" />
 
       <div className="pb-24">
+        {activeTab === "trips" && (
+          <>
+            <TripsPeriodSelector value={tripsPeriod} onChange={setTripsPeriod} />
+            {tripsPeriod === "custom" && (
+              <DateRangeRow from={tripsCustomFrom} to={tripsCustomTo} onFromChange={setTripsCustomFrom} onToChange={setTripsCustomTo} />
+            )}
+            <SearchBar value={tripsSearch} onChange={setTripsSearch} placeholder="Search client, address, driver..." />
+
+            <div className="mx-4 mt-3 rounded-[20px] bg-background overflow-hidden">
+              <div className="px-4 py-4 flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">
+                    {tripsPeriod === "today" ? "Today's" : tripsPeriod === "this-week" ? "This Week's" : tripsPeriod === "this-month" ? "This Month's" : tripsPeriod === "custom" ? "Custom Range" : "All-Time"} Total
+                  </p>
+                  <p className="text-[24px] font-bold text-foreground" data-testid="text-trips-total">${tripsTotal.toFixed(2)}</p>
+                </div>
+                <span className="text-[12px] text-muted-foreground font-medium">{tripsFilteredHistory.length} trip{tripsFilteredHistory.length !== 1 ? "s" : ""}</span>
+              </div>
+            </div>
+
+            <div className="px-4 mt-3">
+              {tripsFilteredHistory.length === 0 ? (
+                <div className="rounded-[16px] bg-background px-4 py-8 text-center">
+                  <Clock className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                  <p className="text-muted-foreground text-[13px]">{history.length === 0 ? "No trip history yet" : "No trips match your filters"}</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {getWeeklySummaries(tripsFilteredHistory).map(week => (
+                    <Accordion key={week.weekKey} type="single" collapsible className="w-full">
+                      <AccordionItem value={week.weekKey} className="border rounded-[20px] bg-background">
+                        <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
+                          <div className="flex flex-col items-start text-left w-full pr-2">
+                            <span className="font-semibold text-[14px]">{week.weekLabel}</span>
+                            <p className="text-[12px] text-muted-foreground mt-0.5">{week.rides.length} trip{week.rides.length !== 1 ? "s" : ""}</p>
+                            <p className="text-[16px] font-bold text-foreground mt-0.5">${week.total.toFixed(2)}</p>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-4 pb-4">
+                          <div className="space-y-2">
+                            {week.rides
+                              .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                              .map(ride => (
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} />
+                              ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <RideDetailSheet
+              ride={detailRide}
+              open={detailSheetOpen}
+              onOpenChange={setDetailSheetOpen}
+              onEditRide={(ride) => { setSelectedRide(ride); setEditSheetOpen(true); }}
+              clients={clients}
+              invoiceStatus={detailRide ? rideInvoiceStatus[detailRide.id] : null}
+            />
+
+            <CreateRouteSheet
+              open={editSheetOpen}
+              onOpenChange={setEditSheetOpen}
+              onSubmit={() => {}}
+              isPending={updateRideMutation.isPending}
+              editingRide={selectedRide}
+              onUpdateRide={(ride) => { if (selectedRide) updateRideMutation.mutate({ id: selectedRide.id, ride }); }}
+              onDeleteRide={(id) => deleteRideMutation.mutate(id)}
+              isDeleting={deleteRideMutation.isPending}
+            />
+          </>
+        )}
+
         {activeTab === "earnings" && earningsView === "overview" && (
           <>
             <SummaryCard icon={TrendingUp} iconColor="#4285F4"
@@ -459,6 +692,7 @@ export default function FinancePage() {
             clientData={selectedClientData}
             rides={selectedClientRides}
             rideInvoiceStatus={rideInvoiceStatus}
+            clients={clients}
             onCreateInvoice={(ride) => {
               const clientId = ride.clientIds?.[0] || null;
               const clientName = ride.clientNames?.filter((n): n is string => !!n)?.[0] || "Unknown";
@@ -468,6 +702,15 @@ export default function FinancePage() {
                 clientName,
                 clientColor: client?.color || "#6B7280",
                 rideHistoryIds: [ride.id],
+              });
+            }}
+            onBatchCreateInvoice={(rideIds) => {
+              const clientId = selectedClientData.clientId;
+              createInvoiceMutation.mutate({
+                clientId,
+                clientName: selectedClientData.name,
+                clientColor: selectedClientData.color,
+                rideHistoryIds: rideIds,
               });
             }}
             createInvoiceLoading={createInvoiceMutation.isPending}
@@ -560,13 +803,15 @@ export default function FinancePage() {
         rideHistory={history}
         onRecordPayment={(amount) => { if (selectedInvoiceId) recordPaymentMutation.mutate({ id: selectedInvoiceId, amount }); }}
         onUpdateStatus={(status) => { if (selectedInvoiceId) updateInvoiceStatusMutation.mutate({ id: selectedInvoiceId, status }); }}
-        onSendInvoice={undefined}
+        onSendInvoice={(toEmail, ccEmail, subject, message, paymentInfo) => {
+          if (selectedInvoiceId) sendInvoiceMutation.mutate({ id: selectedInvoiceId, toEmail, ccEmail, subject, message, paymentInfo });
+        }}
         onDeleteInvoice={() => { if (selectedInvoiceId) deleteInvoiceMutation.mutate(selectedInvoiceId); }}
         onRegenerateInvoice={() => { if (selectedInvoiceId) regenerateInvoiceMutation.mutate(selectedInvoiceId); }}
         onRemoveItem={(itemId) => { if (selectedInvoiceId) removeInvoiceItemMutation.mutate({ invoiceId: selectedInvoiceId, itemId }); }}
         isRecordingPayment={recordPaymentMutation.isPending}
         isUpdatingStatus={updateInvoiceStatusMutation.isPending}
-        isSendingInvoice={false}
+        isSendingInvoice={sendInvoiceMutation.isPending}
         isDeletingInvoice={deleteInvoiceMutation.isPending}
         isRegenerating={regenerateInvoiceMutation.isPending}
         isRemovingItem={removeInvoiceItemMutation.isPending}
@@ -577,6 +822,7 @@ export default function FinancePage() {
 
 function TabBar({ active, onChange }: { active: FinanceTab; onChange: (t: FinanceTab) => void }) {
   const tabs: { key: FinanceTab; label: string; color: string }[] = [
+    { key: "trips", label: "Trips", color: "#6366f1" },
     { key: "earnings", label: "Earnings", color: "#4285F4" },
     { key: "payables", label: "Payables", color: "#16a34a" },
     { key: "invoices", label: "Invoices", color: "#d97706" },
@@ -628,6 +874,106 @@ function PeriodSelector({ value, onChange }: { value: EarningsPeriod; onChange: 
   );
 }
 
+function TripsPeriodSelector({ value, onChange }: { value: TripsPeriod; onChange: (v: TripsPeriod) => void }) {
+  const options: { key: TripsPeriod; label: string }[] = [
+    { key: "today", label: "Today" },
+    { key: "this-week", label: "Week" },
+    { key: "this-month", label: "Month" },
+    { key: "custom", label: "Custom" },
+    { key: "all", label: "All" },
+  ];
+  return (
+    <div className="mx-4 mt-3 flex rounded-[12px] bg-muted p-0.5">
+      {options.map(o => (
+        <button key={o.key} onClick={() => onChange(o.key)} data-testid={`trips-period-${o.key}`}
+          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode }: {
+  ride: RideHistory;
+  clientColors: string[];
+  onClick: () => void;
+  selected?: boolean;
+  selectionMode?: boolean;
+}) {
+  const fromCity = shortenAddress(ride.fromAddress);
+  const toCity = shortenAddress(ride.toAddress);
+  const stopsCount = ride.stopsCount ?? 0;
+
+  return (
+    <div
+      className={`p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 cursor-pointer relative overflow-hidden flex gap-4 items-start ${
+        selectionMode && selected ? 'ring-2 ring-primary' : ''
+      } ${clientColors.length > 0 ? 'pl-5' : ''}`}
+      onClick={onClick}
+      data-testid={`ride-item-${ride.id}`}
+    >
+      {clientColors.length > 0 && (
+        <div
+          className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]"
+          style={{
+            background: clientColors.length === 1
+              ? clientColors[0]
+              : `linear-gradient(to bottom, ${clientColors.map((c, i) => `${c} ${(i / clientColors.length) * 100}%, ${c} ${((i + 1) / clientColors.length) * 100}%`).join(', ')})`,
+          }}
+        />
+      )}
+
+      {selectionMode && (
+        <div className="shrink-0 flex items-center pt-5">
+          <Checkbox
+            checked={selected}
+            onClick={(e) => e.stopPropagation()}
+            data-testid={`checkbox-ride-${ride.id}`}
+          />
+        </div>
+      )}
+
+      <div className="shrink-0 w-[72px] h-[72px] rounded-[10px] bg-muted dark:bg-muted/50 flex items-center justify-center overflow-hidden">
+        <img src={carImage} alt="" className="w-[64px] h-[64px] object-contain pointer-events-none" />
+      </div>
+
+      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-card border border-border/60 rounded-lg">
+            <Clock className="h-3.5 w-3.5 text-foreground/70" />
+            <span className="text-sm font-medium text-foreground">{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
+          </div>
+          {ride.isRecurring && (
+            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
+              <Repeat className="h-3 w-3" />
+            </span>
+          )}
+          {ride.isRoundTrip && (
+            <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
+              <RotateCcw className="h-3 w-3" />
+            </span>
+          )}
+        </div>
+
+        <p className="text-sm font-bold text-foreground tracking-tight">
+          {fromCity}
+          {stopsCount > 0 && <span className="text-xs text-muted-foreground font-medium"> +{stopsCount}</span>}
+          {" → "}
+          {toCity}
+        </p>
+
+        <p className="text-sm font-medium text-muted-foreground truncate">
+          {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
+          {ride.price !== null && ride.price !== undefined && (
+            <span className="text-foreground font-semibold float-right">${ride.price.toFixed(2)}</span>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 function DateRangeRow({ from, to, onFromChange, onToChange }: { from: string; to: string; onFromChange: (v: string) => void; onToChange: (v: string) => void }) {
   return (
     <div className="mx-4 mt-2 flex gap-2">
@@ -668,7 +1014,7 @@ function SummaryCard({ icon: Icon, iconColor, label1, value1, label2, value2, va
   );
 }
 
-function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, onTogglePaid, onCreateInvoice, createInvoiceLoading }: {
+function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, onTogglePaid, onCreateInvoice, createInvoiceLoading, clientColors: clientColorsProp }: {
   ride: RideHistory;
   showInvoiceStatus?: boolean;
   showPayStatus?: boolean;
@@ -676,11 +1022,14 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
   onTogglePaid?: (id: string) => void;
   onCreateInvoice?: (ride: RideHistory) => void;
   createInvoiceLoading?: boolean;
+  clientColors?: string[];
 }) {
-  const date = format(new Date(ride.completedAt), "MMM d");
-  const clientColor = "#6B7280";
   const inv = rideInvoiceStatus?.[ride.id];
   const invStatus = inv?.status;
+  const fromCity = shortenAddress(ride.fromAddress);
+  const toCity = shortenAddress(ride.toAddress);
+  const stopsCount = ride.stopsCount ?? 0;
+  const colors = clientColorsProp || ["#6B7280"];
 
   const getInvoiceStatusPill = () => {
     if (!inv) return { className: "bg-muted text-muted-foreground", label: "No invoice" };
@@ -690,68 +1039,87 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
   };
 
   return (
-    <div className="rounded-[16px] bg-background overflow-hidden flex" data-testid={`card-ride-${ride.id}`}>
-      <div className="w-1 self-stretch" style={{ backgroundColor: clientColor }} />
-      <div className="flex-1 px-3 py-3">
-        <div className="flex items-start justify-between mb-1.5">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <MapPin className="h-3 w-3 text-green-500 shrink-0" />
-              <p className="text-[12px] text-muted-foreground truncate">{shortenAddress(ride.fromAddress)}</p>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <Flag className="h-3 w-3 text-muted-foreground shrink-0" />
-              <p className="text-[12px] text-muted-foreground truncate">{shortenAddress(ride.toAddress)}</p>
-            </div>
-          </div>
-          <div className="text-right shrink-0 ml-2">
-            <p className="text-[15px] font-bold text-foreground">${(ride.price || 0).toFixed(2)}</p>
-            {ride.duration && <p className="text-[10px] text-muted-foreground">{ride.duration} min</p>}
+    <div className="p-4 bg-muted/50 dark:bg-muted/30 rounded-[20px] hover-elevate active-elevate-2 relative overflow-hidden flex gap-4 items-start pl-5" data-testid={`card-ride-${ride.id}`}>
+      <div
+        className="absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]"
+        style={{
+          background: colors.length === 1
+            ? colors[0]
+            : `linear-gradient(to bottom, ${colors.map((c, i) => `${c} ${(i / colors.length) * 100}%, ${c} ${((i + 1) / colors.length) * 100}%`).join(', ')})`,
+        }}
+      />
+
+      <div className="shrink-0 w-[72px] h-[72px] rounded-[10px] bg-muted dark:bg-muted/50 flex items-center justify-center overflow-hidden">
+        <img src={carImage} alt="" className="w-[64px] h-[64px] object-contain pointer-events-none" />
+      </div>
+
+      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-white dark:bg-card border border-border/60 rounded-lg">
+            <Clock className="h-3.5 w-3.5 text-foreground/70" />
+            <span className="text-sm font-medium text-foreground">{format(new Date(ride.completedAt), "MMM d, h:mm a")}</span>
           </div>
         </div>
+
+        <p className="text-sm font-bold text-foreground tracking-tight">
+          {fromCity}
+          {stopsCount > 0 && <span className="text-xs text-muted-foreground font-medium"> +{stopsCount}</span>}
+          {" → "}
+          {toCity}
+        </p>
+
         <div className="flex items-center justify-between">
-          <p className="text-[10px] text-muted-foreground">{date}{ride.driverName ? ` · ${ride.driverName}` : ""}</p>
-          <div className="flex items-center gap-1.5">
-            {showInvoiceStatus && (() => {
-              const pill = getInvoiceStatusPill();
-              return (
-                <>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${pill.className}`}>
-                    {pill.label}
-                  </span>
-                  {!inv && onCreateInvoice && (
-                    <button onClick={() => onCreateInvoice(ride)} disabled={createInvoiceLoading}
-                      data-testid={`button-create-invoice-${ride.id}`}
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 active:bg-amber-200 disabled:opacity-50">
-                      + Invoice
-                    </button>
-                  )}
-                </>
-              );
-            })()}
-            {showPayStatus && (
-              <button onClick={() => onTogglePaid?.(ride.id)}
-                data-testid={`button-toggle-paid-${ride.id}`}
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${ride.driverPaid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
-                {ride.driverPaid ? "Paid" : "Unpaid"}
-              </button>
-            )}
-          </div>
+          <p className="text-sm font-medium text-muted-foreground truncate">
+            {ride.clientNames?.filter((n): n is string => !!n).join(", ") || "Unknown"}
+            {ride.driverName && <span> · {ride.driverName}</span>}
+          </p>
+          <span className="text-[15px] font-bold text-foreground shrink-0 ml-2">${(ride.price || 0).toFixed(2)}</span>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {showInvoiceStatus && (() => {
+            const pill = getInvoiceStatusPill();
+            return (
+              <>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${pill.className}`}>
+                  {pill.label}
+                </span>
+                {!inv && onCreateInvoice && (
+                  <button onClick={(e) => { e.stopPropagation(); onCreateInvoice(ride); }} disabled={createInvoiceLoading}
+                    data-testid={`button-create-invoice-${ride.id}`}
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 active:bg-amber-200 disabled:opacity-50">
+                    + Invoice
+                  </button>
+                )}
+              </>
+            );
+          })()}
+          {showPayStatus && (
+            <button onClick={(e) => { e.stopPropagation(); onTogglePaid?.(ride.id); }}
+              data-testid={`button-toggle-paid-${ride.id}`}
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full transition-colors ${ride.driverPaid ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+              {ride.driverPaid ? "Paid" : "Unpaid"}
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, createInvoiceLoading }: {
+function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, onBatchCreateInvoice, createInvoiceLoading, clients }: {
   clientData: { clientId: string | null; name: string; color: string; phone: string; total: number; count: number };
   rides: RideHistory[];
   rideInvoiceStatus: Record<string, { invoiceId: string; invoiceNumber: string; status: string }>;
   onCreateInvoice: (ride: RideHistory) => void;
+  onBatchCreateInvoice: (rideIds: string[]) => void;
   createInvoiceLoading: boolean;
+  clients: Client[];
 }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "unpaid" | "no-invoice">("all");
+  const [batchMode, setBatchMode] = useState(false);
+  const [selectedBatch, setSelectedBatch] = useState<Set<string>>(new Set());
   const filtered = useMemo(() => {
     let f = rides;
     if (search) {
@@ -764,6 +1132,14 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, c
     return f;
   }, [rides, search, statusFilter, rideInvoiceStatus]);
   const total = filtered.reduce((s, r) => s + (r.price || 0), 0);
+
+  const getColors = (ride: RideHistory) => {
+    if (!ride.clientIds || ride.clientIds.length === 0) return [clientData.color || "#6B7280"];
+    return ride.clientIds
+      .map(id => clients.find(c => c.id === id)?.color)
+      .filter((c): c is string => !!c);
+  };
+
   return (
     <>
       <div className="mx-4 mt-4 rounded-[20px] bg-background overflow-hidden">
@@ -787,15 +1163,57 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, c
           </button>
         ))}
       </div>
-      <div className="px-4 mt-3">
+
+      <div className="mx-4 mt-3">
+        {!batchMode ? (
+          <button onClick={() => setBatchMode(true)} data-testid="button-batch-invoice"
+            className="flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground mb-2">
+            <Printer className="h-3.5 w-3.5" />
+            Create Invoice
+          </button>
+        ) : (
+          <div className="space-y-2 mb-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[12px] text-muted-foreground font-medium">{selectedBatch.size} trip{selectedBatch.size !== 1 ? "s" : ""} selected</span>
+              <div className="flex gap-2">
+                <button onClick={() => { const all = new Set(filtered.map(r => r.id)); setSelectedBatch(all); }}
+                  className="text-[11px] font-semibold text-foreground" data-testid="button-select-all">Select All</button>
+                <button onClick={() => setSelectedBatch(new Set())}
+                  className="text-[11px] font-semibold text-muted-foreground" data-testid="button-clear-selection">Clear</button>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => { onBatchCreateInvoice(Array.from(selectedBatch)); setBatchMode(false); setSelectedBatch(new Set()); }}
+                disabled={selectedBatch.size === 0 || createInvoiceLoading}
+                data-testid="button-generate-invoice"
+                className="flex-1 h-[36px] rounded-[10px] bg-foreground text-background text-[12px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50">
+                <Printer className="h-3.5 w-3.5" />
+                Generate Invoice
+              </button>
+              <button onClick={() => { setBatchMode(false); setSelectedBatch(new Set()); }}
+                data-testid="button-cancel-invoice"
+                className="h-[36px] px-4 rounded-[10px] border border-border text-[12px] font-semibold">
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="px-4 mt-1">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Rides ({filtered.length})</p>
         {filtered.length === 0 ? (
           <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
           <div className="space-y-2">
-            {filtered.map(r => (
+            {filtered.map(r => batchMode ? (
+              <HistoryRideCard key={r.id} ride={r} clientColors={getColors(r)}
+                onClick={() => { const n = new Set(selectedBatch); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); setSelectedBatch(n); }}
+                selected={selectedBatch.has(r.id)} selectionMode />
+            ) : (
               <RideCard key={r.id} ride={r} showInvoiceStatus rideInvoiceStatus={rideInvoiceStatus}
-                onCreateInvoice={onCreateInvoice} createInvoiceLoading={createInvoiceLoading} />
+                onCreateInvoice={onCreateInvoice} createInvoiceLoading={createInvoiceLoading}
+                clientColors={getColors(r)} />
             ))}
           </div>
         )}

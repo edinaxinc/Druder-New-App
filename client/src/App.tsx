@@ -70,7 +70,7 @@ function Router() {
       <Route path="/" component={() => <ProtectedRoute component={Home} />} />
       <Route path="/settings" component={() => <ProtectedRoute component={Settings} />} />
       <Route path="/chat" component={() => <ProtectedRoute component={Chat} />} />
-      <Route path="/history" component={() => <ProtectedRoute component={History} />} />
+      <Route path="/history" component={() => { window.location.replace("/finance"); return null; }} />
       <Route path="/finance" component={() => <ProtectedRoute component={Finance} />} />
       <Route path="/login" component={Login} />
       <Route path="/admin" component={() => <ProtectedRoute component={() => <AdminPage><AdminDashboard /></AdminPage>} />} />
