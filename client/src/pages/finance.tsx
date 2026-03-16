@@ -848,6 +848,7 @@ export default function FinancePage() {
             rides={selectedDriverRides}
             onTogglePaid={(rideId) => setConfirmToggleRideId(rideId)}
             onMarkAllPaid={() => setConfirmMarkAllOpen(true)}
+            clients={clients}
           />
         )}
 
@@ -1422,11 +1423,12 @@ function PayablesOverview({ totalOwed, totalPaid, driverSummaries, search, onSea
   );
 }
 
-function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid }: {
+function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients }: {
   driverData: { driverId: string; name: string; color: string; initials: string; owed: number; paid: number; count: number; unpaidCount: number };
   rides: RideHistory[];
   onTogglePaid: (id: string) => void;
   onMarkAllPaid: () => void;
+  clients: Client[];
 }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unpaid" | "paid">("all");
@@ -1493,7 +1495,10 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid }: {
         {filtered.length === 0 ? (
           <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
-          <div className="space-y-2">{filtered.map(r => <RideCard key={r.id} ride={r} showPayStatus onTogglePaid={onTogglePaid} />)}</div>
+          <div className="space-y-2">{filtered.map(r => {
+            const colors = (r.clientIds || []).map(id => clients.find(c => c.id === id)?.color).filter((c): c is string => !!c);
+            return <RideCard key={r.id} ride={r} showPayStatus onTogglePaid={onTogglePaid} clientColors={colors.length > 0 ? colors : undefined} />;
+          })}</div>
         )}
       </div>
     </>
