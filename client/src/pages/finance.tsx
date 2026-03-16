@@ -599,8 +599,8 @@ export default function FinancePage() {
         <div className="px-4 pt-4 space-y-3">
           <Skeleton className="h-24 w-full rounded-[20px]" />
           <Skeleton className="h-10 w-full rounded-[12px]" />
-          <Skeleton className="h-16 w-full rounded-[16px]" />
-          <Skeleton className="h-16 w-full rounded-[16px]" />
+          <Skeleton className="h-16 w-full rounded-[20px]" />
+          <Skeleton className="h-16 w-full rounded-[20px]" />
         </div>
       </div>
     );
@@ -664,7 +664,7 @@ export default function FinancePage() {
 
             <div className="px-4 mt-3">
               {tripsFilteredHistory.length === 0 ? (
-                <div className="rounded-[16px] bg-background px-4 py-8 text-center">
+                <div className="rounded-[20px] bg-background px-4 py-8 text-center">
                   <Clock className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-muted-foreground text-[13px]">{history.length === 0 ? "No trip history yet" : "No trips match your filters"}</p>
                 </div>
@@ -672,7 +672,7 @@ export default function FinancePage() {
                 <div className="space-y-4">
                   {getDailySummaries(tripsFilteredHistory).map(day => (
                     <Accordion key={day.dateKey} type="single" collapsible className="w-full">
-                      <AccordionItem value={day.dateKey} className="border rounded-[20px] bg-background">
+                      <AccordionItem value={day.dateKey} className="border rounded-[20px] bg-card overflow-hidden">
                         <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-day-${day.dateKey}`}>
                           <div className="flex flex-col items-start text-left w-full pr-2">
                             <span className="font-semibold text-[14px]">{day.dateLabel}</span>
@@ -697,7 +697,7 @@ export default function FinancePage() {
                 <div className="space-y-4">
                   {getMonthlySummaries(tripsFilteredHistory).map(month => (
                     <Accordion key={month.monthKey} type="single" collapsible className="w-full">
-                      <AccordionItem value={month.monthKey} className="border rounded-[20px] bg-background">
+                      <AccordionItem value={month.monthKey} className="border rounded-[20px] bg-card overflow-hidden">
                         <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-month-${month.monthKey}`}>
                           <div className="flex flex-col items-start text-left w-full pr-2">
                             <span className="font-semibold text-[14px]">{month.monthLabel}</span>
@@ -722,7 +722,7 @@ export default function FinancePage() {
                 <div className="space-y-4">
                   {getWeeklySummaries(tripsFilteredHistory).map(week => (
                     <Accordion key={week.weekKey} type="single" collapsible className="w-full">
-                      <AccordionItem value={week.weekKey} className="border rounded-[20px] bg-background">
+                      <AccordionItem value={week.weekKey} className="border rounded-[20px] bg-card overflow-hidden">
                         <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-week-${week.weekKey}`}>
                           <div className="flex flex-col items-start text-left w-full pr-2">
                             <span className="font-semibold text-[14px]">{week.weekLabel}</span>
@@ -801,14 +801,14 @@ export default function FinancePage() {
                 By Client {earningsRides.length > 0 && <span className="normal-case font-normal">· {earningsRides.length} ride{earningsRides.length !== 1 ? "s" : ""}</span>}
               </p>
               {clientSummaries.length === 0 ? (
-                <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+                <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
               ) : (
                 <div className="space-y-2">
                   {clientSummaries.map(client => (
                     <button key={client.clientId || client.name}
                       onClick={() => { setSelectedClientId(client.clientId || client.name); setEarningsView("client-detail"); }}
                       data-testid={`card-earnings-client-${client.clientId || client.name}`}
-                      className="w-full rounded-[16px] bg-background overflow-hidden flex items-center gap-3 px-4 py-3 active:bg-muted/50">
+                      className="w-full rounded-[20px] bg-background overflow-hidden flex items-center gap-3 px-4 py-3 active:bg-muted/50">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: client.color }}>
                         {getInitials(client.name)}
                       </div>
@@ -1470,7 +1470,7 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, o
       <div className="px-4 mt-1">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Rides ({filtered.length})</p>
         {filtered.length === 0 ? (
-          <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
           <div className="space-y-2">
             {filtered.map(r => batchMode ? (
@@ -1503,7 +1503,7 @@ function PayablesOverview({ totalOwed, totalPaid, driverSummaries, search, onSea
         label2="Paid Out" value2={`$${totalPaid.toFixed(2)}`} value2Color="#16a34a" />
 
       {totalOwed > 0 && (
-        <div className="mx-4 mt-3 rounded-[14px] bg-amber-50 border border-amber-200 px-3 py-2.5 flex items-center gap-2">
+        <div className="mx-4 mt-3 rounded-[16px] bg-amber-50 border border-amber-200 px-3 py-2.5 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
           <p className="text-[12px] text-amber-700 font-medium">
             {driverSummaries.filter(d => d.unpaidCount > 0).reduce((s, d) => s + d.unpaidCount, 0)} rides awaiting payment
@@ -1516,11 +1516,11 @@ function PayablesOverview({ totalOwed, totalPaid, driverSummaries, search, onSea
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">By Driver</p>
         {driverSummaries.length === 0 ? (
-          <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No drivers match search</div>
+          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No drivers match search</div>
         ) : (
           <div className="space-y-2">
             {driverSummaries.map(driver => (
-              <div key={driver.driverId} className="rounded-[16px] bg-background overflow-hidden" data-testid={`card-driver-${driver.driverId}`}>
+              <div key={driver.driverId} className="rounded-[20px] bg-background overflow-hidden" data-testid={`card-driver-${driver.driverId}`}>
                 <button onClick={() => onSelectDriver(driver.driverId)}
                   className="w-full flex items-center gap-3 px-4 py-3 active:bg-muted/50">
                   <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0" style={{ backgroundColor: driver.color }}>
@@ -1628,7 +1628,7 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients 
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Rides ({filtered.length})</p>
         {filtered.length === 0 ? (
-          <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
+          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No rides match filters</div>
         ) : (
           <div className="space-y-2">{filtered.map(r => {
             const colors = (r.clientIds || []).map(id => clients.find(c => c.id === id)?.color).filter((c): c is string => !!c);
@@ -1650,8 +1650,8 @@ function InvoiceRow({ inv, onClick }: { inv: Invoice; onClick: () => void }) {
   };
   const cfg = statusConfig[inv.status] || statusConfig.draft;
   return (
-    <button onClick={onClick} className="w-full rounded-[16px] bg-background overflow-hidden flex items-center active:bg-muted/50" data-testid={`card-invoice-${inv.id}`}>
-      <div className="w-1 self-stretch" style={{ backgroundColor: inv.clientColor || "#6B7280" }} />
+    <button onClick={onClick} className="w-full rounded-[20px] bg-background overflow-hidden flex items-center active:bg-muted/50" data-testid={`card-invoice-${inv.id}`}>
+      <div className="w-1.5 self-stretch rounded-l-[20px]" style={{ backgroundColor: inv.clientColor || "#6B7280" }} />
       <div className="flex-1 flex items-center justify-between px-4 py-3">
         <div className="text-left">
           <div className="flex items-center gap-2 mb-0.5">
@@ -1767,7 +1767,7 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
             Clients ({clientCards.length})
           </p>
           {clientCards.length === 0 ? (
-            <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No clients match search</div>
+            <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No clients match search</div>
           ) : (
             <div className="space-y-2">
               {clientCards.map(c => (
@@ -1843,7 +1843,7 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
       <div className="px-4 mt-3">
         <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Invoices ({invoices.length})</p>
         {invoices.length === 0 ? (
-          <div className="rounded-[16px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No invoices match filters</div>
+          <div className="rounded-[20px] bg-background px-4 py-6 text-center text-muted-foreground text-[13px]">No invoices match filters</div>
         ) : (
           <div className="space-y-2">
             {invoices.map(inv => <InvoiceRow key={inv.id} inv={inv} onClick={() => onSelectInvoice(inv.id)} />)}
