@@ -221,18 +221,18 @@ export async function registerRoutes(
       const agreedDriverId = userLinkedRecord?.id || pricingRecord.id;
 
       const perDriverReimburseTolls = pricingRecord.reimburseTolls;
-      const driverOwnReimburseTolls = driverOwnPricing?.reimburseTolls ?? false;
-      const effectiveTollReimbursement = perDriverReimburseTolls !== null && perDriverReimburseTolls !== undefined
-        ? perDriverReimburseTolls
-        : driverOwnReimburseTolls;
-
-      const driverExpectsTollReimbursement = effectiveTollReimbursement;
-      let senderReimbursesTolls = assignerOwnPricing?.reimburseTolls ?? false;
+      let senderDefaultReimburseTolls = assignerOwnPricing?.reimburseTolls ?? false;
       if (route.assignmentType === "bid") {
         const senderBidPricing = await storage.getBidPricingSettings(route.ownerId || userId);
-        senderReimbursesTolls = senderBidPricing?.reimburseTolls ?? false;
+        senderDefaultReimburseTolls = senderBidPricing?.reimburseTolls ?? false;
       }
-      const tollReimburseDiffers = driverExpectsTollReimbursement !== senderReimbursesTolls;
+      const effectiveTollReimbursement = perDriverReimburseTolls !== null && perDriverReimburseTolls !== undefined
+        ? perDriverReimburseTolls
+        : senderDefaultReimburseTolls;
+
+      const driverExpectsTollReimbursement = driverOwnPricing?.reimburseTolls ?? false;
+
+      const tollReimburseDiffers = effectiveTollReimbursement !== driverExpectsTollReimbursement;
 
       const routeTollCostUsd = route.tollCostUsd ?? null;
       const tollMismatch = tollReimburseDiffers && routeTollCostUsd !== null && routeTollCostUsd > 0;
@@ -526,7 +526,20 @@ export async function registerRoutes(
         await storage.updateRouteTollCost(route.id, totalTollCostUsd);
       }
 
-      const senderReimbursesTolls = regularPricing?.reimburseTolls ?? false;
+      let senderReimbursesTolls = false;
+      if (route.assignmentType === "bid") {
+        senderReimbursesTolls = bidPricing?.reimburseTolls ?? false;
+      } else {
+        senderReimbursesTolls = regularPricing?.reimburseTolls ?? false;
+        if (route.driverId && userId) {
+          const routeOwner = route.ownerId || userId;
+          const ownerDrivers = await storage.getAllDrivers(routeOwner);
+          const driverRecord = ownerDrivers.find(d => d.id === route.driverId);
+          if (driverRecord && driverRecord.reimburseTolls !== null && driverRecord.reimburseTolls !== undefined) {
+            senderReimbursesTolls = driverRecord.reimburseTolls;
+          }
+        }
+      }
 
       res.json({
         drivingMinutes,
@@ -635,6 +648,17 @@ export async function registerRoutes(
       const margin = driverCost !== null ? Math.round((regularPrice - driverCost) * 100) / 100 : null;
       const marginPercent = driverCost !== null && regularPrice > 0 ? Math.round(((regularPrice - driverCost) / regularPrice) * 100) : null;
 
+      let senderReimbursesTolls = regularPricing?.reimburseTolls ?? false;
+      if (assignmentType === "bid") {
+        const bidPricingForReimburse = await storage.getBidPricingSettings(userId);
+        senderReimbursesTolls = bidPricingForReimburse?.reimburseTolls ?? false;
+      } else if (driverId && driverId !== "none") {
+        const driver = await storage.getDriver(driverId, userId);
+        if (driver && driver.reimburseTolls !== null && driver.reimburseTolls !== undefined) {
+          senderReimbursesTolls = driver.reimburseTolls;
+        }
+      }
+
       res.json({
         drivingMinutes,
         durationMinutes: drivingMinutes,
@@ -652,6 +676,7 @@ export async function registerRoutes(
         isRoundTrip: !!isRoundTrip,
         tollCostUsd: totalTollCostUsd,
         tollHandling,
+        senderReimbursesTolls,
       });
     } catch (error) {
       console.error("[preview-projection] error:", error);
