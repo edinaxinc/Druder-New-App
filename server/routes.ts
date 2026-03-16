@@ -221,21 +221,24 @@ export async function registerRoutes(
       const agreedDriverId = userLinkedRecord?.id || pricingRecord.id;
 
       const perDriverReimburseTolls = pricingRecord.reimburseTolls;
-      let senderDefaultReimburseTolls = assignerOwnPricing?.reimburseTolls ?? false;
+      const driverOwnReimburseTolls = driverOwnPricing?.reimburseTolls ?? false;
+
+      let effectiveTollReimbursement: boolean;
       if (route.assignmentType === "bid") {
         const senderBidPricing = await storage.getBidPricingSettings(route.ownerId || userId);
-        senderDefaultReimburseTolls = senderBidPricing?.reimburseTolls ?? false;
+        effectiveTollReimbursement = senderBidPricing?.reimburseTolls ?? false;
+      } else {
+        effectiveTollReimbursement = perDriverReimburseTolls !== null && perDriverReimburseTolls !== undefined
+          ? perDriverReimburseTolls
+          : driverOwnReimburseTolls;
       }
-      const effectiveTollReimbursement = perDriverReimburseTolls !== null && perDriverReimburseTolls !== undefined
-        ? perDriverReimburseTolls
-        : senderDefaultReimburseTolls;
 
-      const driverExpectsTollReimbursement = driverOwnPricing?.reimburseTolls ?? false;
-
-      const tollReimburseDiffers = effectiveTollReimbursement !== driverExpectsTollReimbursement;
+      const driverExpectsTollReimbursement = driverOwnReimburseTolls;
 
       const routeTollCostUsd = route.tollCostUsd ?? null;
-      const tollMismatch = tollReimburseDiffers && routeTollCostUsd !== null && routeTollCostUsd > 0;
+      const tollReimburseDiffers = effectiveTollReimbursement !== driverExpectsTollReimbursement
+        && routeTollCostUsd !== null && routeTollCostUsd > 0;
+      const tollMismatch = tollReimburseDiffers;
 
       console.log(`[assigner-driver-pricing] route=${req.params.routeId} user=${userId} routeDriver=${routeDriverRecord?.id || 'none'} userLinked=${userLinkedRecord?.id || 'none'} hasPerDriverPricing=${hasPerDriverPricing} offeredRate=${JSON.stringify(offeredRate)} driverDefaults=${JSON.stringify(driverDefaults)} hasAgreedRates=${hasAgreedRates} ratesDiffer=${ratesDiffer} tollMismatch=${tollMismatch} routeTollCostUsd=${routeTollCostUsd}`);
       
@@ -1011,6 +1014,24 @@ export async function registerRoutes(
       if (!route) {
         return res.status(404).json({ error: "Route not found" });
       }
+
+      if (route.fromAddress && route.toAddress) {
+        try {
+          const waypoints = route.stops?.filter((s): s is string => !!s) || [];
+          const outData = await getRouteData(route.fromAddress, route.toAddress, waypoints.length > 0 ? waypoints : undefined);
+          let totalToll = outData.tollCostUsd;
+          if (route.isRoundTrip) {
+            const retData = await getRouteData(route.toAddress, route.fromAddress);
+            if (totalToll !== null || retData.tollCostUsd !== null) {
+              totalToll = Math.round(((totalToll || 0) + (retData.tollCostUsd || 0)) * 100) / 100;
+            }
+          }
+          if (totalToll !== null) {
+            await storage.updateRouteTollCost(route.id, totalToll);
+          }
+        } catch {}
+      }
+
       res.json(route);
     } catch (error) {
       res.status(500).json({ error: "Failed to update route" });

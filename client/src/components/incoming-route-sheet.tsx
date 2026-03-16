@@ -335,6 +335,31 @@ export function IncomingRouteSheet({
             </>
           )}
 
+          {!isBidRoute && projection && projection.tollCostUsd !== null && (
+            <>
+              <Separator />
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Toll Information</h3>
+                <div className="p-3 bg-muted/50 rounded-[16px] space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-muted-foreground">Estimated tolls</span>
+                    <span className="font-semibold text-foreground">${projection.tollCostUsd.toFixed(2)}</span>
+                  </div>
+                  <p className={cn(
+                    "flex items-center gap-1.5 text-xs",
+                    projection.senderReimbursesTolls ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"
+                  )}>
+                    <span className={cn(
+                      "inline-block w-1.5 h-1.5 rounded-full",
+                      projection.senderReimbursesTolls ? "bg-green-500" : "bg-amber-500"
+                    )} />
+                    {projection.senderReimbursesTolls ? "Tolls included in your pay" : "Tolls not reimbursed"}
+                  </p>
+                </div>
+              </section>
+            </>
+          )}
+
           {route.note && (
             <>
               <Separator />
