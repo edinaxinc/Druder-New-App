@@ -147,9 +147,9 @@ export default function FinancePage() {
   const sendInvoiceMutation = useMutation({
     mutationFn: async ({ id, toEmail, ccEmail, subject, message, paymentInfo }: { id: string; toEmail: string; ccEmail?: string; subject?: string; message?: string; paymentInfo?: string }) => {
       const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail, subject, message, paymentInfo });
-      return res.json();
+      return res.json() as Promise<{ success?: boolean; warning?: string }>;
     },
-    onSuccess: (data: any) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
       if (selectedInvoiceId) queryClient.invalidateQueries({ queryKey: ["/api/invoices", selectedInvoiceId] });
@@ -159,7 +159,7 @@ export default function FinancePage() {
         toast({ title: "Invoice sent successfully", variant: "success" });
       }
     },
-    onError: (error: any) => {
+    onError: (error: Error) => {
       toast({ title: error?.message || "Failed to send invoice", variant: "destructive" });
     },
   });
@@ -702,8 +702,15 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
   const date = format(new Date(ride.completedAt), "MMM d");
   const clientColor = "#6B7280";
   const inv = rideInvoiceStatus?.[ride.id];
-  const invoicePaid = inv?.status === "paid";
-  const hasInvoice = !!inv;
+  const invStatus = inv?.status;
+
+  const getInvoiceStatusPill = () => {
+    if (!inv) return { className: "bg-muted text-muted-foreground", label: "No invoice" };
+    if (invStatus === "paid") return { className: "bg-green-100 text-green-700", label: "Paid" };
+    if (invStatus === "sent") return { className: "bg-blue-100 text-blue-700", label: "Sent" };
+    return { className: "bg-muted text-muted-foreground", label: "Draft" };
+  };
+
   return (
     <div className="rounded-[16px] bg-background overflow-hidden flex" data-testid={`card-ride-${ride.id}`}>
       <div className="w-1 self-stretch" style={{ backgroundColor: clientColor }} />
@@ -727,20 +734,23 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
         <div className="flex items-center justify-between">
           <p className="text-[10px] text-muted-foreground">{date}{ride.driverName ? ` · ${ride.driverName}` : ""}</p>
           <div className="flex items-center gap-1.5">
-            {showInvoiceStatus && (
-              <>
-                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${invoicePaid ? "bg-green-100 text-green-700" : hasInvoice ? "bg-blue-100 text-blue-700" : "bg-muted text-muted-foreground"}`}>
-                  {invoicePaid ? "Paid" : hasInvoice ? "Invoiced" : "No invoice"}
-                </span>
-                {!hasInvoice && onCreateInvoice && (
-                  <button onClick={() => onCreateInvoice(ride)} disabled={createInvoiceLoading}
-                    data-testid={`button-create-invoice-${ride.id}`}
-                    className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 active:bg-amber-200 disabled:opacity-50">
-                    + Invoice
-                  </button>
-                )}
-              </>
-            )}
+            {showInvoiceStatus && (() => {
+              const pill = getInvoiceStatusPill();
+              return (
+                <>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${pill.className}`}>
+                    {pill.label}
+                  </span>
+                  {!inv && onCreateInvoice && (
+                    <button onClick={() => onCreateInvoice(ride)} disabled={createInvoiceLoading}
+                      data-testid={`button-create-invoice-${ride.id}`}
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 active:bg-amber-200 disabled:opacity-50">
+                      + Invoice
+                    </button>
+                  )}
+                </>
+              );
+            })()}
             {showPayStatus && (
               <button onClick={() => onTogglePaid?.(ride.id)}
                 data-testid={`button-toggle-paid-${ride.id}`}
@@ -981,10 +991,10 @@ function InvoiceRow({ inv, onClick }: { inv: Invoice; onClick: () => void }) {
             <p className="text-[14px] font-semibold text-foreground">{inv.invoiceNumber}</p>
             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
           </div>
-          <p className="text-[12px] text-muted-foreground">{inv.clientName} · {inv.itemCount} item{inv.itemCount !== 1 ? "s" : ""}</p>
+          <p className="text-[12px] text-muted-foreground">{inv.clientName}</p>
           <p className="text-[10px] text-muted-foreground/60">{format(new Date(inv.createdAt), "MMM d, yyyy")}</p>
         </div>
-        <p className="text-[16px] font-bold text-foreground">${(inv.total || 0).toFixed(2)}</p>
+        <p className="text-[16px] font-bold text-foreground">${(inv.totalAmount || 0).toFixed(2)}</p>
       </div>
     </button>
   );
@@ -1002,8 +1012,8 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
   onSelectClient: (name: string) => void;
   onSelectInvoice: (id: string) => void;
 }) {
-  const totalAll = allInvoices.reduce((s, i) => s + (i.total || 0), 0);
-  const totalPaid = allInvoices.filter(i => i.status === "paid").reduce((s, i) => s + (i.total || 0), 0);
+  const totalAll = allInvoices.reduce((s, i) => s + (i.totalAmount || 0), 0);
+  const totalPaid = allInvoices.filter(i => i.status === "paid").reduce((s, i) => s + (i.totalAmount || 0), 0);
 
   const clientCards = useMemo(() => {
     const map = new Map<string, { name: string; color: string; phone: string; invoices: Invoice[]; total: number; paidCount: number; sentCount: number; draftCount: number }>();
@@ -1014,7 +1024,7 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
       const phone = client?.phone || "";
       const ex = map.get(name) || { name, color, phone, invoices: [], total: 0, paidCount: 0, sentCount: 0, draftCount: 0 };
       ex.invoices.push(inv);
-      ex.total += inv.total || 0;
+      ex.total += inv.totalAmount || 0;
       if (inv.status === "paid") ex.paidCount++;
       else if (inv.status === "sent") ex.sentCount++;
       else ex.draftCount++;
@@ -1030,8 +1040,8 @@ function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSear
   const selectedClientObj = byClientSelected ? allClients.find(c => c.name === byClientSelected) : null;
 
   if (view === "by-client" && byClientSelected) {
-    const paid = selectedClientInvoices.filter(i => i.status === "paid").reduce((s, i) => s + (i.total || 0), 0);
-    const total = selectedClientInvoices.reduce((s, i) => s + (i.total || 0), 0);
+    const paid = selectedClientInvoices.filter(i => i.status === "paid").reduce((s, i) => s + (i.totalAmount || 0), 0);
+    const total = selectedClientInvoices.reduce((s, i) => s + (i.totalAmount || 0), 0);
     const clientColor = selectedClientObj?.color || clientCards.find(c => c.name === byClientSelected)?.color || "#6B7280";
     const clientPhone = selectedClientObj?.phone || clientCards.find(c => c.name === byClientSelected)?.phone || "";
     return (

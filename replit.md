@@ -81,7 +81,7 @@ Preferred communication style: Simple, everyday language.
 - **Assignment types**: Specific driver shows custom/driver's rate; bid shows bid baseline; open/broadcast shows message that cost depends on claiming driver.
 
 ### Finance Page
-- **Route**: `/finance` with bottom navbar entry (FaChartLine icon).
+- **Route**: `/finance` with bottom navbar entry (FaDollarSign icon).
 - **Three tabs**: Earnings (blue), Payables (green), Invoices (amber).
 - **Earnings tab**: Shows total earned vs outstanding by client, with period filter (week/month/custom/all), search, and invoice status filters. Client drill-down shows individual rides with per-ride invoice creation.
 - **Payables tab**: Tracks driver pay status via `driverPaid` boolean on `rideHistory`. Shows total owed vs paid out, driver summaries with "Mark paid" buttons, and driver drill-down with individual ride pay toggles.
