@@ -532,15 +532,15 @@ export async function registerRoutes(
       let senderReimbursesTolls = false;
       if (route.assignmentType === "bid") {
         senderReimbursesTolls = bidPricing?.reimburseTolls ?? false;
-      } else {
-        senderReimbursesTolls = regularPricing?.reimburseTolls ?? false;
-        if (route.driverId && userId) {
-          const routeOwner = route.ownerId || userId;
-          const ownerDrivers = await storage.getAllDrivers(routeOwner);
-          const driverRecord = ownerDrivers.find(d => d.id === route.driverId);
-          if (driverRecord && driverRecord.reimburseTolls !== null && driverRecord.reimburseTolls !== undefined) {
-            senderReimbursesTolls = driverRecord.reimburseTolls;
-          }
+      } else if (route.driverId) {
+        const routeOwner = route.ownerId || userId;
+        const ownerDrivers = await storage.getAllDrivers(routeOwner);
+        const driverRecord = ownerDrivers.find(d => d.id === route.driverId);
+        if (driverRecord && driverRecord.reimburseTolls !== null && driverRecord.reimburseTolls !== undefined) {
+          senderReimbursesTolls = driverRecord.reimburseTolls;
+        } else if (driverRecord?.userId) {
+          const driverOwnPricing = await storage.getPricingSettings(driverRecord.userId);
+          senderReimbursesTolls = driverOwnPricing?.reimburseTolls ?? false;
         }
       }
 
@@ -651,7 +651,7 @@ export async function registerRoutes(
       const margin = driverCost !== null ? Math.round((regularPrice - driverCost) * 100) / 100 : null;
       const marginPercent = driverCost !== null && regularPrice > 0 ? Math.round(((regularPrice - driverCost) / regularPrice) * 100) : null;
 
-      let senderReimbursesTolls = regularPricing?.reimburseTolls ?? false;
+      let senderReimbursesTolls = false;
       if (assignmentType === "bid") {
         const bidPricingForReimburse = await storage.getBidPricingSettings(userId);
         senderReimbursesTolls = bidPricingForReimburse?.reimburseTolls ?? false;
@@ -659,6 +659,9 @@ export async function registerRoutes(
         const driver = await storage.getDriver(driverId, userId);
         if (driver && driver.reimburseTolls !== null && driver.reimburseTolls !== undefined) {
           senderReimbursesTolls = driver.reimburseTolls;
+        } else if (driver?.userId) {
+          const driverOwnPricing = await storage.getPricingSettings(driver.userId);
+          senderReimbursesTolls = driverOwnPricing?.reimburseTolls ?? false;
         }
       }
 
