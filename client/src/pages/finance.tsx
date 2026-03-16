@@ -30,12 +30,30 @@ type PayablesView = "overview" | "driver-detail";
 type InvoicesView = "list" | "by-client";
 type EarningsPeriod = "this-week" | "this-month" | "custom" | "all";
 type TripsPeriod = "today" | "this-week" | "this-month" | "custom" | "all";
+type TripsBreakdown = "daily" | "weekly" | "monthly";
 type InvoiceStatusFilter = "all" | "draft" | "sent" | "paid";
 type EarningsStatusFilter = "all" | "paid" | "unpaid" | "no-invoice";
 
 interface WeeklySummary {
   weekKey: string;
   weekLabel: string;
+  startDate: Date;
+  endDate: Date;
+  rides: RideHistory[];
+  total: number;
+}
+
+interface DailySummary {
+  dateKey: string;
+  dateLabel: string;
+  date: Date;
+  rides: RideHistory[];
+  total: number;
+}
+
+interface MonthlySummary {
+  monthKey: string;
+  monthLabel: string;
   startDate: Date;
   endDate: Date;
   rides: RideHistory[];
@@ -66,6 +84,7 @@ export default function FinancePage() {
   const [earningsStatusFilter, setEarningsStatusFilter] = useState<EarningsStatusFilter>("all");
 
   const [tripsPeriod, setTripsPeriod] = useState<TripsPeriod>("this-month");
+  const [tripsBreakdown, setTripsBreakdown] = useState<TripsBreakdown>("weekly");
   const [tripsSearch, setTripsSearch] = useState("");
   const [tripsCustomFrom, setTripsCustomFrom] = useState("");
   const [tripsCustomTo, setTripsCustomTo] = useState("");
@@ -368,6 +387,48 @@ export default function FinancePage() {
     return Array.from(weekMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
   };
 
+  const getDailySummaries = (rides: RideHistory[]): DailySummary[] => {
+    const dayMap = new Map<string, DailySummary>();
+    rides.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const dateKey = format(completedDate, "yyyy-MM-dd");
+      if (!dayMap.has(dateKey)) {
+        dayMap.set(dateKey, {
+          dateKey,
+          dateLabel: format(completedDate, "EEEE, MMM d, yyyy"),
+          date: startOfDay(completedDate),
+          rides: [],
+          total: 0,
+        });
+      }
+      dayMap.get(dateKey)!.rides.push(ride);
+    });
+    dayMap.forEach(s => { s.total = s.rides.reduce((sum, r) => sum + (r.price || 0), 0); });
+    return Array.from(dayMap.values()).sort((a, b) => b.date.getTime() - a.date.getTime());
+  };
+
+  const getMonthlySummaries = (rides: RideHistory[]): MonthlySummary[] => {
+    const monthMap = new Map<string, MonthlySummary>();
+    rides.forEach(ride => {
+      const completedDate = new Date(ride.completedAt);
+      const monthKey = format(completedDate, "yyyy-MM");
+      if (!monthMap.has(monthKey)) {
+        const mStart = startOfMonth(completedDate);
+        monthMap.set(monthKey, {
+          monthKey,
+          monthLabel: format(completedDate, "MMMM yyyy"),
+          startDate: mStart,
+          endDate: endOfMonth(completedDate),
+          rides: [],
+          total: 0,
+        });
+      }
+      monthMap.get(monthKey)!.rides.push(ride);
+    });
+    monthMap.forEach(s => { s.total = s.rides.reduce((sum, r) => sum + (r.price || 0), 0); });
+    return Array.from(monthMap.values()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
+  };
+
   const tripsFilteredHistory = useMemo(() => {
     let filtered = history;
     const now = new Date();
@@ -576,11 +637,63 @@ export default function FinancePage() {
               </div>
             </div>
 
+            <TripsBreakdownSelector value={tripsBreakdown} onChange={setTripsBreakdown} />
+
             <div className="px-4 mt-3">
               {tripsFilteredHistory.length === 0 ? (
                 <div className="rounded-[16px] bg-background px-4 py-8 text-center">
                   <Clock className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
                   <p className="text-muted-foreground text-[13px]">{history.length === 0 ? "No trip history yet" : "No trips match your filters"}</p>
+                </div>
+              ) : tripsBreakdown === "daily" ? (
+                <div className="space-y-4">
+                  {getDailySummaries(tripsFilteredHistory).map(day => (
+                    <Accordion key={day.dateKey} type="single" collapsible className="w-full">
+                      <AccordionItem value={day.dateKey} className="border rounded-[20px] bg-background">
+                        <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-day-${day.dateKey}`}>
+                          <div className="flex flex-col items-start text-left w-full pr-2">
+                            <span className="font-semibold text-[14px]">{day.dateLabel}</span>
+                            <p className="text-[12px] text-muted-foreground mt-0.5">{day.rides.length} trip{day.rides.length !== 1 ? "s" : ""}</p>
+                            <p className="text-[16px] font-bold text-foreground mt-0.5">${day.total.toFixed(2)}</p>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-4 pb-4">
+                          <div className="space-y-2">
+                            {day.rides
+                              .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                              .map(ride => (
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} />
+                              ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  ))}
+                </div>
+              ) : tripsBreakdown === "monthly" ? (
+                <div className="space-y-4">
+                  {getMonthlySummaries(tripsFilteredHistory).map(month => (
+                    <Accordion key={month.monthKey} type="single" collapsible className="w-full">
+                      <AccordionItem value={month.monthKey} className="border rounded-[20px] bg-background">
+                        <AccordionTrigger className="px-4 hover:no-underline" data-testid={`accordion-month-${month.monthKey}`}>
+                          <div className="flex flex-col items-start text-left w-full pr-2">
+                            <span className="font-semibold text-[14px]">{month.monthLabel}</span>
+                            <p className="text-[12px] text-muted-foreground mt-0.5">{month.rides.length} trip{month.rides.length !== 1 ? "s" : ""}</p>
+                            <p className="text-[16px] font-bold text-foreground mt-0.5">${month.total.toFixed(2)}</p>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-4 pb-4">
+                          <div className="space-y-2">
+                            {month.rides
+                              .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
+                              .map(ride => (
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} />
+                              ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
+                  ))}
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -867,6 +980,24 @@ function PeriodSelector({ value, onChange }: { value: EarningsPeriod; onChange: 
       {options.map(o => (
         <button key={o.key} onClick={() => onChange(o.key)} data-testid={`period-${o.key}`}
           className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TripsBreakdownSelector({ value, onChange }: { value: TripsBreakdown; onChange: (v: TripsBreakdown) => void }) {
+  const options: { key: TripsBreakdown; label: string }[] = [
+    { key: "daily", label: "Daily" },
+    { key: "weekly", label: "Weekly" },
+    { key: "monthly", label: "Monthly" },
+  ];
+  return (
+    <div className="mx-4 mt-2 flex rounded-[10px] bg-muted/60 p-0.5">
+      {options.map(o => (
+        <button key={o.key} onClick={() => onChange(o.key)} data-testid={`trips-breakdown-${o.key}`}
+          className={`flex-1 py-1 text-[11px] font-semibold rounded-[8px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
           {o.label}
         </button>
       ))}
