@@ -1061,7 +1061,7 @@ function TripsFilterSheet({ open, onOpenChange, period, onPeriodChange, breakdow
           )}
         </DrawerHeader>
         <DrawerDescription className="sr-only">Filter trips by period and grouping</DrawerDescription>
-        <div className="px-4 pb-6 space-y-5">
+        <div className="px-4 pb-6 space-y-5 min-h-[40vh]">
           <div>
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Period</p>
             <div className="flex rounded-[12px] bg-muted p-0.5">
@@ -1136,7 +1136,7 @@ function EarningsFilterSheet({ open, onOpenChange, period, onPeriodChange, statu
           )}
         </DrawerHeader>
         <DrawerDescription className="sr-only">Filter earnings by period and status</DrawerDescription>
-        <div className="px-4 pb-6 space-y-5">
+        <div className="px-4 pb-6 space-y-5 min-h-[40vh]">
           <div>
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Period</p>
             <div className="flex rounded-[12px] bg-muted p-0.5">
@@ -1695,7 +1695,7 @@ function InvoicesFilterSheet({ open, onOpenChange, statusFilter, onStatusChange,
           )}
         </DrawerHeader>
         <DrawerDescription className="sr-only">Filter invoices by status and client</DrawerDescription>
-        <div className="px-4 pb-6 space-y-5">
+        <div className="px-4 pb-6 space-y-5 min-h-[40vh]">
           <div>
             <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Status</p>
             <div className="flex rounded-[12px] bg-muted p-0.5">
