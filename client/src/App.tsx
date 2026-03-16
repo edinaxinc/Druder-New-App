@@ -15,7 +15,6 @@ import { GlobalCreateRouteSheet } from "@/components/global-create-route-sheet";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
-import History from "@/pages/history";
 import Finance from "@/pages/finance";
 import Chat from "@/pages/chat";
 import Login from "@/pages/login";
