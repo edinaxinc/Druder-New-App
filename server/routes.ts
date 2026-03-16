@@ -219,8 +219,17 @@ export async function registerRoutes(
       }
       
       const agreedDriverId = userLinkedRecord?.id || pricingRecord.id;
-      
-      console.log(`[assigner-driver-pricing] route=${req.params.routeId} user=${userId} routeDriver=${routeDriverRecord?.id || 'none'} userLinked=${userLinkedRecord?.id || 'none'} hasPerDriverPricing=${hasPerDriverPricing} offeredRate=${JSON.stringify(offeredRate)} driverDefaults=${JSON.stringify(driverDefaults)} hasAgreedRates=${hasAgreedRates} ratesDiffer=${ratesDiffer}`);
+
+      const perDriverReimburseTolls = pricingRecord.reimburseTolls;
+      const driverOwnReimburseTolls = driverOwnPricing?.reimburseTolls ?? false;
+      const effectiveDriverReimburseTolls = perDriverReimburseTolls !== null && perDriverReimburseTolls !== undefined
+        ? perDriverReimburseTolls
+        : driverOwnReimburseTolls;
+
+      const senderTollHandling = assignerOwnPricing?.tollHandling || "driver_absorbs";
+      const tollMismatch = effectiveDriverReimburseTolls && senderTollHandling === "driver_absorbs";
+
+      console.log(`[assigner-driver-pricing] route=${req.params.routeId} user=${userId} routeDriver=${routeDriverRecord?.id || 'none'} userLinked=${userLinkedRecord?.id || 'none'} hasPerDriverPricing=${hasPerDriverPricing} offeredRate=${JSON.stringify(offeredRate)} driverDefaults=${JSON.stringify(driverDefaults)} hasAgreedRates=${hasAgreedRates} ratesDiffer=${ratesDiffer} tollMismatch=${tollMismatch}`);
       
       return res.json({
         driverId: agreedDriverId,
@@ -229,6 +238,9 @@ export async function registerRoutes(
         ratesDiffer,
         hasPerDriverPricing,
         hasAgreedRates,
+        driverReimburseTolls: effectiveDriverReimburseTolls,
+        senderTollHandling,
+        tollMismatch,
       });
     } catch (error) {
       console.error("[assigner-driver-pricing] error:", error);
@@ -499,6 +511,10 @@ export async function registerRoutes(
       const basePrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, baseRates, stopsCount, !!route.isRoundTrip);
       const regularPrice = calculateProjectedPrice(estimatedOutboundSeconds, estimatedReturnSeconds, regularRates, stopsCount, !!route.isRoundTrip, totalTollCostUsd, tollHandling);
       const drivingMinutes = Math.round(estimatedOutboundSeconds / 60);
+
+      if (totalTollCostUsd !== null && route.tollCostUsd !== totalTollCostUsd) {
+        await storage.updateRoute(route.id, { tollCostUsd: totalTollCostUsd } as any, route.ownerId || userId);
+      }
 
       res.json({
         drivingMinutes,

@@ -18,6 +18,9 @@ interface DriverPricing {
   ratesDiffer: boolean;
   hasPerDriverPricing: boolean;
   hasAgreedRates: boolean;
+  driverReimburseTolls?: boolean;
+  senderTollHandling?: string;
+  tollMismatch?: boolean;
 }
 
 interface SaveClientSheetProps {
@@ -200,6 +203,17 @@ export function SaveClientSheet({
                     defaultRate={driverPricing.driverDefaults.roundTripPercent}
                   />
                 </div>
+              </div>
+            </div>
+          )}
+
+          {driverPricing?.tollMismatch && (
+            <div className="px-6 pb-4">
+              <div className="flex items-center gap-2 p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-[12px]">
+                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+                <p className="text-xs text-amber-700 dark:text-amber-400">
+                  This driver expects toll reimbursement, but your toll setting is set to "Driver Pays". Toll costs will be added to driver pay on completion.
+                </p>
               </div>
             </div>
           )}

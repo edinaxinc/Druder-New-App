@@ -76,6 +76,7 @@ export const drivers = pgTable("drivers", {
   agreedPricePerStop: real("agreed_price_per_stop"),
   agreedRoundTripPercent: real("agreed_round_trip_percent"),
   includeInBroadcast: boolean("include_in_broadcast").notNull().default(true),
+  reimburseTolls: boolean("reimburse_tolls"),
 });
 
 export type Driver = typeof drivers.$inferSelect;
@@ -90,6 +91,7 @@ export const insertDriverSchema = z.object({
   pricePerStop: z.number().min(0).optional().nullable(),
   roundTripPercent: z.number().min(0).max(100).optional().nullable(),
   includeInBroadcast: z.boolean().optional().default(true),
+  reimburseTolls: z.boolean().optional().nullable(),
 });
 
 export type InsertDriver = z.infer<typeof insertDriverSchema>;
@@ -105,6 +107,7 @@ export const pricingSettings = pgTable("pricing_settings", {
   pricePerStop: real("price_per_stop").notNull().default(0),
   roundTripPercent: real("round_trip_percent").notNull().default(50),
   tollHandling: text("toll_handling").notNull().default("driver_absorbs"),
+  reimburseTolls: boolean("reimburse_tolls").notNull().default(false),
   ownerId: varchar("owner_id", { length: 36 }),
   updatedAt: timestamp("updated_at"),
 });
@@ -118,6 +121,7 @@ export const insertPricingSettingsSchema = z.object({
   pricePerStop: z.number().min(0, "Price per stop must be positive"),
   roundTripPercent: z.number().min(0).max(100, "Round-trip percent must be 0-100"),
   tollHandling: z.enum(["include", "driver_absorbs", "passthrough"]).default("driver_absorbs"),
+  reimburseTolls: z.boolean().default(false),
 });
 
 export type InsertPricingSettings = z.infer<typeof insertPricingSettingsSchema>;
@@ -224,6 +228,7 @@ export const routes = pgTable("routes", {
   assignerClientId: varchar("assigner_client_id", { length: 36 }),
   ownerId: varchar("owner_id", { length: 36 }),
   assignmentType: text("assignment_type").$type<"specific" | "open" | "bid">().default("specific"),
+  tollCostUsd: real("toll_cost_usd"),
 });
 
 export type Route = typeof routes.$inferSelect;
@@ -425,6 +430,7 @@ export const bidPricingSettings = pgTable("bid_pricing_settings", {
   hourlyWaitingRate: real("hourly_waiting_rate").notNull().default(0),
   pricePerStop: real("price_per_stop").notNull().default(0),
   roundTripPercent: real("round_trip_percent").notNull().default(50),
+  reimburseTolls: boolean("reimburse_tolls").notNull().default(false),
   ownerId: varchar("owner_id", { length: 36 }),
   updatedAt: timestamp("updated_at"),
 });
@@ -436,6 +442,7 @@ export const insertBidPricingSettingsSchema = z.object({
   hourlyWaitingRate: z.number().min(0, "Hourly waiting rate must be positive"),
   pricePerStop: z.number().min(0, "Price per stop must be positive"),
   roundTripPercent: z.number().min(0).max(100, "Round-trip percent must be 0-100"),
+  reimburseTolls: z.boolean().default(false),
 });
 
 export type InsertBidPricingSettings = z.infer<typeof insertBidPricingSettingsSchema>;
