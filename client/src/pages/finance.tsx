@@ -608,22 +608,20 @@ export default function FinancePage() {
 
   return (
     <div className="min-h-screen bg-[#F5F5F7]">
-      <div className="bg-background px-4 pt-4 pb-1">
-        <div className="flex items-center gap-3 mb-1">
-          {showBack && (
-            <button onClick={handleBack} data-testid="button-finance-back"
-              className="w-8 h-8 rounded-full bg-muted flex items-center justify-center active:bg-muted/80">
-              <ArrowLeft className="h-4 w-4 text-foreground" />
-            </button>
-          )}
-          <h1 className="text-[22px] font-bold text-foreground tracking-tight" data-testid="text-finance-title">{pageTitle}</h1>
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
+        <div className="px-4 pt-4 pb-1">
+          <div className="flex items-center gap-3 mb-1">
+            {showBack && (
+              <button onClick={handleBack} data-testid="button-finance-back"
+                className="w-8 h-8 rounded-full bg-muted flex items-center justify-center active:bg-muted/80">
+                <ArrowLeft className="h-4 w-4 text-foreground" />
+              </button>
+            )}
+            <h1 className="text-[22px] font-bold text-foreground tracking-tight" data-testid="text-finance-title">{pageTitle}</h1>
+          </div>
         </div>
-      </div>
-
-      <div className="bg-background">
         <TabBar active={activeTab} onChange={handleTabChange} />
       </div>
-      <div className="h-px bg-border" />
 
       <div className="pb-24">
         {activeTab === "trips" && (
