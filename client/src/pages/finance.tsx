@@ -13,8 +13,15 @@ import {
 import {
   ArrowLeft, TrendingUp, FileText, ChevronRight, Check,
   MapPin, Flag, AlertTriangle, Wallet, Search, X,
-  Calendar, Users, Clock, Repeat, RotateCcw, Printer
+  Calendar, Users, Clock, Repeat, RotateCcw, Printer, SlidersHorizontal
 } from "lucide-react";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+} from "@/components/ui/drawer";
 import { format, startOfWeek, endOfWeek, getWeek, getYear, startOfMonth, endOfMonth, startOfDay, endOfDay, isWithinInterval } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -88,6 +95,8 @@ export default function FinancePage() {
   const [tripsSearch, setTripsSearch] = useState("");
   const [tripsCustomFrom, setTripsCustomFrom] = useState("");
   const [tripsCustomTo, setTripsCustomTo] = useState("");
+  const [tripsFilterOpen, setTripsFilterOpen] = useState(false);
+  const [earningsFilterOpen, setEarningsFilterOpen] = useState(false);
 
   const [payablesSearch, setPayablesSearch] = useState("");
 
@@ -619,14 +628,16 @@ export default function FinancePage() {
       <div className="pb-24">
         {activeTab === "trips" && (
           <>
-            <TripsPeriodSelector value={tripsPeriod} onChange={setTripsPeriod} />
-            {tripsPeriod === "custom" && (
-              <DateRangeRow from={tripsCustomFrom} to={tripsCustomTo} onFromChange={setTripsCustomFrom} onToChange={setTripsCustomTo} />
-            )}
-            <SearchBar value={tripsSearch} onChange={setTripsSearch} placeholder="Search client, address, driver..." />
+            <SearchBarWithFilter
+              value={tripsSearch}
+              onChange={setTripsSearch}
+              placeholder="Search client, address, driver..."
+              hasActiveFilters={tripsPeriod !== "this-month" || tripsBreakdown !== "weekly"}
+              onFilterPress={() => setTripsFilterOpen(true)}
+            />
 
             <div className="mx-4 mt-3 rounded-[20px] bg-background overflow-hidden">
-              <div className="px-4 py-4 flex items-center justify-between">
+              <div className="px-4 py-3 flex items-center justify-between">
                 <div>
                   <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-0.5">
                     {tripsPeriod === "today" ? "Today's" : tripsPeriod === "this-week" ? "This Week's" : tripsPeriod === "this-month" ? "This Month's" : tripsPeriod === "custom" ? "Custom Range" : "All-Time"} Total
@@ -637,7 +648,19 @@ export default function FinancePage() {
               </div>
             </div>
 
-            <TripsBreakdownSelector value={tripsBreakdown} onChange={setTripsBreakdown} />
+            <TripsFilterSheet
+              open={tripsFilterOpen}
+              onOpenChange={setTripsFilterOpen}
+              period={tripsPeriod}
+              onPeriodChange={setTripsPeriod}
+              breakdown={tripsBreakdown}
+              onBreakdownChange={setTripsBreakdown}
+              customFrom={tripsCustomFrom}
+              customTo={tripsCustomTo}
+              onCustomFromChange={setTripsCustomFrom}
+              onCustomToChange={setTripsCustomTo}
+              onReset={() => { setTripsPeriod("this-month"); setTripsBreakdown("weekly"); setTripsCustomFrom(""); setTripsCustomTo(""); }}
+            />
 
             <div className="px-4 mt-3">
               {tripsFilteredHistory.length === 0 ? (
@@ -751,21 +774,27 @@ export default function FinancePage() {
               label1="Total Earned" value1={`$${totalEarned.toFixed(2)}`}
               label2="Outstanding" value2={`$${totalOutstanding.toFixed(2)}`} value2Color="#d97706" />
 
-            <PeriodSelector value={earningsPeriod} onChange={setEarningsPeriod} />
-            {earningsPeriod === "custom" && (
-              <DateRangeRow from={customFrom} to={customTo} onFromChange={setCustomFrom} onToChange={setCustomTo} />
-            )}
+            <SearchBarWithFilter
+              value={earningsSearch}
+              onChange={setEarningsSearch}
+              placeholder="Search client or address..."
+              hasActiveFilters={earningsPeriod !== "this-week" || earningsStatusFilter !== "all"}
+              onFilterPress={() => setEarningsFilterOpen(true)}
+            />
 
-            <SearchBar value={earningsSearch} onChange={setEarningsSearch} placeholder="Search client or address..." />
-
-            <div className="mx-4 mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              {(["all", "paid", "unpaid", "no-invoice"] as const).map(f => (
-                <button key={f} onClick={() => setEarningsStatusFilter(f)} data-testid={`filter-earnings-${f}`}
-                  className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${earningsStatusFilter === f ? "bg-[#4285F4] text-white" : "bg-muted text-muted-foreground"}`}>
-                  {f === "all" ? "All" : f === "paid" ? "Paid" : f === "unpaid" ? "Invoiced, unpaid" : "No invoice"}
-                </button>
-              ))}
-            </div>
+            <EarningsFilterSheet
+              open={earningsFilterOpen}
+              onOpenChange={setEarningsFilterOpen}
+              period={earningsPeriod}
+              onPeriodChange={setEarningsPeriod}
+              statusFilter={earningsStatusFilter}
+              onStatusFilterChange={setEarningsStatusFilter}
+              customFrom={customFrom}
+              customTo={customTo}
+              onCustomFromChange={setCustomFrom}
+              onCustomToChange={setCustomTo}
+              onReset={() => { setEarningsPeriod("this-week"); setEarningsStatusFilter("all"); setCustomFrom(""); setCustomTo(""); }}
+            />
 
             <div className="px-4 mt-3">
               <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
@@ -969,62 +998,185 @@ function SearchBar({ value, onChange, placeholder }: { value: string; onChange: 
   );
 }
 
-function PeriodSelector({ value, onChange }: { value: EarningsPeriod; onChange: (v: EarningsPeriod) => void }) {
-  const options: { key: EarningsPeriod; label: string }[] = [
-    { key: "this-week", label: "Week" },
-    { key: "this-month", label: "Month" },
-    { key: "custom", label: "Custom" },
-    { key: "all", label: "All" },
-  ];
+function SearchBarWithFilter({ value, onChange, placeholder, hasActiveFilters, onFilterPress }: {
+  value: string; onChange: (v: string) => void; placeholder?: string; hasActiveFilters: boolean; onFilterPress: () => void;
+}) {
   return (
-    <div className="mx-4 mt-3 flex rounded-[12px] bg-muted p-0.5">
-      {options.map(o => (
-        <button key={o.key} onClick={() => onChange(o.key)} data-testid={`period-${o.key}`}
-          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
-          {o.label}
-        </button>
-      ))}
+    <div className="mx-4 mt-3 flex items-center gap-2">
+      <div className="flex-1 flex items-center gap-2 bg-muted rounded-[12px] px-3 h-[40px]">
+        <Search className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+        <input type="text" value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder || "Search..."}
+          className="flex-1 bg-transparent text-[13px] outline-none text-foreground placeholder:text-muted-foreground" data-testid="input-finance-search" />
+        {value && (
+          <button onClick={() => onChange("")} className="text-muted-foreground active:text-foreground" data-testid="button-clear-search">
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+      <button
+        onClick={onFilterPress}
+        className="relative w-[40px] h-[40px] rounded-[12px] bg-muted flex items-center justify-center shrink-0 active:bg-muted/70"
+        data-testid="button-open-filters"
+      >
+        <SlidersHorizontal className="h-4 w-4 text-foreground" />
+        {hasActiveFilters && (
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary" />
+        )}
+      </button>
     </div>
   );
 }
 
-function TripsBreakdownSelector({ value, onChange }: { value: TripsBreakdown; onChange: (v: TripsBreakdown) => void }) {
-  const options: { key: TripsBreakdown; label: string }[] = [
-    { key: "daily", label: "Daily" },
-    { key: "weekly", label: "Weekly" },
-    { key: "monthly", label: "Monthly" },
-  ];
-  return (
-    <div className="mx-4 mt-2 flex rounded-[10px] bg-muted/60 p-0.5">
-      {options.map(o => (
-        <button key={o.key} onClick={() => onChange(o.key)} data-testid={`trips-breakdown-${o.key}`}
-          className={`flex-1 py-1 text-[11px] font-semibold rounded-[8px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function TripsPeriodSelector({ value, onChange }: { value: TripsPeriod; onChange: (v: TripsPeriod) => void }) {
-  const options: { key: TripsPeriod; label: string }[] = [
+function TripsFilterSheet({ open, onOpenChange, period, onPeriodChange, breakdown, onBreakdownChange, customFrom, customTo, onCustomFromChange, onCustomToChange, onReset }: {
+  open: boolean; onOpenChange: (v: boolean) => void;
+  period: TripsPeriod; onPeriodChange: (v: TripsPeriod) => void;
+  breakdown: TripsBreakdown; onBreakdownChange: (v: TripsBreakdown) => void;
+  customFrom: string; customTo: string; onCustomFromChange: (v: string) => void; onCustomToChange: (v: string) => void;
+  onReset: () => void;
+}) {
+  const isDefault = period === "this-month" && breakdown === "weekly";
+  const periodOptions: { key: TripsPeriod; label: string }[] = [
     { key: "today", label: "Today" },
     { key: "this-week", label: "Week" },
     { key: "this-month", label: "Month" },
     { key: "custom", label: "Custom" },
     { key: "all", label: "All" },
   ];
+  const breakdownOptions: { key: TripsBreakdown; label: string }[] = [
+    { key: "daily", label: "Daily" },
+    { key: "weekly", label: "Weekly" },
+    { key: "monthly", label: "Monthly" },
+  ];
   return (
-    <div className="mx-4 mt-3 flex rounded-[12px] bg-muted p-0.5">
-      {options.map(o => (
-        <button key={o.key} onClick={() => onChange(o.key)} data-testid={`trips-period-${o.key}`}
-          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${value === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="flex flex-row items-center justify-between pb-2">
+          <DrawerTitle className="text-[16px] font-bold">Filters</DrawerTitle>
+          {!isDefault && (
+            <button onClick={() => { onReset(); }} className="text-[13px] font-medium text-primary" data-testid="button-reset-trips-filters">
+              Reset
+            </button>
+          )}
+        </DrawerHeader>
+        <DrawerDescription className="sr-only">Filter trips by period and grouping</DrawerDescription>
+        <div className="px-4 pb-6 space-y-5">
+          <div>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Period</p>
+            <div className="flex rounded-[12px] bg-muted p-0.5">
+              {periodOptions.map(o => (
+                <button key={o.key} onClick={() => onPeriodChange(o.key)} data-testid={`trips-period-${o.key}`}
+                  className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${period === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            {period === "custom" && (
+              <div className="mt-2 flex gap-2">
+                <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
+                  <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <input type="date" value={customFrom} onChange={e => onCustomFromChange(e.target.value)}
+                    className="flex-1 bg-transparent text-[12px] outline-none text-foreground" data-testid="input-trips-custom-from" />
+                </div>
+                <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
+                  <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <input type="date" value={customTo} onChange={e => onCustomToChange(e.target.value)}
+                    className="flex-1 bg-transparent text-[12px] outline-none text-foreground" data-testid="input-trips-custom-to" />
+                </div>
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Group By</p>
+            <div className="flex rounded-[12px] bg-muted p-0.5">
+              {breakdownOptions.map(o => (
+                <button key={o.key} onClick={() => onBreakdownChange(o.key)} data-testid={`trips-breakdown-${o.key}`}
+                  className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${breakdown === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
+
+function EarningsFilterSheet({ open, onOpenChange, period, onPeriodChange, statusFilter, onStatusFilterChange, customFrom, customTo, onCustomFromChange, onCustomToChange, onReset }: {
+  open: boolean; onOpenChange: (v: boolean) => void;
+  period: EarningsPeriod; onPeriodChange: (v: EarningsPeriod) => void;
+  statusFilter: EarningsStatusFilter; onStatusFilterChange: (v: EarningsStatusFilter) => void;
+  customFrom: string; customTo: string; onCustomFromChange: (v: string) => void; onCustomToChange: (v: string) => void;
+  onReset: () => void;
+}) {
+  const isDefault = period === "this-week" && statusFilter === "all";
+  const periodOptions: { key: EarningsPeriod; label: string }[] = [
+    { key: "this-week", label: "Week" },
+    { key: "this-month", label: "Month" },
+    { key: "custom", label: "Custom" },
+    { key: "all", label: "All" },
+  ];
+  const statusOptions: { key: EarningsStatusFilter; label: string }[] = [
+    { key: "all", label: "All" },
+    { key: "paid", label: "Paid" },
+    { key: "unpaid", label: "Invoiced, unpaid" },
+    { key: "no-invoice", label: "No invoice" },
+  ];
+  return (
+    <Drawer open={open} onOpenChange={onOpenChange}>
+      <DrawerContent>
+        <DrawerHeader className="flex flex-row items-center justify-between pb-2">
+          <DrawerTitle className="text-[16px] font-bold">Filters</DrawerTitle>
+          {!isDefault && (
+            <button onClick={() => { onReset(); }} className="text-[13px] font-medium text-primary" data-testid="button-reset-earnings-filters">
+              Reset
+            </button>
+          )}
+        </DrawerHeader>
+        <DrawerDescription className="sr-only">Filter earnings by period and status</DrawerDescription>
+        <div className="px-4 pb-6 space-y-5">
+          <div>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Period</p>
+            <div className="flex rounded-[12px] bg-muted p-0.5">
+              {periodOptions.map(o => (
+                <button key={o.key} onClick={() => onPeriodChange(o.key)} data-testid={`period-${o.key}`}
+                  className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] transition-all ${period === o.key ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"}`}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            {period === "custom" && (
+              <div className="mt-2 flex gap-2">
+                <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
+                  <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <input type="date" value={customFrom} onChange={e => onCustomFromChange(e.target.value)}
+                    className="flex-1 bg-transparent text-[12px] outline-none text-foreground" data-testid="input-earnings-custom-from" />
+                </div>
+                <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
+                  <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
+                  <input type="date" value={customTo} onChange={e => onCustomToChange(e.target.value)}
+                    className="flex-1 bg-transparent text-[12px] outline-none text-foreground" data-testid="input-earnings-custom-to" />
+                </div>
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">Status</p>
+            <div className="flex flex-wrap gap-1.5">
+              {statusOptions.map(o => (
+                <button key={o.key} onClick={() => onStatusFilterChange(o.key)} data-testid={`filter-earnings-${o.key}`}
+                  className={`px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all ${statusFilter === o.key ? "bg-[#4285F4] text-white" : "bg-muted text-muted-foreground"}`}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </DrawerContent>
+    </Drawer>
+  );
+}
+
 
 function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode }: {
   ride: RideHistory;
