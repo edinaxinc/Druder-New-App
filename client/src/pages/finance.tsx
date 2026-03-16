@@ -770,17 +770,17 @@ export default function FinancePage() {
 
         {activeTab === "earnings" && earningsView === "overview" && (
           <>
-            <SummaryCard icon={TrendingUp} iconColor="#4285F4"
-              label1="Total Earned" value1={`$${totalEarned.toFixed(2)}`}
-              label2="Outstanding" value2={`$${totalOutstanding.toFixed(2)}`} value2Color="#d97706" />
-
             <SearchBarWithFilter
               value={earningsSearch}
               onChange={setEarningsSearch}
               placeholder="Search client or address..."
-              hasActiveFilters={earningsPeriod !== "this-week" || earningsStatusFilter !== "all"}
+              hasActiveFilters={earningsPeriod !== "this-month" || earningsStatusFilter !== "all"}
               onFilterPress={() => setEarningsFilterOpen(true)}
             />
+
+            <SummaryCard icon={TrendingUp} iconColor="#4285F4"
+              label1="Total Earned" value1={`$${totalEarned.toFixed(2)}`}
+              label2="Outstanding" value2={`$${totalOutstanding.toFixed(2)}`} value2Color="#d97706" />
 
             <EarningsFilterSheet
               open={earningsFilterOpen}
@@ -793,7 +793,7 @@ export default function FinancePage() {
               customTo={customTo}
               onCustomFromChange={setCustomFrom}
               onCustomToChange={setCustomTo}
-              onReset={() => { setEarningsPeriod("this-week"); setEarningsStatusFilter("all"); setCustomFrom(""); setCustomTo(""); }}
+              onReset={() => { setEarningsPeriod("this-month"); setEarningsStatusFilter("all"); setCustomFrom(""); setCustomTo(""); }}
             />
 
             <div className="px-4 mt-3">
@@ -1109,7 +1109,7 @@ function EarningsFilterSheet({ open, onOpenChange, period, onPeriodChange, statu
   customFrom: string; customTo: string; onCustomFromChange: (v: string) => void; onCustomToChange: (v: string) => void;
   onReset: () => void;
 }) {
-  const isDefault = period === "this-week" && statusFilter === "all";
+  const isDefault = period === "this-month" && statusFilter === "all";
   const periodOptions: { key: EarningsPeriod; label: string }[] = [
     { key: "this-week", label: "Week" },
     { key: "this-month", label: "Month" },
