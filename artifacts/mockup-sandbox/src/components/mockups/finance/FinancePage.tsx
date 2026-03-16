@@ -12,6 +12,12 @@ type InvoicesView = "list" | "by-client";
 type EarningsPeriod = "this-week" | "this-month" | "custom" | "all";
 type InvoiceStatusFilter = "all" | "draft" | "sent" | "paid";
 
+interface MockClient {
+  name: string;
+  color: string;
+  phone: string;
+}
+
 interface MockRide {
   id: string;
   fromAddress: string;
@@ -60,6 +66,12 @@ const ALL_INVOICES: MockInvoice[] = [
 
 const DRIVER_COLORS: Record<string, string> = { d1: "#3B82F6", d2: "#10B981", d3: "#F59E0B" };
 const DRIVER_INITIALS: Record<string, string> = { d1: "MA", d2: "JD", d3: "RK" };
+
+const CLIENT_DATA: Record<string, MockClient> = {
+  "Sarah Miller": { name: "Sarah Miller", color: "#3B82F6", phone: "917 555 0101" },
+  "David Cohen":  { name: "David Cohen",  color: "#10B981", phone: "347 555 0202" },
+  "Lisa Chen":    { name: "Lisa Chen",    color: "#F59E0B", phone: "646 555 0303" },
+};
 
 function shortenAddr(addr: string): string {
   return addr.split(",")[0].trim();
@@ -273,6 +285,7 @@ export function FinancePage() {
   const [invoiceSearch, setInvoiceSearch] = useState("");
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<InvoiceStatusFilter>("all");
   const [invoiceClientFilter, setInvoiceClientFilter] = useState<string>("all");
+  const [invoiceByClientSelected, setInvoiceByClientSelected] = useState<string | null>(null);
 
   const toggleDriverPaid = (rideId: string) => {
     setRides((prev) => prev.map((r) => (r.id === rideId ? { ...r, driverPaid: !r.driverPaid } : r)));
@@ -361,13 +374,24 @@ export function FinancePage() {
     setPayablesView("overview");
     setSelectedClientName(null);
     setSelectedDriverId(null);
+    setInvoiceByClientSelected(null);
   };
 
-  const showBack = earningsView === "client-detail" || payablesView === "driver-detail";
+  const handleBack = () => {
+    if (invoiceByClientSelected) { setInvoiceByClientSelected(null); return; }
+    setEarningsView("overview");
+    setPayablesView("overview");
+    setSelectedClientName(null);
+    setSelectedDriverId(null);
+  };
+
+  const showBack = earningsView === "client-detail" || payablesView === "driver-detail" || !!invoiceByClientSelected;
   const pageTitle = earningsView === "client-detail" && selectedClientName
     ? selectedClientName
     : payablesView === "driver-detail" && selectedDriverData
     ? selectedDriverData.name
+    : invoiceByClientSelected
+    ? invoiceByClientSelected
     : "Finance";
 
   return (
@@ -378,7 +402,7 @@ export function FinancePage() {
         <div className="bg-white px-4 pt-4 pb-1">
           <div className="flex items-center gap-3 mb-1">
             {showBack && (
-              <button onClick={() => { setEarningsView("overview"); setPayablesView("overview"); setSelectedClientName(null); setSelectedDriverId(null); }}
+              <button onClick={handleBack}
                 className="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center active:bg-black/10">
                 <ArrowLeft className="h-4 w-4 text-black" />
               </button>
@@ -472,11 +496,13 @@ export function FinancePage() {
           {/* ── INVOICES ── */}
           {activeTab === "invoices" && (
             <InvoicesTab invoices={filteredInvoices} allInvoices={ALL_INVOICES}
-              view={invoicesView} onViewChange={setInvoicesView}
+              view={invoicesView} onViewChange={(v) => { setInvoicesView(v); setInvoiceByClientSelected(null); }}
               search={invoiceSearch} onSearchChange={setInvoiceSearch}
               statusFilter={invoiceStatusFilter} onStatusChange={setInvoiceStatusFilter}
               clientFilter={invoiceClientFilter} onClientChange={setInvoiceClientFilter}
-              clients={invoiceClients} />
+              clients={invoiceClients}
+              byClientSelected={invoiceByClientSelected}
+              onSelectClient={setInvoiceByClientSelected} />
           )}
         </div>
 
@@ -692,152 +718,217 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid }: {
   );
 }
 
+// ─── Invoice row ───────────────────────────────────────────────────────────
+function InvoiceRow({ inv }: { inv: MockInvoice }) {
+  const statusConfig = {
+    draft: { bg: "bg-black/5", text: "text-black/50", label: "Draft" },
+    sent:  { bg: "bg-blue-100", text: "text-blue-700", label: "Sent" },
+    paid:  { bg: "bg-green-100", text: "text-green-700", label: "Paid" },
+  };
+  const cfg = statusConfig[inv.status];
+  return (
+    <div className="rounded-[16px] bg-white overflow-hidden flex items-center">
+      <div className="w-1 self-stretch" style={{ backgroundColor: inv.clientColor }} />
+      <div className="flex-1 flex items-center justify-between px-4 py-3">
+        <div>
+          <div className="flex items-center gap-2 mb-0.5">
+            <p className="text-[14px] font-semibold text-black">{inv.invoiceNumber}</p>
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
+          </div>
+          <p className="text-[12px] text-black/40">{inv.clientName} · {inv.itemCount} item{inv.itemCount !== 1 ? "s" : ""}</p>
+          <p className="text-[10px] text-black/30">{new Date(inv.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
+        </div>
+        <p className="text-[16px] font-bold text-black">${inv.total.toFixed(2)}</p>
+      </div>
+    </div>
+  );
+}
+
 // ─── Invoices tab ──────────────────────────────────────────────────────────
-function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSearchChange, statusFilter, onStatusChange, clientFilter, onClientChange, clients }: {
+function InvoicesTab({ invoices, allInvoices, view, onViewChange, search, onSearchChange, statusFilter, onStatusChange, clientFilter, onClientChange, clients, byClientSelected, onSelectClient }: {
   invoices: MockInvoice[]; allInvoices: MockInvoice[];
   view: InvoicesView; onViewChange: (v: InvoicesView) => void;
   search: string; onSearchChange: (v: string) => void;
   statusFilter: InvoiceStatusFilter; onStatusChange: (v: InvoiceStatusFilter) => void;
   clientFilter: string; onClientChange: (v: string) => void;
   clients: string[];
+  byClientSelected: string | null;
+  onSelectClient: (name: string) => void;
 }) {
-  const statusConfig = {
-    draft: { bg: "bg-black/5", text: "text-black/50", label: "Draft" },
-    sent: { bg: "bg-blue-100", text: "text-blue-700", label: "Sent" },
-    paid: { bg: "bg-green-100", text: "text-green-700", label: "Paid" },
-  };
-
   const totalAll = allInvoices.reduce((s, i) => s + i.total, 0);
   const totalPaid = allInvoices.filter((i) => i.status === "paid").reduce((s, i) => s + i.total, 0);
 
-  const clientGroups = useMemo(() => {
-    const map = new Map<string, { name: string; color: string; invoices: MockInvoice[]; total: number }>();
+  // Client cards for "by-client" overview
+  const clientCards = useMemo(() => {
+    const map = new Map<string, { name: string; color: string; phone: string; invoices: MockInvoice[]; total: number; paidCount: number; sentCount: number; draftCount: number }>();
     invoices.forEach((inv) => {
-      const ex = map.get(inv.clientName) || { name: inv.clientName, color: inv.clientColor, invoices: [], total: 0 };
+      const cd = CLIENT_DATA[inv.clientName] || { name: inv.clientName, color: inv.clientColor, phone: "" };
+      const ex = map.get(inv.clientName) || { name: cd.name, color: cd.color, phone: cd.phone, invoices: [], total: 0, paidCount: 0, sentCount: 0, draftCount: 0 };
       ex.invoices.push(inv);
       ex.total += inv.total;
+      if (inv.status === "paid") ex.paidCount++;
+      else if (inv.status === "sent") ex.sentCount++;
+      else ex.draftCount++;
       map.set(inv.clientName, ex);
     });
     return Array.from(map.values()).sort((a, b) => b.total - a.total);
   }, [invoices]);
 
+  // Invoices for selected client in by-client detail
+  const selectedClientInvoices = useMemo(
+    () => ALL_INVOICES.filter((i) => i.clientName === byClientSelected),
+    [byClientSelected]
+  );
+  const selectedClientData = byClientSelected ? CLIENT_DATA[byClientSelected] : null;
+
+  function getInitials(name: string) {
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
+  }
+
+  // ── By-client detail (client's invoices) ───────────────────────────────
+  if (view === "by-client" && byClientSelected && selectedClientData) {
+    const paid = selectedClientInvoices.filter(i => i.status === "paid").reduce((s, i) => s + i.total, 0);
+    const total = selectedClientInvoices.reduce((s, i) => s + i.total, 0);
+    return (
+      <>
+        {/* Client contact card — matches app's ClientContactCard */}
+        <div className="mx-4 mt-4 rounded-[20px] bg-white overflow-hidden px-4 py-4">
+          <p className="text-[10px] font-semibold text-black/40 uppercase tracking-widest mb-3">Client contact</p>
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
+              style={{ backgroundColor: selectedClientData.color }}>
+              {getInitials(selectedClientData.name)}
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-semibold text-black truncate">{selectedClientData.name}</p>
+              <p className="text-[13px] text-black/40">{selectedClientData.phone}</p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-[18px] font-bold text-black">${total.toFixed(2)}</p>
+              <p className="text-[11px] text-green-600 font-medium">${paid.toFixed(2)} collected</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 mt-4">
+          <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">
+            Invoices ({selectedClientInvoices.length})
+          </p>
+          <div className="space-y-2">
+            {selectedClientInvoices.map((inv) => <InvoiceRow key={inv.id} inv={inv} />)}
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // ── By-client overview (client contact cards list) ─────────────────────
+  if (view === "by-client") {
+    return (
+      <>
+        <SummaryCard icon={FileText} iconColor="#d97706"
+          label1="Invoiced" value1={`$${totalAll.toFixed(2)}`}
+          label2="Collected" value2={`$${totalPaid.toFixed(2)}`} value2Color="#16a34a" />
+
+        <div className="mx-4 mt-3 flex rounded-[12px] bg-black/5 p-0.5">
+          <button onClick={() => onViewChange("list")}
+            className="flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 text-black/40">
+            <FileText className="h-3 w-3" /> All invoices
+          </button>
+          <button className="flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 bg-white text-black shadow-sm">
+            <Users className="h-3 w-3" /> By client
+          </button>
+        </div>
+
+        <SearchBar value={search} onChange={onSearchChange} placeholder="Search client…" />
+
+        <div className="px-4 mt-3">
+          <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">
+            Clients ({clientCards.length})
+          </p>
+          {clientCards.length === 0 ? (
+            <div className="rounded-[16px] bg-white px-4 py-6 text-center text-black/30 text-[13px]">No clients match search</div>
+          ) : (
+            <div className="space-y-2">
+              {clientCards.map((c) => (
+                <button key={c.name} onClick={() => onSelectClient(c.name)}
+                  className="w-full rounded-[20px] bg-white px-4 py-4 flex items-center gap-3 active:bg-black/[0.02]">
+                  <div className="w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-bold shrink-0"
+                    style={{ backgroundColor: c.color }}>
+                    {getInitials(c.name)}
+                  </div>
+                  <div className="flex-1 min-w-0 text-left">
+                    <p className="text-[15px] font-semibold text-black truncate">{c.name}</p>
+                    <p className="text-[12px] text-black/40">{c.phone}</p>
+                    <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                      {c.paidCount > 0 && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">{c.paidCount} paid</span>}
+                      {c.sentCount > 0 && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700">{c.sentCount} sent</span>}
+                      {c.draftCount > 0 && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-black/5 text-black/50">{c.draftCount} draft</span>}
+                    </div>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-2">
+                    <p className="text-[16px] font-bold text-black">${c.total.toFixed(2)}</p>
+                    <ChevronRight className="h-4 w-4 text-black/20" />
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </>
+    );
+  }
+
+  // ── All invoices (list view) ────────────────────────────────────────────
   return (
     <>
       <SummaryCard icon={FileText} iconColor="#d97706"
         label1="Invoiced" value1={`$${totalAll.toFixed(2)}`}
         label2="Collected" value2={`$${totalPaid.toFixed(2)}`} value2Color="#16a34a" />
 
-      {/* View toggle */}
       <div className="mx-4 mt-3 flex rounded-[12px] bg-black/5 p-0.5">
-        <button onClick={() => onViewChange("list")}
-          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 transition-all ${view === "list" ? "bg-white text-black shadow-sm" : "text-black/40"}`}>
+        <button className="flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 bg-white text-black shadow-sm">
           <FileText className="h-3 w-3" /> All invoices
         </button>
         <button onClick={() => onViewChange("by-client")}
-          className={`flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 transition-all ${view === "by-client" ? "bg-white text-black shadow-sm" : "text-black/40"}`}>
+          className="flex-1 py-1.5 text-[12px] font-semibold rounded-[10px] flex items-center justify-center gap-1.5 text-black/40">
           <Users className="h-3 w-3" /> By client
         </button>
       </div>
 
       <SearchBar value={search} onChange={onSearchChange} placeholder="Search client or invoice #…" />
 
-      {/* Filters row */}
-      <div className="mx-4 mt-2 flex gap-2">
-        {/* Status filter */}
-        <div className="flex gap-1 overflow-x-auto no-scrollbar">
-          {(["all", "draft", "sent", "paid"] as const).map((f) => (
-            <button key={f} onClick={() => onStatusChange(f)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${statusFilter === f ? "bg-[#d97706] text-white" : "bg-black/5 text-black/50"}`}>
-              {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
-            </button>
-          ))}
-        </div>
+      <div className="mx-4 mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        {(["all", "draft", "sent", "paid"] as const).map((f) => (
+          <button key={f} onClick={() => onStatusChange(f)}
+            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${statusFilter === f ? "bg-[#d97706] text-white" : "bg-black/5 text-black/50"}`}>
+            {f === "all" ? "All" : f.charAt(0).toUpperCase() + f.slice(1)}
+          </button>
+        ))}
       </div>
 
-      {/* Client filter */}
-      {view === "list" && (
-        <div className="mx-4 mt-2 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-          <button onClick={() => onClientChange("all")}
-            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === "all" ? "bg-black text-white" : "bg-black/5 text-black/50"}`}>
-            All clients
+      <div className="mx-4 mt-1.5 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        <button onClick={() => onClientChange("all")}
+          className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === "all" ? "bg-black text-white" : "bg-black/5 text-black/50"}`}>
+          All clients
+        </button>
+        {clients.map((c) => (
+          <button key={c} onClick={() => onClientChange(c)}
+            className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === c ? "bg-black text-white" : "bg-black/5 text-black/50"}`}>
+            {c.split(" ")[0]}
           </button>
-          {clients.map((c) => (
-            <button key={c} onClick={() => onClientChange(c)}
-              className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 ${clientFilter === c ? "bg-black text-white" : "bg-black/5 text-black/50"}`}>
-              {c.split(" ")[0]}
-            </button>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
 
       <div className="px-4 mt-3">
-        {view === "list" ? (
-          <>
-            <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">Invoices ({invoices.length})</p>
-            {invoices.length === 0 ? (
-              <div className="rounded-[16px] bg-white px-4 py-6 text-center text-black/30 text-[13px]">No invoices match filters</div>
-            ) : (
-              <div className="space-y-2">
-                {invoices.map((inv) => {
-                  const cfg = statusConfig[inv.status];
-                  return (
-                    <div key={inv.id} className="rounded-[16px] bg-white overflow-hidden flex items-center">
-                      <div className="w-1 self-stretch" style={{ backgroundColor: inv.clientColor }} />
-                      <div className="flex-1 flex items-center justify-between px-4 py-3">
-                        <div>
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <p className="text-[14px] font-semibold text-black">{inv.invoiceNumber}</p>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
-                          </div>
-                          <p className="text-[12px] text-black/40">{inv.clientName} · {inv.itemCount} item{inv.itemCount !== 1 ? "s" : ""}</p>
-                          <p className="text-[10px] text-black/30">{new Date(inv.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>
-                        </div>
-                        <p className="text-[16px] font-bold text-black">${inv.total.toFixed(2)}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
+        <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">Invoices ({invoices.length})</p>
+        {invoices.length === 0 ? (
+          <div className="rounded-[16px] bg-white px-4 py-6 text-center text-black/30 text-[13px]">No invoices match filters</div>
         ) : (
-          <>
-            <p className="text-[11px] font-semibold text-black/40 uppercase tracking-widest mb-2">By Client ({clientGroups.length})</p>
-            {clientGroups.length === 0 ? (
-              <div className="rounded-[16px] bg-white px-4 py-6 text-center text-black/30 text-[13px]">No invoices match filters</div>
-            ) : (
-              <div className="space-y-3">
-                {clientGroups.map((group) => (
-                  <div key={group.name}>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <div className="flex items-center gap-2">
-                        <div className="w-5 h-5 rounded-full" style={{ backgroundColor: group.color }} />
-                        <p className="text-[13px] font-bold text-black">{group.name}</p>
-                      </div>
-                      <p className="text-[13px] font-bold text-black">${group.total.toFixed(2)}</p>
-                    </div>
-                    <div className="space-y-1.5">
-                      {group.invoices.map((inv) => {
-                        const cfg = statusConfig[inv.status];
-                        return (
-                          <div key={inv.id} className="rounded-[14px] bg-white overflow-hidden flex items-center">
-                            <div className="w-1 self-stretch" style={{ backgroundColor: group.color }} />
-                            <div className="flex-1 flex items-center justify-between px-3 py-2.5">
-                              <div className="flex items-center gap-2">
-                                <p className="text-[13px] font-semibold text-black">{inv.invoiceNumber}</p>
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.text}`}>{cfg.label}</span>
-                              </div>
-                              <p className="text-[14px] font-bold text-black">${inv.total.toFixed(2)}</p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
+          <div className="space-y-2">
+            {invoices.map((inv) => <InvoiceRow key={inv.id} inv={inv} />)}
+          </div>
         )}
       </div>
     </>
