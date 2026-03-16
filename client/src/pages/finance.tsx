@@ -1258,23 +1258,6 @@ function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode 
   );
 }
 
-function DateRangeRow({ from, to, onFromChange, onToChange }: { from: string; to: string; onFromChange: (v: string) => void; onToChange: (v: string) => void }) {
-  return (
-    <div className="mx-4 mt-2 flex gap-2">
-      <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
-        <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-        <input type="date" value={from} onChange={e => onFromChange(e.target.value)}
-          className="flex-1 bg-transparent text-[12px] text-foreground outline-none" data-testid="input-date-from" />
-      </div>
-      <span className="text-[12px] text-muted-foreground self-center">–</span>
-      <div className="flex-1 flex items-center gap-1.5 bg-muted rounded-[10px] px-3 h-[36px]">
-        <Calendar className="h-3 w-3 text-muted-foreground shrink-0" />
-        <input type="date" value={to} onChange={e => onToChange(e.target.value)}
-          className="flex-1 bg-transparent text-[12px] text-foreground outline-none" data-testid="input-date-to" />
-      </div>
-    </div>
-  );
-}
 
 function SummaryCard({ icon: Icon, iconColor, label1, value1, label2, value2, value2Color }: {
   icon: typeof TrendingUp; iconColor: string; label1: string; value1: string; label2: string; value2: string; value2Color?: string;
