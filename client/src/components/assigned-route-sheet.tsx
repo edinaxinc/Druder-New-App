@@ -436,16 +436,22 @@ export function AssignedRouteSheet({
                           </div>
                         </div>
                       )}
-                      {projection.tollCostUsd !== null && (
+                      {projection.tollCostUsd !== null && projection.senderReimbursesTolls && (
+                        <div className="border-t border-border px-4 py-1.5 flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground flex items-center gap-1.5">
+                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-500" />
+                            Toll reimbursement to driver
+                          </span>
+                          <span className="text-xs font-semibold text-green-700 dark:text-green-300">
+                            + ${projection.tollCostUsd.toFixed(2)}
+                          </span>
+                        </div>
+                      )}
+                      {projection.tollCostUsd !== null && !projection.senderReimbursesTolls && (
                         <div className="border-t border-border px-4 py-1.5 flex items-center justify-between">
                           <span className="text-xs text-muted-foreground">Driver toll reimbursement</span>
-                          <span className={cn(
-                            "text-[10px] font-medium px-1.5 py-0.5 rounded-full",
-                            projection.senderReimbursesTolls
-                              ? "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300"
-                              : "bg-muted text-muted-foreground"
-                          )}>
-                            {projection.senderReimbursesTolls ? "reimbursed" : "not reimbursed"}
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                            not reimbursed
                           </span>
                         </div>
                       )}
