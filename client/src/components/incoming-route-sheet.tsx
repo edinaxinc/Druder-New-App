@@ -31,6 +31,7 @@ interface RouteProjection {
   isRoundTrip: boolean;
   tollCostUsd: number | null;
   tollHandling: "include" | "driver_absorbs" | "passthrough";
+  senderReimbursesTolls?: boolean;
 }
 
 interface IncomingRouteSheetProps {
@@ -308,6 +309,18 @@ export function IncomingRouteSheet({
                               : "driver pays"})
                           </span>
                         </span>
+                      </p>
+                    )}
+                    {projection.tollCostUsd !== null && (
+                      <p className={cn(
+                        "flex items-center gap-1.5 text-xs pt-0.5",
+                        projection.senderReimbursesTolls ? "text-green-600 dark:text-green-400" : "text-amber-600 dark:text-amber-400"
+                      )}>
+                        <span className={cn(
+                          "inline-block w-1.5 h-1.5 rounded-full",
+                          projection.senderReimbursesTolls ? "bg-green-500" : "bg-amber-500"
+                        )} />
+                        {projection.senderReimbursesTolls ? "Tolls included in your pay" : "Tolls not reimbursed"}
                       </p>
                     )}
                   </div>
