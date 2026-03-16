@@ -30,7 +30,7 @@ import { FaRoute, FaUserFriends, FaInbox, FaListUl, FaCalendarAlt } from "react-
 
 const TAB_COLORS = {
   "my-routes": "#4285F4",
-  "assigned": "#F59E0B",
+  "assigned": "#8B5CF6",
   "incoming": "#22C55E",
 } as const;
 import { ExportSheet } from "@/components/export-sheet";
