@@ -1,0 +1,235 @@
+Let me re-read the current history.tsx fully so the prompt is surgical and references exact file paths, function names, and line numbers.Good — no `driverPaid` field exists yet. I have everything I need. Here's the full Replit prompt:
+
+---
+
+Here's your Replit prompt — copy this in full:
+
+---
+
+**Rebuild the Finance/History page (`client/src/pages/history.tsx`) with a new three-tab structure.**
+
+---
+
+## Overview
+
+The current page has two tabs: "History" and "Invoices". Replace this with **three tabs**: **Earnings**, **Payables**, and **Invoices**. The page title should change from "Trip History" to "Finance".
+
+---
+
+## 1. Schema changes — `shared/schema.ts`
+
+Add two fields to the `rideHistory` table:
+
+```ts
+driverPaid: boolean("driver_paid").notNull().default(false),
+driverPaidAt: timestamp("driver_paid_at"),
+```
+
+Also add them to `insertRideHistorySchema`:
+
+```ts
+driverPaid: z.boolean().optional().default(false),
+driverPaidAt: z.string().optional().nullable(),
+```
+
+Run `npm run db:push` after.
+
+---
+
+## 2. New API endpoint — `server/routes.ts`
+
+Add this endpoint to mark all rides for a specific driver as paid:
+
+```ts
+app.patch("/api/ride-history/mark-driver-paid", async (req, res) => {
+  try {
+    const userId = getUserId(req);
+    if (!userId) return res.status(401).json({ error: "Not authenticated" });
+    const { driverName } = req.body;
+    if (!driverName) return res.status(400).json({ error: "driverName required" });
+    await db.update(rideHistory)
+      .set({ driverPaid: true, driverPaidAt: new Date() })
+      .where(and(eq(rideHistory.ownerId, userId), eq(rideHistory.driverName, driverName)));
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: "Failed to mark driver paid" });
+  }
+});
+```
+
+---
+
+## 3. Rebuild `history.tsx` — full structure
+
+### Types
+
+Replace the existing `PageTab` type:
+
+```ts
+type PageTab = "earnings" | "payables" | "invoices";
+```
+
+Keep `ViewMode`, `PeriodType`, `BreakdownMode` as they are.
+
+Add a new summary type:
+
+```ts
+interface DriverPayableSummary {
+  driverName: string;
+  rides: RideHistory[];
+  totalOwed: number;
+  totalPaid: number;
+  routeCount: number;
+  avgPerRoute: number;
+}
+```
+
+---
+
+### Tab bar (replace the current two-tab header)
+
+The three pills sit inside the sticky header below the page title. Each has a fixed color when active, and a visible dark background with white text when inactive — **do not use CSS variables for the inactive state, use hardcoded values** so it renders correctly in dark mode:
+
+```tsx
+<div className="flex gap-1.5 pb-4">
+  {(["earnings", "payables", "invoices"] as PageTab[]).map((tab) => {
+    const isActive = activeTab === tab;
+    const activeColors: Record<PageTab, string> = {
+      earnings: "bg-[#4285F4] border-[#4285F4] text-white",
+      payables: "bg-[#16a34a] border-[#16a34a] text-white",
+      invoices: "bg-[#d97706] border-[#d97706] text-white",
+    };
+    const labels: Record<PageTab, string> = {
+      earnings: "Earnings",
+      payables: "Payables",
+      invoices: "Invoices",
+    };
+    return (
+      <button
+        key={tab}
+        onClick={() => { setActiveTab(tab); setViewMode("overview"); }}
+        className={cn(
+          "flex-1 py-2 rounded-[22px] text-[13px] font-bold border-[1.5px] transition-all",
+          isActive
+            ? activeColors[tab]
+            : "bg-[#252838] border-[#444860] text-white"
+        )}
+      >
+        {labels[tab]}
+      </button>
+    );
+  })}
+</div>
+```
+
+---
+
+### Tab 1 — Earnings (replaces the old History tab)
+
+This is essentially the existing history tab but renamed and focused on **what clients owe you**. Keep all existing logic: `clientSummaries`, `filteredHistory`, `getWeeklySummaries`, period selector, search, client drill-down, invoice creation from selection. No changes needed to this logic — just render it under `activeTab === "earnings"`.
+
+The summary card at the top should show two numbers side by side:
+- Left: total earned (existing `periodTotal`)
+- Right: outstanding (sum of rides with no invoice or unpaid invoice status)
+
+---
+
+### Tab 2 — Payables (new)
+
+**Purpose:** Shows what YOU owe to drivers who completed routes you assigned to them.
+
+**Data source:** Filter `history` (the existing `/api/ride-history` query) for rides where:
+- `ride.driverName` is not null/empty
+- `ride.ownerId === currentUserId` (these are routes the current user dispatched)
+
+Build `driverPayableSummaries` with a `useMemo`:
+
+```ts
+const driverPayableSummaries = useMemo((): DriverPayableSummary[] => {
+  const map = new Map<string, DriverPayableSummary>();
+  history.forEach(ride => {
+    if (!ride.driverName || !ride.price) return;
+    if (!map.has(ride.driverName)) {
+      map.set(ride.driverName, {
+        driverName: ride.driverName,
+        rides: [],
+        totalOwed: 0,
+        totalPaid: 0,
+        routeCount: 0,
+        avgPerRoute: 0,
+      });
+    }
+    const s = map.get(ride.driverName)!;
+    s.rides.push(ride);
+    s.routeCount++;
+    if (ride.driverPaid) {
+      s.totalPaid += ride.price;
+    } else {
+      s.totalOwed += ride.price;
+    }
+  });
+  map.forEach(s => {
+    s.avgPerRoute = s.routeCount > 0
+      ? Math.round((s.totalOwed + s.totalPaid) / s.routeCount)
+      : 0;
+  });
+  return Array.from(map.values()).sort((a, b) => b.totalOwed - a.totalOwed);
+}, [history]);
+```
+
+**Summary card** at top of Payables tab shows:
+- Left: total owed to all drivers (sum of `totalOwed`)
+- Right: total paid out (sum of `totalPaid`) in green
+
+**Driver cards** — one per driver, styled like `client-card` but with amber accent for the owed amount. Each card shows:
+- Avatar with first initial
+- Driver name + "{n} routes completed"
+- Owed amount (amber) top right
+- Footer row: routes count, avg per route, amount paid, "Mark paid" button
+
+**Mark paid mutation:**
+
+```ts
+const markDriverPaidMutation = useMutation({
+  mutationFn: (driverName: string) =>
+    apiRequest("PATCH", "/api/ride-history/mark-driver-paid", { driverName }),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
+    toast({ title: "Marked as paid", variant: "success" });
+  },
+});
+```
+
+**Driver detail view** — tapping a driver card pushes into a detail view (use the same `viewMode` state pattern already in the component). Shows:
+- Header card with total owed, "Mark all as paid — $X" button (amber, full width, `rounded-[20px]`)
+- List of their completed routes as ride items with "Unpaid" / "Paid" badges
+- Each route shows the color bar (use the driver's color from `drivers` list if linked, else a default purple)
+
+---
+
+### Tab 3 — Invoices
+
+Keep all existing invoice logic exactly as-is. No changes needed. Just render it under `activeTab === "invoices"` instead of the old two-tab structure.
+
+---
+
+## 4. Design tokens to use throughout (match existing app exactly)
+
+- Card border radius: `rounded-[20px]` on all cards
+- Ride item background: `bg-muted/50 dark:bg-muted/30`
+- Left color bar on ride items: `absolute left-0 top-0 bottom-0 w-1.5 rounded-l-[20px]`
+- Summary card: `bg-card border border-border rounded-[20px] p-4`
+- Inactive tab: `bg-[#252838] border-[#444860] text-white` — hardcoded, not CSS variables
+- Active tab colors: Earnings `#4285F4`, Payables `#16a34a`, Invoices `#d97706`
+- Status badge — Paid: `bg-green-500/15 text-green-400`, Unpaid: `bg-amber-500/15 text-amber-400`, Invoiced: `bg-blue-500/15 text-blue-400`
+- "Mark paid" button: `bg-amber-500/15 border border-amber-500/30 text-amber-500 rounded-[14px] text-xs font-bold px-3 py-1.5`
+- "Mark all paid" full-width button: `bg-amber-600 text-white rounded-[20px] py-3 font-bold text-sm w-full`
+
+---
+
+## 5. What NOT to change
+
+- Do not touch `getWeeklySummaries`, `getDailySummaries`, `getMonthlySummaries`, `clientSummaries`, `filteredHistory`, `renderRideItem`, `createInvoiceMutation`, `sendInvoiceMutation`, `recordPaymentMutation`, or any of the invoice mutations. All existing logic is reused, just reorganized under the three tabs.
+- Do not change the header back button logic — it already handles `viewMode === "client-detail"` correctly, extend it to also handle the driver detail view.
+- Do not change `InvoiceDetailModal`, `RideDetailSheet`, or `CreateRouteSheet` — they are unchanged.
+- The bottom nav tab label can optionally change from "History" to "Finance" in `bottom-navbar.tsx` but this is optional.
