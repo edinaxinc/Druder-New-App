@@ -628,7 +628,7 @@ export default function SettingsPage() {
             style={{
               transformStyle: "preserve-3d",
               transform: isCardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
-              minHeight: isCardFlipped ? "300px" : "118px",
+              minHeight: isCardFlipped ? "360px" : "118px",
               transition: "transform 0.55s cubic-bezier(0.4,0,0.2,1), min-height 0.28s ease",
             }}
           >
@@ -694,7 +694,7 @@ export default function SettingsPage() {
 
             {/* BACK face — edit profile form */}
             <Card
-              className="rounded-[20px] p-5 w-full absolute inset-0 overflow-hidden"
+              className="rounded-[20px] p-5 w-full absolute inset-0"
               style={{
                 backfaceVisibility: "hidden",
                 WebkitBackfaceVisibility: "hidden",
@@ -889,7 +889,7 @@ export default function SettingsPage() {
 
       {/* ── System Settings Sheet ───────────────────────── */}
       <Sheet open={systemSheetOpen} onOpenChange={setSystemSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetHeader className="pb-2">
             <SheetTitle className="pr-8 text-left">System Settings</SheetTitle>
           </SheetHeader>
@@ -946,7 +946,7 @@ export default function SettingsPage() {
 
       {/* ── Pricing Hub Sheet ───────────────────────────── */}
       <Sheet open={pricingHubSheetOpen} onOpenChange={setPricingHubSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetHeader className="pb-2">
             <SheetTitle className="pr-8 text-left">Pricing</SheetTitle>
           </SheetHeader>
@@ -988,7 +988,7 @@ export default function SettingsPage() {
 
       {/* ── Route Settings Sheet ────────────────────────── */}
       <Sheet open={routeSettingsSheetOpen} onOpenChange={setRouteSettingsSheetOpen}>
-        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
           <SheetHeader className="pb-2">
             <SheetTitle className="pr-8 text-left">Route Settings</SheetTitle>
           </SheetHeader>
