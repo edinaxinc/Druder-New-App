@@ -1705,9 +1705,27 @@ export function CreateRouteSheet({
                       Pricing Preview
                     </h4>
                     {!isOnline ? (
-                      <p className="text-sm text-muted-foreground py-2">
-                        Pricing preview unavailable — connect to the internet to see estimated prices.
-                      </p>
+                      <div className="space-y-2 opacity-70">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Est. drive time</span>
+                          <span className="font-medium">—</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Client revenue</span>
+                          <span className="font-medium">—</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Driver cost</span>
+                          <span className="font-medium">—</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Estimated tolls</span>
+                          <span className="font-medium">—</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground pt-1">
+                          Connect to the internet to see accurate estimates.
+                        </p>
+                      </div>
                     ) : previewLoading ? (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
                         <Loader2 className="h-4 w-4 animate-spin" />

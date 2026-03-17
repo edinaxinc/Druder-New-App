@@ -31,6 +31,7 @@ export default defineConfig({
           {
             urlPattern: /^\/api\//,
             handler: "NetworkFirst",
+            method: "GET",
             options: {
               cacheName: "api-cache",
               networkTimeoutSeconds: 10,
@@ -40,6 +41,50 @@ export default defineConfig({
               },
               cacheableResponse: {
                 statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^\/api\//,
+            handler: "NetworkOnly",
+            method: "POST",
+            options: {
+              backgroundSync: {
+                name: "api-mutations-post",
+                options: { maxRetentionTime: 24 * 60 },
+              },
+            },
+          },
+          {
+            urlPattern: /^\/api\//,
+            handler: "NetworkOnly",
+            method: "PATCH",
+            options: {
+              backgroundSync: {
+                name: "api-mutations-patch",
+                options: { maxRetentionTime: 24 * 60 },
+              },
+            },
+          },
+          {
+            urlPattern: /^\/api\//,
+            handler: "NetworkOnly",
+            method: "PUT",
+            options: {
+              backgroundSync: {
+                name: "api-mutations-put",
+                options: { maxRetentionTime: 24 * 60 },
+              },
+            },
+          },
+          {
+            urlPattern: /^\/api\//,
+            handler: "NetworkOnly",
+            method: "DELETE",
+            options: {
+              backgroundSync: {
+                name: "api-mutations-delete",
+                options: { maxRetentionTime: 24 * 60 },
               },
             },
           },
