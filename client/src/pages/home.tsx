@@ -323,7 +323,9 @@ export default function Home() {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
       if (!data?.queued) setSelectedRoute(data);
-      if (data?.timerState === "waiting_return") {
+      if (data?.queued) {
+        toast({ title: "Saved offline", description: "Route completion will sync when you reconnect." });
+      } else if (data?.timerState === "waiting_return") {
         toast({ title: "Arrived at destination - waiting before return", variant: "success" });
       } else {
         toast({ title: "Route completed - price calculated!", variant: "success" });

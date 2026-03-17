@@ -3,6 +3,12 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { getQueuedMutations, removeQueuedMutation } from "@/lib/offline-queue";
 
+let globalRetrySync: (() => void) | null = null;
+
+export function getGlobalRetrySync() {
+  return globalRetrySync;
+}
+
 export function useOfflineSync() {
   const { toast } = useToast();
 
@@ -73,10 +79,17 @@ export function useOfflineSync() {
     if (transientFailed > 0) {
       toast({
         title: `${transientFailed} action${transientFailed > 1 ? "s" : ""} kept for retry`,
-        description: "Will retry automatically when reconnected.",
+        description: "Will retry automatically when you reconnect. Tap the sync icon in settings to retry now.",
       });
     }
   }, [toast]);
+
+  useEffect(() => {
+    globalRetrySync = replayQueue;
+    return () => {
+      globalRetrySync = null;
+    };
+  }, [replayQueue]);
 
   useEffect(() => {
     const handler = () => {
@@ -99,4 +112,6 @@ export function useOfflineSync() {
       replayQueue();
     }
   }, [replayQueue]);
+
+  return { replayQueue };
 }
