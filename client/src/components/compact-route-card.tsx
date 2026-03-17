@@ -1,7 +1,7 @@
 import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime, shortenAddress } from "@/lib/utils";
-import { Clock, Repeat, Check, X, RotateCcw, DollarSign, Gavel } from "lucide-react";
+import { Clock, Repeat, Check, RotateCcw, DollarSign, Gavel, WifiOff } from "lucide-react";
 import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface CompactRouteCardProps {
@@ -14,6 +14,7 @@ interface CompactRouteCardProps {
   hasRateOverride?: boolean;
   bidCount?: number;
   projectedPrice?: number;
+  hasPendingSync?: boolean;
 }
 
 function ColorStripe({ colors }: { colors: string[] }) {
@@ -39,6 +40,7 @@ export function CompactRouteCard({
   hasRateOverride = false,
   bidCount,
   projectedPrice,
+  hasPendingSync = false,
 }: CompactRouteCardProps) {
   const isCompleted = route.isCompleted;
   const isDisabled = route.isDisabled;
@@ -102,6 +104,13 @@ export function CompactRouteCard({
           {hasRateOverride && (
             <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 text-xs px-1.5 py-0.5 shrink-0">
               <DollarSign className="h-3 w-3" />
+            </Badge>
+          )}
+
+          {hasPendingSync && (
+            <Badge variant="outline" className="bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30 text-xs px-1.5 py-0.5 shrink-0" data-testid="badge-pending-sync">
+              <WifiOff className="h-3 w-3 mr-1" />
+              Pending sync
             </Badge>
           )}
 
@@ -178,4 +187,3 @@ export function CompactRouteCard({
     </div>
   );
 }
-

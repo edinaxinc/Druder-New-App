@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, DAYS_OF_WEEK, Client, Driver, UserProfile } from "@shared/schema";
+import { usePendingActions } from "@/hooks/use-pending-actions";
 
 type Route = BaseRoute & {
   isAssignedToMe?: boolean;
@@ -100,6 +101,15 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [isHeaderStuck, setIsHeaderStuck] = useState(false);
   const { toast } = useToast();
+  const { hasPendingForRouteId, queue: pendingQueue } = usePendingActions();
+  const pendingSyncIds = useMemo(() => {
+    const ids = new Set<string>();
+    pendingQueue.forEach(q => {
+      const match = q.url.match(/\/routes\/([^/]+)/);
+      if (match) ids.add(match[1]);
+    });
+    return ids;
+  }, [pendingQueue]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -810,6 +820,7 @@ export default function Home() {
               }}
               showAssignmentStatus={true}
               bidCount={bidCounts[route.id]}
+              hasPendingSync={pendingSyncIds.has(route.id)}
             />
           ))}
         </div>
@@ -1000,6 +1011,7 @@ export default function Home() {
         getRouteColors={getRouteColors}
         getDisplayLabel={getRouteDisplayLabel}
         bidCounts={isAssignedTab ? bidCounts : undefined}
+        pendingSyncIds={pendingSyncIds}
       />
       <section>
         <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
@@ -1037,6 +1049,7 @@ export default function Home() {
                   getRouteColors={getRouteColors}
                   getDisplayLabel={getRouteDisplayLabel}
                   bidCounts={isAssignedTab ? bidCounts : undefined}
+                  pendingSyncIds={pendingSyncIds}
                 />
               </div>
             );
@@ -1137,6 +1150,7 @@ export default function Home() {
                 displayLabel={getRouteDisplayLabel(route)}
                 showCompletedStatus={true}
                 bidCount={isAssignedTab ? bidCounts[route.id] : undefined}
+                hasPendingSync={pendingSyncIds.has(route.id)}
               />
             ))
           )}

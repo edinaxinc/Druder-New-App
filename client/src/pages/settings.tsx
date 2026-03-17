@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/contexts/auth-context";
+import { useNetworkStatus } from "@/hooks/use-network-status";
 import { Client, Driver, Address, InsertAddress, ADDRESS_ICONS, InvoiceBranding, UserProfile, InsertUserProfile, generatePastelColor } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { user, logout } = useAuth();
+  const { isOnline } = useNetworkStatus();
   
   const [clientsSheetOpen, setClientsSheetOpen] = useState(false);
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
@@ -229,6 +231,11 @@ export default function SettingsPage() {
   const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (!isOnline) {
+      toast({ title: "Photo upload requires a connection", description: "Please reconnect and try again.", variant: "destructive" });
+      e.target.value = "";
+      return;
+    }
     if (file.size > 5 * 1024 * 1024) {
       toast({ title: "Photo must be under 5MB", variant: "destructive" });
       return;
@@ -643,6 +650,10 @@ export default function SettingsPage() {
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
+                    if (!isOnline) {
+                      toast({ title: "Photo upload requires a connection", variant: "destructive" });
+                      return;
+                    }
                     if (profile?.profilePhotoUrl) setPhotoActionSheetOpen(true);
                     else profilePhotoInputRef.current?.click();
                   }}
@@ -2036,7 +2047,11 @@ export default function SettingsPage() {
         onConfirm={handleRemoveProfilePhoto}
         onCancel={() => {
           setPhotoActionSheetOpen(false);
-          setTimeout(() => profilePhotoInputRef.current?.click(), 300);
+          if (isOnline) {
+            setTimeout(() => profilePhotoInputRef.current?.click(), 300);
+          } else {
+            setTimeout(() => toast({ title: "Photo upload requires a connection", variant: "destructive" }), 300);
+          }
         }}
         variant="destructive"
         loading={isRemovingPhoto}
