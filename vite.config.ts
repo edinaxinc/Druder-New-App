@@ -44,50 +44,6 @@ export default defineConfig({
               },
             },
           },
-          {
-            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-              url.pathname.startsWith("/api/") && request.method === "POST",
-            handler: "NetworkOnly",
-            options: {
-              backgroundSync: {
-                name: "api-mutations-post",
-                options: { maxRetentionTime: 24 * 60 },
-              },
-            },
-          },
-          {
-            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-              url.pathname.startsWith("/api/") && request.method === "PATCH",
-            handler: "NetworkOnly",
-            options: {
-              backgroundSync: {
-                name: "api-mutations-patch",
-                options: { maxRetentionTime: 24 * 60 },
-              },
-            },
-          },
-          {
-            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-              url.pathname.startsWith("/api/") && request.method === "PUT",
-            handler: "NetworkOnly",
-            options: {
-              backgroundSync: {
-                name: "api-mutations-put",
-                options: { maxRetentionTime: 24 * 60 },
-              },
-            },
-          },
-          {
-            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
-              url.pathname.startsWith("/api/") && request.method === "DELETE",
-            handler: "NetworkOnly",
-            options: {
-              backgroundSync: {
-                name: "api-mutations-delete",
-                options: { maxRetentionTime: 24 * 60 },
-              },
-            },
-          },
         ],
       },
     }),
