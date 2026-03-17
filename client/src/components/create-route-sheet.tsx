@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Client, Driver, Address, Route, DAYS_OF_WEEK, DAY_LABELS, InsertRoute, RideHistory, InsertRideHistory, UserProfile } from "@shared/schema";
+import { useNetworkStatus } from "@/hooks/use-network-status";
 import { MapPin, Clock, User, FileText, Car, Calendar, Repeat, Home, School, Church, UtensilsCrossed, Store, Building2, Trees, Hospital, Timer, DollarSign, Trash2, ChevronDown, ChevronRight, Plus, ArrowLeft, Check, Search, GripVertical, X, UserPlus, Users, Gavel, AlertTriangle, TrendingUp, TrendingDown, Loader2 } from "lucide-react";
 import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
@@ -69,6 +70,7 @@ export function CreateRouteSheet({
   const isEditingCompletedRoute = isEditingRoute && editingRoute?.isCompleted;
   // Use 4-step wizard for history or completed routes (needs pricing), 3-step for new/incomplete
   const needsPricingStep = isEditingHistory || isEditingCompletedRoute;
+  const { isOnline } = useNetworkStatus();
   
   // Wizard step state
   const [step, setStep] = useState<WizardStep>(1);
@@ -183,7 +185,7 @@ export function CreateRouteSheet({
       });
       return res.json();
     },
-    enabled: !!shouldFetchPreview,
+    enabled: !!shouldFetchPreview && isOnline,
     staleTime: 60000,
   });
 
@@ -1702,7 +1704,11 @@ export function CreateRouteSheet({
                       <DollarSign className="h-4 w-4" />
                       Pricing Preview
                     </h4>
-                    {previewLoading ? (
+                    {!isOnline ? (
+                      <p className="text-sm text-muted-foreground py-2">
+                        Pricing preview unavailable — connect to the internet to see estimated prices.
+                      </p>
+                    ) : previewLoading ? (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Calculating estimated prices...
