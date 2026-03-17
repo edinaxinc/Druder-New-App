@@ -59,6 +59,7 @@
     "framer-motion": "^11.13.1",
     "google-auth-library": "^10.5.0",
     "html2canvas": "^1.4.1",
+    "idb": "^8.0.3",
     "input-otp": "^1.4.2",
     "jspdf": "^4.0.0",
     "lucide-react": "^0.453.0",
