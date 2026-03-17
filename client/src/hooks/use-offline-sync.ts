@@ -20,7 +20,7 @@ export function useOfflineSync() {
     });
 
     let succeeded = 0;
-    let failed = 0;
+    const failedDetails: string[] = [];
 
     for (const req of queued) {
       try {
@@ -31,26 +31,32 @@ export function useOfflineSync() {
           credentials: "include",
         });
         if (res.ok) {
-          await removeQueuedMutation(req.id);
           succeeded++;
         } else {
-          failed++;
+          let detail = `${req.method} ${req.url} → ${res.status}`;
+          try {
+            const body = await res.json();
+            if (body?.message) detail = body.message;
+          } catch {}
+          failedDetails.push(detail);
         }
-      } catch {
-        failed++;
+      } catch (err: any) {
+        failedDetails.push(`${req.method} ${req.url} → ${err?.message || "network error"}`);
       }
+      await removeQueuedMutation(req.id);
     }
 
+    queryClient.invalidateQueries();
+
     if (succeeded > 0) {
-      queryClient.invalidateQueries();
       toast({
         title: `Synced ${succeeded} action${succeeded > 1 ? "s" : ""} successfully`,
       });
     }
-    if (failed > 0) {
+    if (failedDetails.length > 0) {
       toast({
-        title: `${failed} action${failed > 1 ? "s" : ""} failed to sync`,
-        description: "Please check your data and try again.",
+        title: `${failedDetails.length} action${failedDetails.length > 1 ? "s" : ""} could not sync`,
+        description: failedDetails.slice(0, 3).join("\n"),
         variant: "destructive",
       });
     }
