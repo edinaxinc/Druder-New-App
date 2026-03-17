@@ -29,9 +29,9 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              url.pathname.startsWith("/api/") && request.method === "GET",
             handler: "NetworkFirst",
-            method: "GET",
             options: {
               cacheName: "api-cache",
               networkTimeoutSeconds: 10,
@@ -45,9 +45,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              url.pathname.startsWith("/api/") && request.method === "POST",
             handler: "NetworkOnly",
-            method: "POST",
             options: {
               backgroundSync: {
                 name: "api-mutations-post",
@@ -56,9 +56,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              url.pathname.startsWith("/api/") && request.method === "PATCH",
             handler: "NetworkOnly",
-            method: "PATCH",
             options: {
               backgroundSync: {
                 name: "api-mutations-patch",
@@ -67,9 +67,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              url.pathname.startsWith("/api/") && request.method === "PUT",
             handler: "NetworkOnly",
-            method: "PUT",
             options: {
               backgroundSync: {
                 name: "api-mutations-put",
@@ -78,9 +78,9 @@ export default defineConfig({
             },
           },
           {
-            urlPattern: /^\/api\//,
+            urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+              url.pathname.startsWith("/api/") && request.method === "DELETE",
             handler: "NetworkOnly",
-            method: "DELETE",
             options: {
               backgroundSync: {
                 name: "api-mutations-delete",
