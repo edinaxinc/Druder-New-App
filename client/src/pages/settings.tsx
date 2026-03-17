@@ -31,12 +31,14 @@ export default function SettingsPage() {
   const [driversSheetOpen, setDriversSheetOpen] = useState(false);
   const [addressesSheetOpen, setAddressesSheetOpen] = useState(false);
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
+  const [pricingHubSheetOpen, setPricingHubSheetOpen] = useState(false);
   const [bidPricingSheetOpen, setBidPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [isCardFlipped, setIsCardFlipped] = useState(false);
   const [systemSheetOpen, setSystemSheetOpen] = useState(false);
+  const [routeSettingsSheetOpen, setRouteSettingsSheetOpen] = useState(false);
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
@@ -637,9 +639,6 @@ export default function SettingsPage() {
               onClick={() => setIsCardFlipped(true)}
               data-testid="button-flip-profile-card"
             >
-              <div className="absolute top-3.5 right-4 w-7 h-7 rounded-full bg-muted flex items-center justify-center pointer-events-none">
-                <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-              </div>
               <div className="flex items-center gap-5">
                 <button
                   onClick={(e) => {
@@ -669,9 +668,12 @@ export default function SettingsPage() {
                 </button>
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-lg font-bold truncate pr-8" data-testid="text-profile-name">
-                    {profileName || "Tap to set up profile"}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-lg font-bold truncate" data-testid="text-profile-name">
+                      {profileName || "Tap to set up profile"}
+                    </p>
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  </div>
                   <p className="text-sm text-muted-foreground truncate">
                     {profile?.email || user?.email || ""}
                   </p>
@@ -763,6 +765,12 @@ export default function SettingsPage() {
         </div>
       </div>
 
+      {/* ── Content below card (fades out when card is flipped) ── */}
+      <div
+        className="transition-opacity duration-300"
+        style={{ opacity: isCardFlipped ? 0 : 1, pointerEvents: isCardFlipped ? "none" : "auto" }}
+      >
+
       {/* ── People Tiles ───────────────────────────────── */}
       <div className="px-5 pb-4">
         <div className="grid grid-cols-2 gap-3">
@@ -803,7 +811,7 @@ export default function SettingsPage() {
       {/* ── Settings Menu ──────────────────────────────── */}
       <div className="px-5 space-y-1">
         <button
-          onClick={() => setPricingSheetOpen(true)}
+          onClick={() => setPricingHubSheetOpen(true)}
           className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-pricing"
         >
@@ -823,6 +831,18 @@ export default function SettingsPage() {
             <FaFileInvoiceDollar className="w-4 h-4 text-amber-600" />
           </div>
           <span className="flex-1 text-left text-[15px] font-medium">Invoice Settings</span>
+          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+        </button>
+
+        <button
+          onClick={() => setRouteSettingsSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
+          data-testid="setting-route-settings"
+        >
+          <div className="w-9 h-9 rounded-[12px] bg-blue-500/10 flex items-center justify-center shrink-0">
+            <MapPin className="w-4 h-4 text-blue-500" />
+          </div>
+          <span className="flex-1 text-left text-[15px] font-medium">Route Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
 
@@ -864,6 +884,8 @@ export default function SettingsPage() {
           <span className="flex-1 text-left text-[15px] font-medium text-destructive">Reset All Data</span>
         </button>
       </div>
+
+      </div>{/* end fade wrapper */}
 
       {/* ── System Settings Sheet ───────────────────────── */}
       <Sheet open={systemSheetOpen} onOpenChange={setSystemSheetOpen}>
@@ -918,32 +940,74 @@ export default function SettingsPage() {
               </div>
             </div>
 
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* ── Pricing Hub Sheet ───────────────────────────── */}
+      <Sheet open={pricingHubSheetOpen} onOpenChange={setPricingHubSheetOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <SheetHeader className="pb-2">
+            <SheetTitle className="pr-8 text-left">Pricing</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-1 pb-[env(safe-area-inset-bottom,16px)]">
+            <button
+              onClick={() => { setPricingHubSheetOpen(false); setTimeout(() => setPricingSheetOpen(true), 200); }}
+              className="w-full flex items-start gap-4 py-3 hover-elevate transition-colors"
+              data-testid="setting-general-pricing"
+            >
+              <div className="w-9 h-9 rounded-[12px] bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                <FaDollarSign className="w-4 h-4 text-emerald-600" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-[15px] font-medium leading-tight">General Pricing</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">Controls what you charge your clients — hourly rates, stops, and round-trip pricing</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0 mt-1" />
+            </button>
+
             <div className="border-t border-border" />
 
-            {/* Saved Addresses */}
             <button
-              onClick={() => { setSystemSheetOpen(false); setTimeout(() => setAddressesSheetOpen(true), 200); }}
+              onClick={() => { setPricingHubSheetOpen(false); setTimeout(() => setBidPricingSheetOpen(true), 200); }}
+              className="w-full flex items-start gap-4 py-3 hover-elevate transition-colors"
+              data-testid="setting-bid-pricing"
+            >
+              <div className="w-9 h-9 rounded-[12px] bg-violet-500/10 flex items-center justify-center shrink-0 mt-0.5">
+                <FaDollarSign className="w-4 h-4 text-violet-500" />
+              </div>
+              <div className="flex-1 text-left">
+                <p className="text-[15px] font-medium leading-tight">Bid Pricing</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">Sets the baseline rates used when calculating driver bids on open routes</p>
+              </div>
+              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0 mt-1" />
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* ── Route Settings Sheet ────────────────────────── */}
+      <Sheet open={routeSettingsSheetOpen} onOpenChange={setRouteSettingsSheetOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <SheetHeader className="pb-2">
+            <SheetTitle className="pr-8 text-left">Route Settings</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-1 pb-[env(safe-area-inset-bottom,16px)]">
+            <button
+              onClick={() => { setRouteSettingsSheetOpen(false); setTimeout(() => setAddressesSheetOpen(true), 200); }}
               className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
               data-testid="setting-addresses"
             >
               <div className="w-9 h-9 rounded-[12px] bg-blue-500/10 flex items-center justify-center shrink-0">
                 <MapPin className="w-4 h-4 text-blue-500" />
               </div>
-              <span className="flex-1 text-left text-[15px] font-medium">Saved Addresses</span>
-              <span className="text-sm text-muted-foreground mr-1">{savedAddresses.length > 0 ? savedAddresses.length : ""}</span>
-              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-            </button>
-
-            {/* Bid Pricing */}
-            <button
-              onClick={() => { setSystemSheetOpen(false); setTimeout(() => setBidPricingSheetOpen(true), 200); }}
-              className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
-              data-testid="setting-bid-pricing"
-            >
-              <div className="w-9 h-9 rounded-[12px] bg-violet-500/10 flex items-center justify-center shrink-0">
-                <FaDollarSign className="w-4 h-4 text-violet-500" />
+              <div className="flex-1 text-left">
+                <p className="text-[15px] font-medium leading-tight">Saved Addresses</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Quick-fill locations for route creation</p>
               </div>
-              <span className="flex-1 text-left text-[15px] font-medium">Bid Pricing</span>
+              {savedAddresses.length > 0 && (
+                <span className="text-sm text-muted-foreground mr-1">{savedAddresses.length}</span>
+              )}
               <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
             </button>
           </div>
