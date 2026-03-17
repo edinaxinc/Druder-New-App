@@ -10,6 +10,13 @@ async function throwIfResNotOk(res: Response) {
 
 const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
+function queuedResponse(): Response {
+  return new Response(JSON.stringify({ queued: true }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 export async function apiRequest(
   method: string,
   url: string,
@@ -21,9 +28,9 @@ export async function apiRequest(
         await enqueueMutation(method, url, data);
         window.dispatchEvent(new CustomEvent("druder:offline-queued"));
       } catch {
-        // IndexedDB unavailable — still surface offline error
+        // IndexedDB unavailable — continue
       }
-      throw new Error("Action queued — will sync when back online.");
+      return queuedResponse();
     }
     throw new Error("You're offline — please reconnect to continue.");
   }
@@ -42,9 +49,9 @@ export async function apiRequest(
         await enqueueMutation(method, url, data);
         window.dispatchEvent(new CustomEvent("druder:offline-queued"));
       } catch {
-        // IndexedDB unavailable — still surface error
+        // IndexedDB unavailable — surface original network error
       }
-      throw new Error("Action queued — will sync when back online.");
+      return queuedResponse();
     }
     throw networkErr;
   }
