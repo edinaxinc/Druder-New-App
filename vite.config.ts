@@ -36,7 +36,7 @@ export default defineConfig({
               cacheName: "api-cache",
               networkTimeoutSeconds: 10,
               expiration: {
-                maxEntries: 100,
+                maxEntries: 200,
                 maxAgeSeconds: 24 * 60 * 60,
               },
               cacheableResponse: {
