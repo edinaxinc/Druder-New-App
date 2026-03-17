@@ -1197,7 +1197,7 @@ export default function Home() {
               "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-[16px] text-sm transition-all duration-250",
               mainTab === "my-routes"
                 ? "font-semibold text-white"
-                : "font-medium text-muted-foreground border border-border"
+                : "font-medium text-muted-foreground bg-muted/50 border border-border"
             )}
             style={mainTab === "my-routes" ? { backgroundColor: TAB_COLORS["my-routes"] } : {}}
             data-testid="tab-my-routes"
@@ -1220,7 +1220,7 @@ export default function Home() {
               "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-[16px] text-sm transition-all duration-250",
               mainTab === "assigned"
                 ? "font-semibold text-white"
-                : "font-medium text-muted-foreground border border-border"
+                : "font-medium text-muted-foreground bg-muted/50 border border-border"
             )}
             style={mainTab === "assigned" ? { backgroundColor: TAB_COLORS["assigned"] } : {}}
             data-testid="tab-assigned"
@@ -1243,7 +1243,7 @@ export default function Home() {
               "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-[16px] text-sm transition-all duration-250",
               mainTab === "incoming"
                 ? "font-semibold text-white"
-                : "font-medium text-muted-foreground border border-border"
+                : "font-medium text-muted-foreground bg-muted/50 border border-border"
             )}
             style={mainTab === "incoming" ? { backgroundColor: TAB_COLORS["incoming"] } : {}}
             data-testid="tab-incoming"
