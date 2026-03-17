@@ -30,8 +30,8 @@ import { FaRoute, FaUserFriends, FaInbox, FaListUl, FaCalendarAlt } from "react-
 
 const TAB_COLORS = {
   "my-routes": "#4285F4",
-  "assigned": "#8B5CF6",
-  "incoming": "#22C55E",
+  "assigned": "#4285F4",
+  "incoming": "#16A34A",
 } as const;
 import { ExportSheet } from "@/components/export-sheet";
 import { SaveClientSheet } from "@/components/save-client-sheet";
@@ -116,27 +116,6 @@ export default function Home() {
   const TAB_ORDER: MainTab[] = ["my-routes", "assigned", "incoming"];
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeHandled = useRef(false);
-  const tabContainerRef = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [indicatorStyle, setIndicatorStyle] = useState({ left: 0, width: 0 });
-
-  useEffect(() => {
-    const measure = () => {
-      const container = tabContainerRef.current;
-      const activeButton = tabRefs.current[mainTab];
-      if (!container || !activeButton) return;
-      const containerRect = container.getBoundingClientRect();
-      const buttonRect = activeButton.getBoundingClientRect();
-      setIndicatorStyle({
-        left: buttonRect.left - containerRect.left,
-        width: buttonRect.width,
-      });
-    };
-    measure();
-    const timer = setTimeout(measure, 350);
-    return () => clearTimeout(timer);
-  }, [mainTab]);
-
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
@@ -1211,69 +1190,76 @@ export default function Home() {
         "fixed top-0 left-0 right-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-4 pt-4 transition-all duration-300",
         (actionsSheetOpen || assignedRouteSheetOpen || incomingSheetOpen) && "opacity-0 pointer-events-none -translate-y-full"
       )}>
-        <div ref={tabContainerRef} className="flex flex-wrap gap-1 pb-4 relative">
+        <div className="flex gap-2 pb-4">
           <button
-            ref={(el) => { tabRefs.current["my-routes"] = el; }}
             onClick={() => { setMainTab("my-routes"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-full text-sm transition-all duration-250",
               mainTab === "my-routes"
-                ? "text-foreground font-bold"
-                : "text-muted-foreground font-medium"
+                ? "font-semibold text-white"
+                : "font-medium text-muted-foreground"
             )}
+            style={mainTab === "my-routes" ? { backgroundColor: TAB_COLORS["my-routes"] } : {}}
             data-testid="tab-my-routes"
           >
-            <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["my-routes"] }}>{myRoutesCount}</Badge>
-            <FaRoute className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["my-routes"] }} />
+            <Badge
+              className="h-5 min-w-5 px-1.5 text-xs shrink-0 no-default-hover-elevate no-default-active-elevate"
+              style={mainTab === "my-routes"
+                ? { backgroundColor: "white", color: TAB_COLORS["my-routes"] }
+                : { backgroundColor: TAB_COLORS["my-routes"], color: "white" }}
+            >{myRoutesCount}</Badge>
+            <FaRoute className="h-4 w-4 shrink-0" style={{ color: mainTab === "my-routes" ? "white" : TAB_COLORS["my-routes"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden transition-all duration-300",
               mainTab === "my-routes" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
             )}>My routes</span>
           </button>
           <button
-            ref={(el) => { tabRefs.current["assigned"] = el; }}
             onClick={() => { setMainTab("assigned"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-full text-sm transition-all duration-250",
               mainTab === "assigned"
-                ? "text-foreground font-bold"
-                : "text-muted-foreground font-medium"
+                ? "font-semibold text-white"
+                : "font-medium text-muted-foreground"
             )}
+            style={mainTab === "assigned" ? { backgroundColor: TAB_COLORS["assigned"] } : {}}
             data-testid="tab-assigned"
           >
-            <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["assigned"] }}>{assignedCount}</Badge>
-            <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["assigned"] }} />
+            <Badge
+              className="h-5 min-w-5 px-1.5 text-xs shrink-0 no-default-hover-elevate no-default-active-elevate"
+              style={mainTab === "assigned"
+                ? { backgroundColor: "white", color: TAB_COLORS["assigned"] }
+                : { backgroundColor: TAB_COLORS["assigned"], color: "white" }}
+            >{assignedCount}</Badge>
+            <FaUserFriends className="h-4 w-4 shrink-0" style={{ color: mainTab === "assigned" ? "white" : TAB_COLORS["assigned"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden transition-all duration-300",
               mainTab === "assigned" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
             )}>Assigned</span>
           </button>
           <button
-            ref={(el) => { tabRefs.current["incoming"] = el; }}
             onClick={() => { setMainTab("incoming"); setSelectedDriverId(null); setSelectedSenderId(null); }}
             className={cn(
-              "flex-1 flex items-center justify-center gap-2 pt-3 pb-1 px-2 text-sm transition-colors duration-200",
+              "flex-1 flex items-center justify-center gap-1.5 h-10 px-3 rounded-full text-sm transition-all duration-250",
               mainTab === "incoming"
-                ? "text-foreground font-bold"
-                : "text-muted-foreground font-medium"
+                ? "font-semibold text-white"
+                : "font-medium text-muted-foreground"
             )}
+            style={mainTab === "incoming" ? { backgroundColor: TAB_COLORS["incoming"] } : {}}
             data-testid="tab-incoming"
           >
-            <Badge className="h-5 min-w-5 px-1.5 text-xs shrink-0 text-white no-default-hover-elevate no-default-active-elevate" style={{ backgroundColor: TAB_COLORS["incoming"] }}>{incomingCount}</Badge>
-            <FaInbox className="h-4 w-4 shrink-0" style={{ color: TAB_COLORS["incoming"] }} />
+            <Badge
+              className="h-5 min-w-5 px-1.5 text-xs shrink-0 no-default-hover-elevate no-default-active-elevate"
+              style={mainTab === "incoming"
+                ? { backgroundColor: "white", color: TAB_COLORS["incoming"] }
+                : { backgroundColor: TAB_COLORS["incoming"], color: "white" }}
+            >{incomingCount}</Badge>
+            <FaInbox className="h-4 w-4 shrink-0" style={{ color: mainTab === "incoming" ? "white" : TAB_COLORS["incoming"] }} />
             <span className={cn(
               "whitespace-nowrap overflow-hidden transition-all duration-300",
               mainTab === "incoming" ? "max-w-[80px] opacity-100" : "max-w-0 opacity-0"
             )}>Incoming</span>
           </button>
-          <div
-            className="absolute bottom-0 h-[3px] rounded-full transition-all duration-300 ease-in-out"
-            style={{
-              left: indicatorStyle.left,
-              width: indicatorStyle.width,
-              background: TAB_COLORS[mainTab],
-            }}
-          />
         </div>
       </div>
 
