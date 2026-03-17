@@ -155,11 +155,17 @@ export default function FinancePage() {
   });
 
   const toggleDriverPaidMutation = useMutation({
-    mutationFn: ({ id, paid }: { id: string; paid: boolean }) =>
-      apiRequest("PATCH", `/api/ride-history/${id}/driver-paid`, { paid }),
-    onSuccess: () => {
+    mutationFn: async ({ id, paid }: { id: string; paid: boolean }) => {
+      const res = await apiRequest("PATCH", `/api/ride-history/${id}/driver-paid`, { paid });
+      return res.json() as Promise<{ queued?: boolean }>;
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
-      toast({ title: "Driver pay status updated", variant: "success" });
+      if (data?.queued) {
+        toast({ title: "Saved offline", description: "Driver pay status will update when you reconnect." });
+      } else {
+        toast({ title: "Driver pay status updated", variant: "success" });
+      }
     },
     onError: () => {
       toast({ title: "Failed to update driver pay status", variant: "destructive" });
@@ -181,12 +187,18 @@ export default function FinancePage() {
   });
 
   const createInvoiceMutation = useMutation({
-    mutationFn: (data: { clientId: string | null; clientName: string; clientColor: string; rideHistoryIds: string[] }) =>
-      apiRequest("POST", "/api/invoices", data),
-    onSuccess: () => {
+    mutationFn: async (data: { clientId: string | null; clientName: string; clientColor: string; rideHistoryIds: string[] }) => {
+      const res = await apiRequest("POST", "/api/invoices", data);
+      return res.json() as Promise<{ queued?: boolean }>;
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/invoices"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history/invoice-status"] });
-      toast({ title: "Invoice created", variant: "success" });
+      if (data?.queued) {
+        toast({ title: "Saved offline", description: "Invoice will be created when you reconnect." });
+      } else {
+        toast({ title: "Invoice created", variant: "success" });
+      }
     },
     onError: () => {
       toast({ title: "Failed to create invoice", variant: "destructive" });
