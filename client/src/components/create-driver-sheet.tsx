@@ -163,11 +163,11 @@ export function CreateDriverSheet({
       const res = await apiRequest("POST", "/api/drivers", driver);
       return res.json();
     },
-    onSuccess: (newDriver: Driver) => {
+    onSuccess: (newDriver: Driver & { queued?: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
       toast({ title: "Driver added successfully", variant: "success" });
       onOpenChange(false);
-      onCreated?.(newDriver);
+      if (!newDriver?.queued) onCreated?.(newDriver);
     },
   });
 
@@ -176,11 +176,11 @@ export function CreateDriverSheet({
       const res = await apiRequest("PUT", `/api/drivers/${id}`, driver);
       return res.json();
     },
-    onSuccess: (updatedDriver: Driver) => {
+    onSuccess: (updatedDriver: Driver & { queued?: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/drivers"] });
       toast({ title: "Driver updated successfully", variant: "success" });
       onOpenChange(false);
-      onUpdated?.(updatedDriver);
+      if (!updatedDriver?.queued) onUpdated?.(updatedDriver);
     },
   });
 
