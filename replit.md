@@ -29,6 +29,13 @@ Preferred communication style: Simple, everyday language.
 - **Settings Page**: Airbnb-style layout with a prominent profile card, followed by a clean, flat menu structure.
 - **Sign-up Flow**: Includes an optional profile photo upload step after OTP verification.
 
+### PWA (Progressive Web App)
+- **Plugin**: `vite-plugin-pwa` with workbox, production-only service worker (`devOptions.enabled: false`).
+- **App shell caching**: Precaches all static assets (JS, CSS, HTML, images, fonts) via `globPatterns`. Allows instant load from cache on revisit.
+- **Manifest**: Druder name/short_name, standalone display, references `/favicon.png` for icons.
+- **Offline banner**: `OfflineBanner` component (`client/src/components/offline-banner.tsx`) uses `useNetworkStatus` hook (`client/src/hooks/use-network-status.ts`) to listen for `online`/`offline` browser events and shows a slim pill banner when offline.
+- **Navigate fallback**: `/index.html` for all non-API, non-admin navigation, enabling SPA routing offline.
+
 ### Backend Architecture
 - **Runtime**: Node.js with Express, TypeScript using `tsx` for development.
 - **API**: RESTful JSON API under the `/api` prefix.

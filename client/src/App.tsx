@@ -12,6 +12,7 @@ import { Fab } from "@/components/fab";
 import { CreateRouteProvider, useCreateRoute } from "@/contexts/create-route-context";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 import { GlobalCreateRouteSheet } from "@/components/global-create-route-sheet";
+import { OfflineBanner } from "@/components/offline-banner";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
@@ -122,6 +123,7 @@ function AppContent() {
         </>
       )}
       <GlobalCreateRouteSheet />
+      <OfflineBanner />
       <Toaster />
     </>
   );
