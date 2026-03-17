@@ -58,7 +58,10 @@ export function useOfflineSync() {
 
   useEffect(() => {
     const handler = () => {
-      toast({ title: "Action queued — will sync when back online." });
+      toast({
+        title: "Saved offline",
+        description: "This action will sync automatically when you reconnect.",
+      });
     };
     window.addEventListener("druder:offline-queued", handler);
     return () => window.removeEventListener("druder:offline-queued", handler);
