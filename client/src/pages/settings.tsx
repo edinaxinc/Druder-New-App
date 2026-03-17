@@ -795,8 +795,8 @@ export default function SettingsPage() {
             className="flex flex-col items-start gap-3 p-4 rounded-[20px] bg-card border border-border hover-elevate transition-all"
             data-testid="setting-drivers"
           >
-            <div className="w-10 h-10 rounded-[12px] bg-violet-500/10 flex items-center justify-center">
-              <FaIdCard className="w-5 h-5 text-violet-500" />
+            <div className="w-10 h-10 rounded-[12px] bg-blue-500/10 flex items-center justify-center">
+              <FaIdCard className="w-5 h-5 text-blue-500" />
             </div>
             <div className="text-left">
               <p className="text-[15px] font-semibold leading-tight">Drivers</p>
@@ -815,8 +815,8 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-pricing"
         >
-          <div className="w-9 h-9 rounded-[12px] bg-emerald-500/10 flex items-center justify-center shrink-0">
-            <FaDollarSign className="w-4 h-4 text-emerald-600" />
+          <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+            <FaDollarSign className="w-4 h-4 text-muted-foreground" />
           </div>
           <span className="flex-1 text-left text-[15px] font-medium">Pricing</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
@@ -827,8 +827,8 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-branding"
         >
-          <div className="w-9 h-9 rounded-[12px] bg-amber-500/10 flex items-center justify-center shrink-0">
-            <FaFileInvoiceDollar className="w-4 h-4 text-amber-600" />
+          <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+            <FaFileInvoiceDollar className="w-4 h-4 text-muted-foreground" />
           </div>
           <span className="flex-1 text-left text-[15px] font-medium">Invoice Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
@@ -839,8 +839,8 @@ export default function SettingsPage() {
           className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-route-settings"
         >
-          <div className="w-9 h-9 rounded-[12px] bg-blue-500/10 flex items-center justify-center shrink-0">
-            <MapPin className="w-4 h-4 text-blue-500" />
+          <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+            <MapPin className="w-4 h-4 text-muted-foreground" />
           </div>
           <span className="flex-1 text-left text-[15px] font-medium">Route Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
@@ -956,8 +956,8 @@ export default function SettingsPage() {
               className="w-full flex items-start gap-4 py-3 hover-elevate transition-colors"
               data-testid="setting-general-pricing"
             >
-              <div className="w-9 h-9 rounded-[12px] bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                <FaDollarSign className="w-4 h-4 text-emerald-600" />
+              <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                <FaDollarSign className="w-4 h-4 text-muted-foreground" />
               </div>
               <div className="flex-1 text-left">
                 <p className="text-[15px] font-medium leading-tight">General Pricing</p>
@@ -973,8 +973,8 @@ export default function SettingsPage() {
               className="w-full flex items-start gap-4 py-3 hover-elevate transition-colors"
               data-testid="setting-bid-pricing"
             >
-              <div className="w-9 h-9 rounded-[12px] bg-violet-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                <FaDollarSign className="w-4 h-4 text-violet-500" />
+              <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0 mt-0.5">
+                <FaDollarSign className="w-4 h-4 text-muted-foreground" />
               </div>
               <div className="flex-1 text-left">
                 <p className="text-[15px] font-medium leading-tight">Bid Pricing</p>
@@ -998,8 +998,8 @@ export default function SettingsPage() {
               className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
               data-testid="setting-addresses"
             >
-              <div className="w-9 h-9 rounded-[12px] bg-blue-500/10 flex items-center justify-center shrink-0">
-                <MapPin className="w-4 h-4 text-blue-500" />
+              <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+                <MapPin className="w-4 h-4 text-muted-foreground" />
               </div>
               <div className="flex-1 text-left">
                 <p className="text-[15px] font-medium leading-tight">Saved Addresses</p>
