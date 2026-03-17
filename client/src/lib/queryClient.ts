@@ -28,12 +28,26 @@ export async function apiRequest(
     throw new Error("You're offline — please reconnect to continue.");
   }
 
-  const res = await fetch(url, {
-    method,
-    headers: data ? { "Content-Type": "application/json" } : {},
-    body: data ? JSON.stringify(data) : undefined,
-    credentials: "include",
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: data ? { "Content-Type": "application/json" } : {},
+      body: data ? JSON.stringify(data) : undefined,
+      credentials: "include",
+    });
+  } catch (networkErr) {
+    if (MUTATING_METHODS.has(method.toUpperCase())) {
+      try {
+        await enqueueMutation(method, url, data);
+        window.dispatchEvent(new CustomEvent("druder:offline-queued"));
+      } catch {
+        // IndexedDB unavailable — still surface error
+      }
+      throw new Error("Action queued — will sync when back online.");
+    }
+    throw networkErr;
+  }
 
   await throwIfResNotOk(res);
   return res;
