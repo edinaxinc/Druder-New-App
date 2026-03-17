@@ -13,7 +13,7 @@ import { ActionButton } from "@/components/action-button";
 import { ActionInput } from "@/components/action-input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Plus, Trash2, Phone, AlertTriangle, Sun, Moon, Monitor, ChevronRight, ChevronLeft, Upload, X, Mail, Search, Camera } from "lucide-react";
+import { Plus, Trash2, Phone, AlertTriangle, Sun, Moon, Monitor, ChevronRight, ChevronLeft, Upload, X, Mail, Search, Camera, Pencil, Settings2, MapPin } from "lucide-react";
 import { FaUser, FaUsers, FaIdCard, FaDollarSign, FaMapMarkerAlt, FaFileInvoiceDollar, FaPalette, FaSignOutAlt, FaHome, FaSchool, FaChurch, FaUtensils, FaStore, FaBuilding, FaTree, FaHospital } from "react-icons/fa";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmSheet } from "@/components/confirm-sheet";
@@ -33,9 +33,10 @@ export default function SettingsPage() {
   const [pricingSheetOpen, setPricingSheetOpen] = useState(false);
   const [bidPricingSheetOpen, setBidPricingSheetOpen] = useState(false);
   const [brandingSheetOpen, setBrandingSheetOpen] = useState(false);
-  const [appearanceExpanded, setAppearanceExpanded] = useState(false);
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const [isCardFlipped, setIsCardFlipped] = useState(false);
+  const [systemSheetOpen, setSystemSheetOpen] = useState(false);
   
   const logoInputRef = useRef<HTMLInputElement>(null);
   
@@ -425,7 +426,8 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profile"] });
       setProfileSheetOpen(false);
-      toast({ title: "Profile updated successfully", variant: "success" });
+      setIsCardFlipped(false);
+      toast({ title: "Profile updated", variant: "success" });
     },
   });
 
@@ -613,211 +615,340 @@ export default function SettingsPage() {
         "sticky top-0 z-30 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-5 pt-14 pb-2 border-b transition-[border-color] duration-200",
         isHeaderStuck ? "border-border" : "border-transparent"
       )}>
-        <h1 className="text-[28px] font-bold tracking-tight" data-testid="text-settings-title">Profile</h1>
+        <h1 className="text-[28px] font-bold tracking-tight" data-testid="text-settings-title">Settings</h1>
       </div>
 
-      <div className="px-5 py-4">
-        <Card className="rounded-[20px] p-5">
-          <div className="flex items-center gap-5">
-            <button
-              onClick={() => profile?.profilePhotoUrl ? setPhotoActionSheetOpen(true) : profilePhotoInputRef.current?.click()}
-              className="relative shrink-0"
-              disabled={isUploadingProfilePhoto}
-              data-testid="button-change-profile-photo"
+      {/* ── Flip Profile Card ─────────────────────────── */}
+      <div className="px-5 pt-4 pb-3">
+        <div style={{ perspective: "1200px" }}>
+          <div
+            className="relative w-full"
+            style={{
+              transformStyle: "preserve-3d",
+              transform: isCardFlipped ? "rotateY(180deg)" : "rotateY(0deg)",
+              minHeight: isCardFlipped ? "300px" : "118px",
+              transition: "transform 0.55s cubic-bezier(0.4,0,0.2,1), min-height 0.28s ease",
+            }}
+          >
+            {/* FRONT face */}
+            <Card
+              className="rounded-[20px] p-5 w-full cursor-pointer absolute inset-0"
+              style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+              onClick={() => setIsCardFlipped(true)}
+              data-testid="button-flip-profile-card"
             >
-              <div className="w-20 h-20 rounded-full bg-foreground flex items-center justify-center overflow-hidden">
-                {profile?.profilePhotoUrl ? (
-                  <img src={profile.profilePhotoUrl} alt="Profile" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-2xl font-bold text-background">{profileInitials}</span>
-                )}
+              <div className="absolute top-3.5 right-4 w-7 h-7 rounded-full bg-muted flex items-center justify-center pointer-events-none">
+                <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
               </div>
-              <div className="absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-primary flex items-center justify-center border-2 border-background">
-                <Camera className="w-3.5 h-3.5 text-primary-foreground" />
-              </div>
-              {isUploadingProfilePhoto && (
-                <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center">
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              <div className="flex items-center gap-5">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (profile?.profilePhotoUrl) setPhotoActionSheetOpen(true);
+                    else profilePhotoInputRef.current?.click();
+                  }}
+                  className="relative shrink-0"
+                  disabled={isUploadingProfilePhoto}
+                  data-testid="button-change-profile-photo"
+                >
+                  <div className="w-[72px] h-[72px] rounded-full bg-foreground flex items-center justify-center overflow-hidden">
+                    {profile?.profilePhotoUrl ? (
+                      <img src={profile.profilePhotoUrl} alt="Profile" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-2xl font-bold text-background">{profileInitials}</span>
+                    )}
+                  </div>
+                  <div className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary flex items-center justify-center border-2 border-background">
+                    <Camera className="w-3 h-3 text-primary-foreground" />
+                  </div>
+                  {isUploadingProfilePhoto && (
+                    <div className="absolute inset-0 rounded-full bg-black/40 flex items-center justify-center">
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    </div>
+                  )}
+                </button>
+
+                <div className="flex-1 min-w-0">
+                  <p className="text-lg font-bold truncate pr-8" data-testid="text-profile-name">
+                    {profileName || "Tap to set up profile"}
+                  </p>
+                  <p className="text-sm text-muted-foreground truncate">
+                    {profile?.email || user?.email || ""}
+                  </p>
                 </div>
-              )}
-            </button>
 
-            <div className="flex-1 min-w-0">
-              <p className="text-lg font-bold truncate" data-testid="text-profile-name">
-                {profileName || "Set up profile"}
-              </p>
-              <p className="text-sm text-muted-foreground truncate">
-                {profile?.email || user?.email || ""}
-              </p>
-            </div>
+                <div className="text-right space-y-1 shrink-0">
+                  <div className="border-b border-border pb-1">
+                    <p className="text-base font-bold" data-testid="text-stat-routes">{allRoutes.length}</p>
+                    <p className="text-[10px] text-muted-foreground leading-tight">Routes</p>
+                  </div>
+                  <div>
+                    <p className="text-base font-bold" data-testid="text-stat-trips">{rideHistoryData.length}</p>
+                    <p className="text-[10px] text-muted-foreground leading-tight">Trips</p>
+                  </div>
+                </div>
+              </div>
+            </Card>
 
-            <div className="text-right space-y-1 shrink-0">
-              <div className="border-b border-border pb-1">
-                <p className="text-lg font-bold" data-testid="text-stat-routes">{allRoutes.length}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight">Routes</p>
+            {/* BACK face — edit profile form */}
+            <Card
+              className="rounded-[20px] p-5 w-full absolute inset-0 overflow-hidden"
+              style={{
+                backfaceVisibility: "hidden",
+                WebkitBackfaceVisibility: "hidden",
+                transform: "rotateY(180deg)",
+              }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-base font-semibold">Edit Profile</p>
+                <button
+                  onClick={() => setIsCardFlipped(false)}
+                  className="w-7 h-7 rounded-full bg-muted flex items-center justify-center"
+                  data-testid="button-close-profile-flip"
+                >
+                  <X className="w-3.5 h-3.5 text-muted-foreground" />
+                </button>
               </div>
-              <div>
-                <p className="text-lg font-bold" data-testid="text-stat-trips">{rideHistoryData.length}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight">Trips</p>
+              <div className="grid grid-cols-2 gap-2 mb-2">
+                <ActionInput
+                  placeholder="First name"
+                  value={profileFirstName}
+                  onChange={(e) => setProfileFirstName(e.target.value)}
+                  data-testid="input-profile-first-name-flip"
+                />
+                <ActionInput
+                  placeholder="Last name"
+                  value={profileLastName}
+                  onChange={(e) => setProfileLastName(e.target.value)}
+                  data-testid="input-profile-last-name-flip"
+                />
               </div>
-            </div>
+              <div className="mb-2">
+                <ActionInput
+                  type="email"
+                  placeholder="Email address"
+                  value={profileEmail}
+                  onChange={(e) => setProfileEmail(e.target.value)}
+                  data-testid="input-profile-email-flip"
+                />
+              </div>
+              <div className="mb-3">
+                <ActionInput
+                  type="tel"
+                  placeholder="Phone number"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                  data-testid="input-profile-phone-flip"
+                />
+              </div>
+              <ActionButton
+                variant="dark"
+                onClick={() => {
+                  updateProfileMutation.mutate({
+                    firstName: profileFirstName,
+                    lastName: profileLastName,
+                    email: profileEmail,
+                    phone: profilePhone,
+                    profilePhotoUrl: profile?.profilePhotoUrl || null,
+                  });
+                }}
+                loading={updateProfileMutation.isPending}
+                disabled={!profileFirstName || !profileLastName || !profileEmail}
+                data-testid="button-save-profile-flip"
+              >
+                Save Profile
+              </ActionButton>
+            </Card>
           </div>
-        </Card>
+        </div>
       </div>
 
+      {/* ── People Tiles ───────────────────────────────── */}
+      <div className="px-5 pb-4">
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setClientsSheetOpen(true)}
+            className="flex flex-col items-start gap-3 p-4 rounded-[20px] bg-card border border-border hover-elevate transition-all"
+            data-testid="setting-clients"
+          >
+            <div className="w-10 h-10 rounded-[12px] bg-blue-500/10 flex items-center justify-center">
+              <FaUsers className="w-5 h-5 text-blue-500" />
+            </div>
+            <div className="text-left">
+              <p className="text-[15px] font-semibold leading-tight">Clients</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {clients.length === 0 ? "None added" : `${clients.length} total`}
+              </p>
+            </div>
+          </button>
+
+          <button
+            onClick={() => setDriversSheetOpen(true)}
+            className="flex flex-col items-start gap-3 p-4 rounded-[20px] bg-card border border-border hover-elevate transition-all"
+            data-testid="setting-drivers"
+          >
+            <div className="w-10 h-10 rounded-[12px] bg-violet-500/10 flex items-center justify-center">
+              <FaIdCard className="w-5 h-5 text-violet-500" />
+            </div>
+            <div className="text-left">
+              <p className="text-[15px] font-semibold leading-tight">Drivers</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {drivers.length === 0 ? "None added" : `${drivers.length} total`}
+              </p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      {/* ── Settings Menu ──────────────────────────────── */}
       <div className="px-5 space-y-1">
         <button
-          onClick={() => setProfileSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="setting-profile"
-        >
-          <FaUser className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Account Settings</span>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </button>
-
-        <button
-          onClick={() => setClientsSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="setting-clients"
-        >
-          <FaUsers className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Clients</span>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </button>
-
-        <button
-          onClick={() => setDriversSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="setting-drivers"
-        >
-          <FaIdCard className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Drivers</span>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </button>
-
-        <button
-          onClick={() => setAddressesSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="setting-addresses"
-        >
-          <FaMapMarkerAlt className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Saved Addresses</span>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </button>
-
-        <div className="border-t border-border my-2" />
-
-        <button
           onClick={() => setPricingSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-pricing"
         >
-          <FaDollarSign className="w-6 h-6 text-foreground shrink-0" />
+          <div className="w-9 h-9 rounded-[12px] bg-emerald-500/10 flex items-center justify-center shrink-0">
+            <FaDollarSign className="w-4 h-4 text-emerald-600" />
+          </div>
           <span className="flex-1 text-left text-[15px] font-medium">Pricing</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
 
         <button
-          onClick={() => setBidPricingSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="setting-bid-pricing"
-        >
-          <FaDollarSign className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Bid Pricing</span>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </button>
-
-        <button
           onClick={() => setBrandingSheetOpen(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="setting-branding"
         >
-          <FaFileInvoiceDollar className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Invoice Branding</span>
+          <div className="w-9 h-9 rounded-[12px] bg-amber-500/10 flex items-center justify-center shrink-0">
+            <FaFileInvoiceDollar className="w-4 h-4 text-amber-600" />
+          </div>
+          <span className="flex-1 text-left text-[15px] font-medium">Invoice Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
-
-        <div className="border-t border-border my-2" />
-
-        <div className="py-3.5">
-          <button
-            onClick={() => setAppearanceExpanded(!appearanceExpanded)}
-            className="w-full flex items-center gap-4 hover-elevate transition-colors"
-            data-testid="setting-appearance"
-          >
-            <FaPalette className="w-6 h-6 text-foreground shrink-0" />
-            <span className="flex-1 text-left text-[15px] font-medium">Appearance</span>
-            <ChevronRight className={`w-5 h-5 text-muted-foreground shrink-0 transition-transform duration-200 ${appearanceExpanded ? "rotate-90" : ""}`} />
-          </button>
-          {appearanceExpanded && (
-            <div className="grid grid-cols-3 gap-3 mt-3">
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
-                  theme === "light" 
-                    ? "border-foreground bg-foreground/5" 
-                    : "border-border"
-                }`}
-                onClick={() => setTheme("light")}
-                data-testid="theme-light"
-              >
-                <Sun className="h-5 w-5" />
-                <span className="text-xs font-medium">Light</span>
-              </button>
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
-                  theme === "dark" 
-                    ? "border-foreground bg-foreground/5" 
-                    : "border-border"
-                }`}
-                onClick={() => setTheme("dark")}
-                data-testid="theme-dark"
-              >
-                <Moon className="h-5 w-5" />
-                <span className="text-xs font-medium">Dark</span>
-              </button>
-              <button
-                type="button"
-                className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
-                  theme === "auto" 
-                    ? "border-foreground bg-foreground/5" 
-                    : "border-border"
-                }`}
-                onClick={() => setTheme("auto")}
-                data-testid="theme-auto"
-              >
-                <Monitor className="h-5 w-5" />
-                <span className="text-xs font-medium">Auto</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="border-t border-border my-2" />
 
         <button
-          onClick={logout}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
-          data-testid="button-logout"
+          onClick={() => setSystemSheetOpen(true)}
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
+          data-testid="setting-system"
         >
-          <FaSignOutAlt className="w-6 h-6 text-foreground shrink-0" />
-          <span className="flex-1 text-left text-[15px] font-medium">Log out</span>
+          <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+            <Settings2 className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <span className="flex-1 text-left text-[15px] font-medium">System Settings</span>
           <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
         </button>
+      </div>
 
-        <div className="border-t border-border my-2" />
+      {/* ── Danger Zone ────────────────────────────────── */}
+      <div className="px-5 pt-6 space-y-1">
+        <div className="border-t border-border mb-3" />
+        <button
+          onClick={logout}
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
+          data-testid="button-logout"
+        >
+          <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+            <FaSignOutAlt className="w-4 h-4 text-muted-foreground" />
+          </div>
+          <span className="flex-1 text-left text-[15px] font-medium">Log out</span>
+        </button>
 
         <button
           onClick={() => setShowResetConfirm(true)}
-          className="w-full flex items-center gap-4 py-3.5 hover-elevate transition-colors"
+          className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
           data-testid="button-reset-all"
         >
-          <AlertTriangle className="w-6 h-6 text-destructive shrink-0" strokeWidth={1.5} />
+          <div className="w-9 h-9 rounded-[12px] bg-destructive/10 flex items-center justify-center shrink-0">
+            <AlertTriangle className="w-4 h-4 text-destructive" strokeWidth={2} />
+          </div>
           <span className="flex-1 text-left text-[15px] font-medium text-destructive">Reset All Data</span>
         </button>
       </div>
+
+      {/* ── System Settings Sheet ───────────────────────── */}
+      <Sheet open={systemSheetOpen} onOpenChange={setSystemSheetOpen}>
+        <SheetContent side="bottom" className="rounded-t-3xl" onOpenAutoFocus={(e) => e.preventDefault()}>
+          <SheetHeader className="pb-2">
+            <SheetTitle className="pr-8 text-left">System Settings</SheetTitle>
+          </SheetHeader>
+          <div className="space-y-1 pb-[env(safe-area-inset-bottom,16px)]">
+            {/* Appearance */}
+            <div className="py-2">
+              <div className="flex items-center gap-4 mb-3">
+                <div className="w-9 h-9 rounded-[12px] bg-muted flex items-center justify-center shrink-0">
+                  <FaPalette className="w-4 h-4 text-muted-foreground" />
+                </div>
+                <span className="flex-1 text-[15px] font-medium">Appearance</span>
+                <span className="text-sm text-muted-foreground">{getThemeLabel()}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-3 mt-1">
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                    theme === "light" ? "border-foreground bg-foreground/5" : "border-border"
+                  }`}
+                  onClick={() => setTheme("light")}
+                  data-testid="theme-light"
+                >
+                  <Sun className="h-5 w-5" />
+                  <span className="text-xs font-medium">Light</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                    theme === "dark" ? "border-foreground bg-foreground/5" : "border-border"
+                  }`}
+                  onClick={() => setTheme("dark")}
+                  data-testid="theme-dark"
+                >
+                  <Moon className="h-5 w-5" />
+                  <span className="text-xs font-medium">Dark</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-[14px] border-2 transition-all ${
+                    theme === "auto" ? "border-foreground bg-foreground/5" : "border-border"
+                  }`}
+                  onClick={() => setTheme("auto")}
+                  data-testid="theme-auto"
+                >
+                  <Monitor className="h-5 w-5" />
+                  <span className="text-xs font-medium">Auto</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-border" />
+
+            {/* Saved Addresses */}
+            <button
+              onClick={() => { setSystemSheetOpen(false); setTimeout(() => setAddressesSheetOpen(true), 200); }}
+              className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
+              data-testid="setting-addresses"
+            >
+              <div className="w-9 h-9 rounded-[12px] bg-blue-500/10 flex items-center justify-center shrink-0">
+                <MapPin className="w-4 h-4 text-blue-500" />
+              </div>
+              <span className="flex-1 text-left text-[15px] font-medium">Saved Addresses</span>
+              <span className="text-sm text-muted-foreground mr-1">{savedAddresses.length > 0 ? savedAddresses.length : ""}</span>
+              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+            </button>
+
+            {/* Bid Pricing */}
+            <button
+              onClick={() => { setSystemSheetOpen(false); setTimeout(() => setBidPricingSheetOpen(true), 200); }}
+              className="w-full flex items-center gap-4 py-3 hover-elevate transition-colors"
+              data-testid="setting-bid-pricing"
+            >
+              <div className="w-9 h-9 rounded-[12px] bg-violet-500/10 flex items-center justify-center shrink-0">
+                <FaDollarSign className="w-4 h-4 text-violet-500" />
+              </div>
+              <span className="flex-1 text-left text-[15px] font-medium">Bid Pricing</span>
+              <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
+            </button>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Sheet open={clientsSheetOpen} onOpenChange={setClientsSheetOpen}>
         <SheetContent side="bottom" className="h-[85vh] rounded-t-3xl flex flex-col" onOpenAutoFocus={(e) => e.preventDefault()}>
