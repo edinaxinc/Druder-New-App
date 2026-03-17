@@ -20,9 +20,11 @@ export function useOfflineSync() {
     });
 
     let succeeded = 0;
-    const failedDetails: string[] = [];
+    const permanentFailures: string[] = [];
+    let transientFailed = 0;
 
     for (const req of queued) {
+      let gotServerResponse = false;
       try {
         const res = await fetch(req.url, {
           method: req.method,
@@ -30,6 +32,8 @@ export function useOfflineSync() {
           body: req.data ? JSON.stringify(req.data) : undefined,
           credentials: "include",
         });
+        gotServerResponse = true;
+
         if (res.ok) {
           succeeded++;
         } else {
@@ -38,12 +42,18 @@ export function useOfflineSync() {
             const body = await res.json();
             if (body?.message) detail = body.message;
           } catch {}
-          failedDetails.push(detail);
+          permanentFailures.push(detail);
         }
-      } catch (err: any) {
-        failedDetails.push(`${req.method} ${req.url} → ${err?.message || "network error"}`);
+
+        await removeQueuedMutation(req.id);
+      } catch {
+        if (gotServerResponse) {
+          await removeQueuedMutation(req.id);
+          permanentFailures.push(`${req.method} ${req.url} → parse error`);
+        } else {
+          transientFailed++;
+        }
       }
-      await removeQueuedMutation(req.id);
     }
 
     queryClient.invalidateQueries();
@@ -53,11 +63,17 @@ export function useOfflineSync() {
         title: `Synced ${succeeded} action${succeeded > 1 ? "s" : ""} successfully`,
       });
     }
-    if (failedDetails.length > 0) {
+    if (permanentFailures.length > 0) {
       toast({
-        title: `${failedDetails.length} action${failedDetails.length > 1 ? "s" : ""} could not sync`,
-        description: failedDetails.slice(0, 3).join("\n"),
+        title: `${permanentFailures.length} action${permanentFailures.length > 1 ? "s" : ""} could not sync`,
+        description: permanentFailures.slice(0, 3).join("\n"),
         variant: "destructive",
+      });
+    }
+    if (transientFailed > 0) {
+      toast({
+        title: `${transientFailed} action${transientFailed > 1 ? "s" : ""} kept for retry`,
+        description: "Will retry automatically when reconnected.",
       });
     }
   }, [toast]);
