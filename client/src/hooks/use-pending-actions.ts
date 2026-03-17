@@ -45,10 +45,15 @@ export function usePendingActions() {
     return pendingUrls.some(u => u.includes(`/routes/${routeId}`));
   }
 
+  function hasPendingForRideHistoryId(rideId: string): boolean {
+    return pendingUrls.some(u => u.includes(`/ride-history/${rideId}`));
+  }
+
   return {
     queue,
     pendingCount: queue.length,
     hasPendingForUrl,
     hasPendingForRouteId,
+    hasPendingForRideHistoryId,
   };
 }
