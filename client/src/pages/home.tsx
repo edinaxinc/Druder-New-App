@@ -262,11 +262,11 @@ export default function Home() {
   const startDrivingMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await apiRequest("PATCH", `/api/routes/${id}/start-driving`);
-      return res.json();
+      return res.json() as Promise<Route & { queued?: boolean }>;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      setSelectedRoute(data);
+      if (!data?.queued) setSelectedRoute(data);
       toast({ title: "Route started", variant: "success" });
     },
     onError: () => {
@@ -277,11 +277,11 @@ export default function Home() {
   const arrivedMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await apiRequest("PATCH", `/api/routes/${id}/arrived`);
-      return res.json();
+      return res.json() as Promise<Route & { queued?: boolean }>;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      setSelectedRoute(data);
+      if (!data?.queued) setSelectedRoute(data);
       toast({ title: "Arrived at location - waiting timer started", variant: "success" });
     },
     onError: () => {
@@ -292,11 +292,11 @@ export default function Home() {
   const resumeDrivingMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await apiRequest("PATCH", `/api/routes/${id}/resume-driving`);
-      return res.json();
+      return res.json() as Promise<Route & { queued?: boolean }>;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
-      setSelectedRoute(data);
+      if (!data?.queued) setSelectedRoute(data);
       toast({ title: "Resumed driving", variant: "success" });
     },
     onError: () => {
@@ -307,13 +307,13 @@ export default function Home() {
   const completeRouteMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await apiRequest("PATCH", `/api/routes/${id}/complete-route`);
-      return res.json();
+      return res.json() as Promise<Route & { queued?: boolean }>;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/ride-history"] });
-      setSelectedRoute(data);
-      if (data.timerState === "waiting_return") {
+      if (!data?.queued) setSelectedRoute(data);
+      if (data?.timerState === "waiting_return") {
         toast({ title: "Arrived at destination - waiting before return", variant: "success" });
       } else {
         toast({ title: "Route completed - price calculated!", variant: "success" });

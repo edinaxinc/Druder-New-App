@@ -53,11 +53,11 @@ export function CreateClientSheet({
       const res = await apiRequest("POST", "/api/clients", client);
       return res.json();
     },
-    onSuccess: (newClient: Client) => {
+    onSuccess: (newClient: Client & { queued?: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Client added successfully", variant: "success" });
       onOpenChange(false);
-      onCreated?.(newClient);
+      if (!newClient?.queued) onCreated?.(newClient);
     },
   });
 
@@ -66,11 +66,11 @@ export function CreateClientSheet({
       const res = await apiRequest("PUT", `/api/clients/${id}`, client);
       return res.json();
     },
-    onSuccess: (updatedClient: Client) => {
+    onSuccess: (updatedClient: Client & { queued?: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
       toast({ title: "Client updated successfully", variant: "success" });
       onOpenChange(false);
-      onUpdated?.(updatedClient);
+      if (!updatedClient?.queued) onUpdated?.(updatedClient);
     },
   });
 
