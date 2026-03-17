@@ -14,9 +14,10 @@ interface TodaySectionProps {
   getDisplayLabel?: (route: Route) => string | undefined;
   dateString?: string;
   bidCounts?: Record<string, number>;
+  pendingSyncIds?: Set<string>;
 }
 
-export function TodaySection({ routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString, bidCounts }: TodaySectionProps) {
+export function TodaySection({ routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString, bidCounts, pendingSyncIds }: TodaySectionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
   const allComplete = totalCount > 0 && completedCount === totalCount;
@@ -26,7 +27,6 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
     return format(new Date(year, month - 1, dayNum), "EEEE, MMMM d, yyyy");
   })() : null;
 
-  // Sort routes: upcoming (by pickup time) first, then completed (by completion time)
   const upcomingRoutes = routes
     .filter(r => !r.isCompleted)
     .sort((a, b) => {
@@ -35,13 +35,12 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
       return timeA.localeCompare(timeB);
     });
 
-  // Sort completed routes by completion time (timerEnded), most recently completed first
   const completedRoutes = routes
     .filter(r => r.isCompleted)
     .sort((a, b) => {
       const timeA = a.timerEnded ? new Date(a.timerEnded).getTime() : 0;
       const timeB = b.timerEnded ? new Date(b.timerEnded).getTime() : 0;
-      return timeB - timeA; // Most recent first
+      return timeB - timeA;
     });
 
   return (
@@ -81,7 +80,6 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
         </Card>
       ) : (
         <div className="space-y-2">
-          {/* Upcoming routes sorted by pickup time */}
           {upcomingRoutes.map((route) => (
             <CompactRouteCard
               key={route.id}
@@ -91,10 +89,10 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
               showCompletedStatus={true}
               displayLabel={getDisplayLabel?.(route)}
               bidCount={bidCounts?.[route.id]}
+              hasPendingSync={pendingSyncIds?.has(route.id)}
             />
           ))}
 
-          {/* Divider for completed routes */}
           {completedRoutes.length > 0 && upcomingRoutes.length > 0 && (
             <div className="flex items-center gap-3 py-3">
               <div className="flex-1 h-px bg-border" />
@@ -106,7 +104,6 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
             </div>
           )}
 
-          {/* Completed routes */}
           {completedRoutes.map((route) => (
             <CompactRouteCard
               key={route.id}
@@ -116,6 +113,7 @@ export function TodaySection({ routes, onToggleComplete, onOpenActions, getRoute
               showCompletedStatus={true}
               displayLabel={getDisplayLabel?.(route)}
               bidCount={bidCounts?.[route.id]}
+              hasPendingSync={pendingSyncIds?.has(route.id)}
             />
           ))}
         </div>

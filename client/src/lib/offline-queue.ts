@@ -31,6 +31,7 @@ export async function enqueueMutation(method: string, url: string, data?: unknow
     enqueuedAt: Date.now(),
   };
   await db.put(STORE_NAME, entry);
+  window.dispatchEvent(new Event("druder:queue-changed"));
 }
 
 export async function getQueuedMutations(): Promise<QueuedMutation[]> {
@@ -42,4 +43,5 @@ export async function getQueuedMutations(): Promise<QueuedMutation[]> {
 export async function removeQueuedMutation(id: string): Promise<void> {
   const db = await getDb();
   await db.delete(STORE_NAME, id);
+  window.dispatchEvent(new Event("druder:queue-changed"));
 }
