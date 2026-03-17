@@ -13,6 +13,7 @@ import { CreateRouteProvider, useCreateRoute } from "@/contexts/create-route-con
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 import { GlobalCreateRouteSheet } from "@/components/global-create-route-sheet";
 import { OfflineBanner } from "@/components/offline-banner";
+import { useOfflineSync } from "@/hooks/use-offline-sync";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import Settings from "@/pages/settings";
@@ -95,6 +96,7 @@ function AppContent() {
   const { isAuthenticated } = useAuth();
   const [location] = useLocation();
   const containerRef = useRef<HTMLDivElement>(null);
+  useOfflineSync();
 
   useEffect(() => {
     if (containerRef.current) {

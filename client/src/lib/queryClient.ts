@@ -1,4 +1,5 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { enqueueMutation } from "./offline-queue";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -7,13 +8,24 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+const MUTATING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+
 export async function apiRequest(
   method: string,
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
   if (!navigator.onLine) {
-    throw new Error("You're offline — this action couldn't be completed.");
+    if (MUTATING_METHODS.has(method.toUpperCase())) {
+      try {
+        await enqueueMutation(method, url, data);
+        window.dispatchEvent(new CustomEvent("druder:offline-queued"));
+      } catch {
+        // IndexedDB unavailable — still surface offline error
+      }
+      throw new Error("Action queued — will sync when back online.");
+    }
+    throw new Error("You're offline — please reconnect to continue.");
   }
 
   const res = await fetch(url, {

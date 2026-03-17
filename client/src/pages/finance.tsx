@@ -215,9 +215,6 @@ export default function FinancePage() {
 
   const sendInvoiceMutation = useMutation({
     mutationFn: async ({ id, toEmail, ccEmail, subject, message, paymentInfo }: { id: string; toEmail: string; ccEmail?: string; subject?: string; message?: string; paymentInfo?: string }) => {
-      if (!navigator.onLine) {
-        throw new Error("You're offline — invoice cannot be sent without an internet connection.");
-      }
       const res = await apiRequest("POST", `/api/invoices/${id}/send`, { toEmail, ccEmail, subject, message, paymentInfo });
       return res.json() as Promise<{ success?: boolean; warning?: string }>;
     },

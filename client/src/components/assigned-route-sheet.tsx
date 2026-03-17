@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { useNetworkStatus } from "@/hooks/use-network-status";
 import {
   Drawer,
   DrawerContent,
@@ -77,6 +78,7 @@ export function AssignedRouteSheet({
 
   const BID_PREVIEW_LIMIT = 5;
   const { toast } = useToast();
+  const { isOnline } = useNetworkStatus();
 
   const setSnap = useCallback((val: number | string | null) => {
     setSnapState(val);
@@ -101,7 +103,7 @@ export function AssignedRouteSheet({
       if (!res.ok) return [];
       return res.json();
     },
-    enabled: open && isBidRoute && !!route?.id,
+    enabled: open && isBidRoute && !!route?.id && isOnline,
   });
 
   const { data: projection, isLoading: projectionLoading } = useQuery<ProjectionData>({
@@ -111,7 +113,7 @@ export function AssignedRouteSheet({
       if (!res.ok) throw new Error("Failed to fetch projection");
       return res.json();
     },
-    enabled: open && isBidRoute && !!route?.id,
+    enabled: open && isBidRoute && !!route?.id && isOnline,
   });
 
   const acceptBidMutation = useMutation({
