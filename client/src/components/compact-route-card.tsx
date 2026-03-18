@@ -1,7 +1,7 @@
 import { Route } from "@shared/schema";
 import { Badge } from "@/components/ui/badge";
 import { cn, formatTime, shortenAddress } from "@/lib/utils";
-import { Clock, Repeat, Check, RotateCcw, DollarSign, Gavel, WifiOff } from "lucide-react";
+import { Clock, Repeat, Check, RotateCcw, DollarSign, Gavel, WifiOff, RefreshCw } from "lucide-react";
 import carImage from "@assets/ChatGPT_Image_Feb_4,_2026,_10_43_00_PM_1770588622403.png";
 
 interface CompactRouteCardProps {
@@ -15,6 +15,7 @@ interface CompactRouteCardProps {
   bidCount?: number;
   projectedPrice?: number;
   hasPendingSync?: boolean;
+  hasSyncFailed?: boolean;
 }
 
 function ColorStripe({ colors }: { colors: string[] }) {
@@ -41,6 +42,7 @@ export function CompactRouteCard({
   bidCount,
   projectedPrice,
   hasPendingSync = false,
+  hasSyncFailed = false,
 }: CompactRouteCardProps) {
   const isCompleted = route.isCompleted;
   const isDisabled = route.isDisabled;
@@ -107,11 +109,22 @@ export function CompactRouteCard({
             </Badge>
           )}
 
-          {hasPendingSync && (
+          {hasPendingSync && !hasSyncFailed && (
             <Badge variant="outline" className="bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/30 text-xs px-1.5 py-0.5 shrink-0" data-testid="badge-pending-sync">
               <WifiOff className="h-3 w-3 mr-1" />
               Pending sync
             </Badge>
+          )}
+
+          {hasSyncFailed && (
+            <button
+              onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new Event("druder:retry-sync")); }}
+              className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 shrink-0 hover:bg-red-500/20 transition-colors"
+              data-testid="badge-sync-failed-retry"
+            >
+              <RefreshCw className="h-3 w-3 mr-0.5" />
+              Sync failed — Retry
+            </button>
           )}
 
           {showCompletedStatus && isCompleted && (

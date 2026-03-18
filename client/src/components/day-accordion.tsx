@@ -19,9 +19,10 @@ interface DayAccordionProps {
   dateString?: string;
   bidCounts?: Record<string, number>;
   pendingSyncIds?: Set<string>;
+  hasSyncFailedForRouteId?: (id: string) => boolean;
 }
 
-export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString, bidCounts, pendingSyncIds }: DayAccordionProps) {
+export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, getRouteColors, getDisplayLabel, dateString, bidCounts, pendingSyncIds, hasSyncFailedForRouteId }: DayAccordionProps) {
   const completedCount = routes.filter(r => r.isCompleted).length;
   const totalCount = routes.length;
 
@@ -64,7 +65,7 @@ export function DayAccordion({ day, routes, onToggleComplete, onOpenActions, get
                 showCompletedStatus={true}
                 displayLabel={getDisplayLabel?.(route)}
                 bidCount={bidCounts?.[route.id]}
-                hasPendingSync={pendingSyncIds?.has(route.id)}
+                hasPendingSync={pendingSyncIds?.has(route.id)} hasSyncFailed={hasSyncFailedForRouteId?.(route.id)}
               />
             ))}
           </div>

@@ -3,12 +3,6 @@ import { useToast } from "@/hooks/use-toast";
 import { queryClient } from "@/lib/queryClient";
 import { getQueuedMutations, removeQueuedMutation } from "@/lib/offline-queue";
 
-let globalRetrySync: (() => void) | null = null;
-
-export function getGlobalRetrySync() {
-  return globalRetrySync;
-}
-
 export function useOfflineSync() {
   const { toast } = useToast();
 
@@ -26,7 +20,8 @@ export function useOfflineSync() {
     });
 
     let succeeded = 0;
-    const permanentFailures: string[] = [];
+    const permanentFailureDetails: string[] = [];
+    const permanentFailureUrls: string[] = [];
     let transientFailed = 0;
 
     for (const req of queued) {
@@ -48,14 +43,16 @@ export function useOfflineSync() {
             const body = await res.json();
             if (body?.message) detail = body.message;
           } catch {}
-          permanentFailures.push(detail);
+          permanentFailureDetails.push(detail);
+          permanentFailureUrls.push(req.url);
         }
 
         await removeQueuedMutation(req.id);
       } catch {
         if (gotServerResponse) {
           await removeQueuedMutation(req.id);
-          permanentFailures.push(`${req.method} ${req.url} → parse error`);
+          permanentFailureDetails.push(`${req.method} ${req.url} → parse error`);
+          permanentFailureUrls.push(req.url);
         } else {
           transientFailed++;
         }
@@ -64,31 +61,35 @@ export function useOfflineSync() {
 
     queryClient.invalidateQueries();
 
+    if (permanentFailureUrls.length > 0) {
+      window.dispatchEvent(new CustomEvent("druder:sync-failed", { detail: { urls: permanentFailureUrls } }));
+    }
+
     if (succeeded > 0) {
       toast({
         title: `Synced ${succeeded} action${succeeded > 1 ? "s" : ""} successfully`,
       });
+      window.dispatchEvent(new Event("druder:sync-succeeded"));
     }
-    if (permanentFailures.length > 0) {
+    if (permanentFailureDetails.length > 0) {
       toast({
-        title: `${permanentFailures.length} action${permanentFailures.length > 1 ? "s" : ""} could not sync`,
-        description: permanentFailures.slice(0, 3).join("\n"),
+        title: `${permanentFailureDetails.length} action${permanentFailureDetails.length > 1 ? "s" : ""} could not sync`,
+        description: permanentFailureDetails.slice(0, 3).join("\n"),
         variant: "destructive",
       });
     }
     if (transientFailed > 0) {
       toast({
         title: `${transientFailed} action${transientFailed > 1 ? "s" : ""} kept for retry`,
-        description: "Will retry automatically when you reconnect. Tap the sync icon in settings to retry now.",
+        description: "Will retry automatically when you reconnect.",
       });
     }
   }, [toast]);
 
   useEffect(() => {
-    globalRetrySync = replayQueue;
-    return () => {
-      globalRetrySync = null;
-    };
+    const handler = () => replayQueue();
+    window.addEventListener("druder:retry-sync", handler);
+    return () => window.removeEventListener("druder:retry-sync", handler);
   }, [replayQueue]);
 
   useEffect(() => {
