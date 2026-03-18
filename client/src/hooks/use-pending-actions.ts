@@ -44,17 +44,17 @@ export function usePendingActions() {
   }, [refresh]);
 
   useEffect(() => {
-    const handleFailed = (e: Event) => {
-      const urls = (e as CustomEvent<{ urls: string[] }>).detail?.urls ?? [];
-      failedSyncUrls = [...failedSyncUrls, ...urls];
-      setFailedUrls([...failedSyncUrls]);
+    const handleSyncComplete = (e: Event) => {
+      const { succeededUrls = [], failedUrls: newFailedUrls = [] } =
+        (e as CustomEvent<{ succeededUrls: string[]; failedUrls: string[] }>).detail ?? {};
+
+      const remaining = failedSyncUrls.filter(u => !succeededUrls.includes(u));
+      const merged = Array.from(new Set([...remaining, ...newFailedUrls]));
+      failedSyncUrls = merged;
+      setFailedUrls([...merged]);
       notifyFailedSyncChanged();
     };
-    const handleSucceeded = () => {
-      failedSyncUrls = [];
-      setFailedUrls([]);
-      notifyFailedSyncChanged();
-    };
+
     const handleRetry = () => {
       failedSyncUrls = [];
       setFailedUrls([]);
@@ -64,14 +64,12 @@ export function usePendingActions() {
     const refreshFailed = () => setFailedUrls([...failedSyncUrls]);
     failedSyncListeners.push(refreshFailed);
 
-    window.addEventListener("druder:sync-failed", handleFailed);
-    window.addEventListener("druder:sync-succeeded", handleSucceeded);
+    window.addEventListener("druder:sync-complete", handleSyncComplete);
     window.addEventListener("druder:retry-sync", handleRetry);
 
     return () => {
       failedSyncListeners = failedSyncListeners.filter(fn => fn !== refreshFailed);
-      window.removeEventListener("druder:sync-failed", handleFailed);
-      window.removeEventListener("druder:sync-succeeded", handleSucceeded);
+      window.removeEventListener("druder:sync-complete", handleSyncComplete);
       window.removeEventListener("druder:retry-sync", handleRetry);
     };
   }, []);

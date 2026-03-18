@@ -19,7 +19,7 @@ export function useOfflineSync() {
       title: `Syncing ${queued.length} offline action${queued.length > 1 ? "s" : ""}…`,
     });
 
-    let succeeded = 0;
+    const succeededUrls: string[] = [];
     const permanentFailureDetails: string[] = [];
     const permanentFailureUrls: string[] = [];
     let transientFailed = 0;
@@ -36,7 +36,7 @@ export function useOfflineSync() {
         gotServerResponse = true;
 
         if (res.ok) {
-          succeeded++;
+          succeededUrls.push(req.url);
         } else {
           let detail = `${req.method} ${req.url} → ${res.status}`;
           try {
@@ -61,15 +61,14 @@ export function useOfflineSync() {
 
     queryClient.invalidateQueries();
 
-    if (permanentFailureUrls.length > 0) {
-      window.dispatchEvent(new CustomEvent("druder:sync-failed", { detail: { urls: permanentFailureUrls } }));
-    }
+    window.dispatchEvent(new CustomEvent("druder:sync-complete", {
+      detail: { succeededUrls, failedUrls: permanentFailureUrls },
+    }));
 
-    if (succeeded > 0) {
+    if (succeededUrls.length > 0) {
       toast({
-        title: `Synced ${succeeded} action${succeeded > 1 ? "s" : ""} successfully`,
+        title: `Synced ${succeededUrls.length} action${succeededUrls.length > 1 ? "s" : ""} successfully`,
       });
-      window.dispatchEvent(new Event("druder:sync-succeeded"));
     }
     if (permanentFailureDetails.length > 0) {
       toast({
