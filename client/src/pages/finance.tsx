@@ -122,7 +122,7 @@ export default function FinancePage() {
 
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab, earningsView, payablesView, invoiceByClientSelected]);
 
-  const { hasPendingForRideHistoryId } = usePendingActions();
+  const { hasPendingForRideHistoryId, hasSyncFailedForRideHistoryId } = usePendingActions();
 
   const { data: history = [], isLoading } = useQuery<RideHistory[]>({
     queryKey: ["/api/ride-history"],
@@ -699,7 +699,7 @@ export default function FinancePage() {
                             {day.rides
                               .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
                               .map(ride => (
-                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} />
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} hasSyncFailed={hasSyncFailedForRideHistoryId(String(ride.id))} />
                               ))}
                           </div>
                         </AccordionContent>
@@ -724,7 +724,7 @@ export default function FinancePage() {
                             {month.rides
                               .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
                               .map(ride => (
-                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} />
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} hasSyncFailed={hasSyncFailedForRideHistoryId(String(ride.id))} />
                               ))}
                           </div>
                         </AccordionContent>
@@ -749,7 +749,7 @@ export default function FinancePage() {
                             {week.rides
                               .sort((a, b) => new Date(b.completedAt).getTime() - new Date(a.completedAt).getTime())
                               .map(ride => (
-                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} />
+                                <HistoryRideCard key={ride.id} ride={ride} clientColors={getClientColors(ride.clientIds)} onClick={() => handleRideClick(ride)} hasPendingSync={hasPendingForRideHistoryId(String(ride.id))} hasSyncFailed={hasSyncFailedForRideHistoryId(String(ride.id))} />
                               ))}
                           </div>
                         </AccordionContent>
@@ -1195,13 +1195,14 @@ function EarningsFilterSheet({ open, onOpenChange, period, onPeriodChange, statu
 }
 
 
-function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode, hasPendingSync }: {
+function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode, hasPendingSync, hasSyncFailed }: {
   ride: RideHistory;
   clientColors: string[];
   onClick: () => void;
   selected?: boolean;
   selectionMode?: boolean;
   hasPendingSync?: boolean;
+  hasSyncFailed?: boolean;
 }) {
   const fromCity = shortenAddress(ride.fromAddress);
   const toCity = shortenAddress(ride.toAddress);
@@ -1256,11 +1257,21 @@ function HistoryRideCard({ ride, clientColors, onClick, selected, selectionMode,
               <RotateCcw className="h-3 w-3" />
             </span>
           )}
-          {hasPendingSync && (
+          {hasPendingSync && !hasSyncFailed && (
             <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400 font-medium" data-testid={`badge-pending-sync-ride-${ride.id}`}>
               <WifiOff className="h-3 w-3" />
               Pending sync
             </span>
+          )}
+          {hasSyncFailed && (
+            <button
+              onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new Event("druder:retry-sync")); }}
+              className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 font-medium hover:bg-red-200 transition-colors"
+              data-testid={`badge-sync-failed-retry-ride-${ride.id}`}
+            >
+              <WifiOff className="h-3 w-3" />
+              Sync failed — Retry
+            </button>
           )}
         </div>
 
@@ -1305,7 +1316,7 @@ function SummaryCard({ icon: Icon, iconColor, label1, value1, label2, value2, va
   );
 }
 
-function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, onTogglePaid, onCreateInvoice, createInvoiceLoading, clientColors: clientColorsProp, hasPendingSync }: {
+function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, onTogglePaid, onCreateInvoice, createInvoiceLoading, clientColors: clientColorsProp, hasPendingSync, hasSyncFailed }: {
   ride: RideHistory;
   showInvoiceStatus?: boolean;
   showPayStatus?: boolean;
@@ -1315,6 +1326,7 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
   createInvoiceLoading?: boolean;
   clientColors?: string[];
   hasPendingSync?: boolean;
+  hasSyncFailed?: boolean;
 }) {
   const inv = rideInvoiceStatus?.[ride.id];
   const invStatus = inv?.status;
@@ -1393,11 +1405,21 @@ function RideCard({ ride, showInvoiceStatus, showPayStatus, rideInvoiceStatus, o
               {ride.driverPaid ? "Paid" : "Unpaid"}
             </button>
           )}
-          {hasPendingSync && (
+          {hasPendingSync && !hasSyncFailed && (
             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400" data-testid={`badge-pending-sync-ride-${ride.id}`}>
               <WifiOff className="h-3 w-3" />
               Pending sync
             </span>
+          )}
+          {hasSyncFailed && (
+            <button
+              onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new Event("druder:retry-sync")); }}
+              className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 hover:bg-red-200 transition-colors"
+              data-testid={`badge-sync-failed-retry-ride-${ride.id}`}
+            >
+              <WifiOff className="h-3 w-3" />
+              Sync failed — Retry
+            </button>
           )}
         </div>
       </div>
@@ -1414,7 +1436,7 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, o
   createInvoiceLoading: boolean;
   clients: Client[];
 }) {
-  const { hasPendingForRideHistoryId: clientHasPendingForRideHistoryId } = usePendingActions();
+  const { hasPendingForRideHistoryId: clientHasPendingForRideHistoryId, hasSyncFailedForRideHistoryId: clientHasSyncFailedForRideHistoryId } = usePendingActions();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "paid" | "unpaid" | "no-invoice">("all");
   const [batchMode, setBatchMode] = useState(false);
@@ -1508,11 +1530,11 @@ function ClientDetail({ clientData, rides, rideInvoiceStatus, onCreateInvoice, o
             {filtered.map(r => batchMode ? (
               <HistoryRideCard key={r.id} ride={r} clientColors={getColors(r)}
                 onClick={() => { const n = new Set(selectedBatch); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); setSelectedBatch(n); }}
-                selected={selectedBatch.has(r.id)} selectionMode hasPendingSync={clientHasPendingForRideHistoryId(String(r.id))} />
+                selected={selectedBatch.has(r.id)} selectionMode hasPendingSync={clientHasPendingForRideHistoryId(String(r.id))} hasSyncFailed={clientHasSyncFailedForRideHistoryId(String(r.id))} />
             ) : (
               <RideCard key={r.id} ride={r} showInvoiceStatus rideInvoiceStatus={rideInvoiceStatus}
                 onCreateInvoice={onCreateInvoice} createInvoiceLoading={createInvoiceLoading}
-                clientColors={getColors(r)} hasPendingSync={clientHasPendingForRideHistoryId(String(r.id))} />
+                clientColors={getColors(r)} hasPendingSync={clientHasPendingForRideHistoryId(String(r.id))} hasSyncFailed={clientHasSyncFailedForRideHistoryId(String(r.id))} />
             ))}
           </div>
         )}
@@ -1597,7 +1619,7 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients 
   onMarkAllPaid: () => void;
   clients: Client[];
 }) {
-  const { hasPendingForRideHistoryId: driverHasPendingForRideHistoryId } = usePendingActions();
+  const { hasPendingForRideHistoryId: driverHasPendingForRideHistoryId, hasSyncFailedForRideHistoryId: driverHasSyncFailedForRideHistoryId } = usePendingActions();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unpaid" | "paid">("all");
   const filtered = useMemo(() => {
@@ -1665,7 +1687,7 @@ function DriverDetail({ driverData, rides, onTogglePaid, onMarkAllPaid, clients 
         ) : (
           <div className="space-y-2">{filtered.map(r => {
             const colors = (r.clientIds || []).map(id => clients.find(c => c.id === id)?.color).filter((c): c is string => !!c);
-            return <RideCard key={r.id} ride={r} showPayStatus onTogglePaid={onTogglePaid} clientColors={colors.length > 0 ? colors : undefined} hasPendingSync={driverHasPendingForRideHistoryId(String(r.id))} />;
+            return <RideCard key={r.id} ride={r} showPayStatus onTogglePaid={onTogglePaid} clientColors={colors.length > 0 ? colors : undefined} hasPendingSync={driverHasPendingForRideHistoryId(String(r.id))} hasSyncFailed={driverHasSyncFailedForRideHistoryId(String(r.id))} />;
           })}</div>
         )}
       </div>

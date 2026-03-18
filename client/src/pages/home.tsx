@@ -101,7 +101,7 @@ export default function Home() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [isHeaderStuck, setIsHeaderStuck] = useState(false);
   const { toast } = useToast();
-  const { hasPendingForRouteId, queue: pendingQueue } = usePendingActions();
+  const { hasPendingForRouteId, hasSyncFailedForRouteId, queue: pendingQueue } = usePendingActions();
   const pendingSyncIds = useMemo(() => {
     const ids = new Set<string>();
     pendingQueue.forEach(q => {
@@ -822,7 +822,7 @@ export default function Home() {
               }}
               showAssignmentStatus={true}
               bidCount={bidCounts[route.id]}
-              hasPendingSync={pendingSyncIds.has(route.id)}
+              hasPendingSync={pendingSyncIds.has(route.id)} hasSyncFailed={hasSyncFailedForRouteId(route.id)}
             />
           ))}
         </div>
@@ -942,6 +942,7 @@ export default function Home() {
                 displayLabel={route.assignerName || undefined}
                 hasRateOverride={route.hasRateOverride}
                 projectedPrice={projectedPrices[route.id]}
+                hasPendingSync={pendingSyncIds.has(route.id)} hasSyncFailed={hasSyncFailedForRouteId(route.id)}
               />
             ))}
           </div>
@@ -1014,6 +1015,7 @@ export default function Home() {
         getDisplayLabel={getRouteDisplayLabel}
         bidCounts={isAssignedTab ? bidCounts : undefined}
         pendingSyncIds={pendingSyncIds}
+        hasSyncFailedForRouteId={hasSyncFailedForRouteId}
       />
       <section>
         <h2 className="text-lg font-semibold mb-4 text-muted-foreground">
@@ -1052,6 +1054,7 @@ export default function Home() {
                   getDisplayLabel={getRouteDisplayLabel}
                   bidCounts={isAssignedTab ? bidCounts : undefined}
                   pendingSyncIds={pendingSyncIds}
+                  hasSyncFailedForRouteId={hasSyncFailedForRouteId}
                 />
               </div>
             );
@@ -1152,7 +1155,7 @@ export default function Home() {
                 displayLabel={getRouteDisplayLabel(route)}
                 showCompletedStatus={true}
                 bidCount={isAssignedTab ? bidCounts[route.id] : undefined}
-                hasPendingSync={pendingSyncIds.has(route.id)}
+                hasPendingSync={pendingSyncIds.has(route.id)} hasSyncFailed={hasSyncFailedForRouteId(route.id)}
               />
             ))
           )}

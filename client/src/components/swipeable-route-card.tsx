@@ -17,6 +17,8 @@ interface SwipeableRouteCardProps {
   displayLabel?: string;
   hasRateOverride?: boolean;
   projectedPrice?: number;
+  hasPendingSync?: boolean;
+  hasSyncFailed?: boolean;
 }
 
 export function SwipeableRouteCard({
@@ -29,6 +31,8 @@ export function SwipeableRouteCard({
   displayLabel,
   hasRateOverride = false,
   projectedPrice,
+  hasPendingSync = false,
+  hasSyncFailed = false,
 }: SwipeableRouteCardProps) {
   const [offsetX, setOffsetX] = useState(0);
   const [isSwiping, setIsSwiping] = useState(false);
@@ -181,6 +185,8 @@ export function SwipeableRouteCard({
             displayLabel={displayLabel}
             hasRateOverride={hasRateOverride}
             projectedPrice={projectedPrice}
+            hasPendingSync={hasPendingSync}
+            hasSyncFailed={hasSyncFailed}
           />
         </div>
       </div>
