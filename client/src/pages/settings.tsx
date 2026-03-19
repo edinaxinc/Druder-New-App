@@ -972,7 +972,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex-1 text-left">
                 <p className="text-[15px] font-medium leading-tight">General Pricing</p>
-                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">Controls what you charge your clients — hourly rates, stops, and round-trip pricing</p>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-snug">Controls what you charge your clients, hourly rates, stops, and round-trip pricing</p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0 mt-1" />
             </button>
