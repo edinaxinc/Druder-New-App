@@ -18,10 +18,13 @@ export function GlobalCreateRouteSheet() {
       const res = await apiRequest("POST", "/api/routes", route);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       closeCreateSheet();
       toast({ title: "Route created successfully", variant: "success" });
+      if (variables.driverId && variables.driverId !== "none") {
+        window.dispatchEvent(new CustomEvent("druder:route-assigned", { detail: { tab: "assigned" } }));
+      }
     },
     onError: () => {
       toast({ title: "Failed to create route", variant: "destructive" });
