@@ -123,6 +123,15 @@ export default function Home() {
     window.scrollTo(0, 0);
   }, [mainTab]);
 
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const tab = (e as CustomEvent<{ tab: MainTab }>).detail?.tab;
+      if (tab) setMainTab(tab);
+    };
+    window.addEventListener("druder:route-assigned", handler);
+    return () => window.removeEventListener("druder:route-assigned", handler);
+  }, []);
+
   const TAB_ORDER: MainTab[] = ["my-routes", "assigned", "incoming"];
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeHandled = useRef(false);
@@ -158,7 +167,8 @@ export default function Home() {
 
   const { data: routes = [], isLoading } = useQuery<Route[]>({
     queryKey: ["/api/routes"],
-    refetchInterval: 15000,
+    refetchInterval: 3000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: clients = [] } = useQuery<Client[]>({
@@ -191,11 +201,14 @@ export default function Home() {
       const res = await apiRequest("PUT", `/api/routes/${id}`, route);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       setEditSheetOpen(false);
       setSelectedRoute(null);
       toast({ title: "Route updated successfully", variant: "success" });
+      if (data?.driverId && data.driverId !== "none") {
+        setMainTab("assigned");
+      }
     },
     onError: () => {
       toast({ title: "Failed to update route", variant: "destructive" });
@@ -345,6 +358,7 @@ export default function Home() {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       if (status === "accepted") {
         queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+        setMainTab("my-routes");
       }
       toast({ title: status === "accepted" ? "Route accepted" : "Route rejected", variant: "success" });
     },
@@ -361,6 +375,7 @@ export default function Home() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/routes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/clients"] });
+      setMainTab("my-routes");
       toast({ title: "Route claimed!", variant: "success" });
     },
     onError: (error: any) => {
