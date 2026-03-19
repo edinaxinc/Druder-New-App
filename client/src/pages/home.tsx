@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Route as BaseRoute, InsertRoute, DayOfWeek, DAY_LABELS, DAYS_OF_WEEK, Client, Driver, UserProfile } from "@shared/schema";
 import { usePendingActions } from "@/hooks/use-pending-actions";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 
 type Route = BaseRoute & {
   isAssignedToMe?: boolean;
@@ -25,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Car, Download, ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { Car, Download, ChevronLeft, ChevronRight, Users, Loader2 } from "lucide-react";
 
 import { FaRoute, FaUserFriends, FaInbox, FaListUl, FaCalendarAlt } from "react-icons/fa";
 
@@ -135,13 +136,26 @@ export default function Home() {
   const TAB_ORDER: MainTab[] = ["my-routes", "assigned", "incoming"];
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const swipeHandled = useRef(false);
+
+  const handleRefresh = useCallback(async () => {
+    await queryClient.refetchQueries({ queryKey: ["/api/routes"] });
+  }, []);
+
+  const pullToRefresh = usePullToRefresh({ onRefresh: handleRefresh });
+
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
     touchStartRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
     swipeHandled.current = false;
-  }, []);
+    pullToRefresh.onTouchStart(e);
+  }, [pullToRefresh]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    pullToRefresh.onTouchMove(e);
+  }, [pullToRefresh]);
 
   const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    pullToRefresh.onTouchEnd();
     if (!touchStartRef.current || swipeHandled.current) return;
     const touch = e.changedTouches[0];
     const deltaX = touch.clientX - touchStartRef.current.x;
@@ -160,7 +174,7 @@ export default function Home() {
       setSelectedSenderId(null);
     }
     touchStartRef.current = null;
-  }, []);
+  }, [pullToRefresh]);
 
   const today = getCurrentDayOfWeek();
   const orderedDays = getOrderedDaysFromToday();
@@ -1297,7 +1311,40 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="px-4 pt-[88px]" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+      {(pullToRefresh.isPulling || pullToRefresh.isRefreshing) && (
+        <div
+          className="fixed top-[72px] left-0 right-0 z-30 flex justify-center pointer-events-none"
+          style={{
+            transform: `translateY(${pullToRefresh.isRefreshing ? 0 : pullToRefresh.pullDistance - 40}px)`,
+            opacity: pullToRefresh.isRefreshing ? 1 : Math.min(pullToRefresh.pullDistance / 60, 1),
+            transition: pullToRefresh.isRefreshing ? "transform 0.2s ease, opacity 0.2s ease" : "none",
+          }}
+        >
+          <div className="bg-background border border-border shadow-md rounded-full p-2">
+            {pullToRefresh.isRefreshing ? (
+              <Loader2 className="h-4 w-4 text-muted-foreground animate-spin" />
+            ) : (
+              <Loader2
+                className="h-4 w-4 text-muted-foreground"
+                style={{ transform: `rotate(${pullToRefresh.pullDistance * 3}deg)` }}
+              />
+            )}
+          </div>
+        </div>
+      )}
+
+      <div
+        className="px-4 pt-[88px]"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        style={{
+          transform: (pullToRefresh.isPulling || pullToRefresh.isRefreshing)
+            ? `translateY(${pullToRefresh.isRefreshing ? 12 : pullToRefresh.pullDistance * 0.3}px)`
+            : undefined,
+          transition: pullToRefresh.isRefreshing ? "transform 0.2s ease" : "none",
+        }}
+      >
 
       {(mainTab === "my-routes" || mainTab === "assigned") && !selectedDriverData && (
         <div className="flex items-center justify-between gap-2 mb-4">
