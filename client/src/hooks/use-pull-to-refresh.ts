@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 
-const PULL_THRESHOLD = 64;
+const PULL_THRESHOLD_RAW = 60;
 const MAX_PULL = 100;
+const RESISTANCE = 0.45;
 
 interface UsePullToRefreshOptions {
   onRefresh: () => Promise<void> | void;
@@ -24,12 +25,14 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
 
   const startYRef = useRef<number | null>(null);
   const startXRef = useRef<number | null>(null);
+  const rawDeltaYRef = useRef<number>(0);
   const directionLockedRef = useRef<"vertical" | "horizontal" | null>(null);
   const pullingRef = useRef(false);
 
   const reset = useCallback(() => {
     startYRef.current = null;
     startXRef.current = null;
+    rawDeltaYRef.current = 0;
     directionLockedRef.current = null;
     pullingRef.current = false;
     setPullDistance(0);
@@ -42,6 +45,7 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
     const touch = e.touches[0];
     startYRef.current = touch.clientY;
     startXRef.current = touch.clientX;
+    rawDeltaYRef.current = 0;
     directionLockedRef.current = null;
     pullingRef.current = false;
   }, [disabled, isRefreshing]);
@@ -69,6 +73,7 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
     if (deltaY <= 0) {
       if (pullingRef.current) {
         pullingRef.current = false;
+        rawDeltaYRef.current = 0;
         setIsPulling(false);
         setPullDistance(0);
       }
@@ -76,9 +81,9 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
     }
 
     pullingRef.current = true;
+    rawDeltaYRef.current = deltaY;
     setIsPulling(true);
-    const resistance = 0.45;
-    const pulled = Math.min(deltaY * resistance, MAX_PULL);
+    const pulled = Math.min(deltaY * RESISTANCE, MAX_PULL);
     setPullDistance(pulled);
   }, [disabled, isRefreshing]);
 
@@ -88,10 +93,10 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
       return;
     }
 
-    const currentPull = pullDistance;
+    const rawDelta = rawDeltaYRef.current;
     reset();
 
-    if (currentPull >= PULL_THRESHOLD) {
+    if (rawDelta >= PULL_THRESHOLD_RAW) {
       setIsRefreshing(true);
       try {
         await onRefresh();
@@ -100,7 +105,7 @@ export function usePullToRefresh({ onRefresh, disabled = false }: UsePullToRefre
         setIsRefreshing(false);
       }
     }
-  }, [disabled, pullDistance, onRefresh, reset]);
+  }, [disabled, onRefresh, reset]);
 
   useEffect(() => {
     return () => {
