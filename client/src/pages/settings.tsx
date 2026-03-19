@@ -977,7 +977,7 @@ export default function SettingsPage() {
               <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0 mt-1" />
             </button>
 
-            <div className="border-t border-border" />
+            <div className="border-t border-border ml-[52px]" />
 
             <button
               onClick={() => { setPricingHubSheetOpen(false); setTimeout(() => setBidPricingSheetOpen(true), 200); }}
